@@ -1,15 +1,13 @@
 package com.rentmate.modules.user.controller;
 
-import com.rentmate.modules.user.api.dto.JwtAuthResponse;
-import com.rentmate.modules.user.api.dto.LoginRequest;
-import com.rentmate.modules.user.api.dto.RegisterRequest;
-import com.rentmate.modules.user.api.dto.UserResponse;
+import com.rentmate.modules.user.api.dto.*;
 import com.rentmate.modules.user.api.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,5 +44,17 @@ public class AuthController {
                     "FE should clear JWT token on client side after call this api.")
     @PostMapping("/logout")
     public void logoutUser() {
+    }
+
+    @PostMapping("/update-password")
+    public ResponseEntity<String> updatePassword(
+            @Valid @RequestBody UpdatePasswordRequest request,
+            Authentication authentication) {
+
+        String userEmail = authentication.getName();
+
+        authService.updatePassword(request, userEmail);
+
+        return ResponseEntity.ok("Change password successful.");
     }
 }

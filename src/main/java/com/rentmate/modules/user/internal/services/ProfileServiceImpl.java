@@ -1,0 +1,74 @@
+package com.rentmate.modules.user.internal.services;
+
+import com.rentmate.core.exception.ResourceNotFoundException;
+import com.rentmate.modules.user.api.ProfileService;
+import com.rentmate.modules.user.api.dto.ProfileResponse;
+import com.rentmate.modules.user.api.dto.UpdateProfileRequest;
+import com.rentmate.modules.user.internal.model.User;
+import com.rentmate.modules.user.internal.model.UserProfile;
+import com.rentmate.modules.user.internal.repository.UserProfileRepository;
+import com.rentmate.modules.user.internal.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileServiceImpl implements ProfileService {
+
+    private final UserRepository userRepository;
+    private final UserProfileRepository profileRepository;
+
+    private User getUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProfileResponse getMyProfile(String userEmail) {
+        User user = getUserByEmail(userEmail);
+        UserProfile userProfile = profileRepository.findById(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("UserProfile", "userId", user.getId()));
+
+        return ProfileResponse.fromUserProfile(userProfile);
+    }
+
+    @Override
+    @Transactional
+    public ProfileResponse updateMyProfile(String userEmail, UpdateProfileRequest request) {
+        User user = getUserByEmail(userEmail);
+        UserProfile userProfile = profileRepository.findById(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("UserProfile", "userId", user.getId()));
+
+        if (request.getFullName() != null) {
+            if (request.getFullName().isBlank()) {
+                throw new IllegalStateException("Full name cannot leave blank.");
+            }
+            userProfile.setFullName(request.getFullName());
+        }
+
+        if (request.getAvatarUrl() != null) {
+            userProfile.setAvatarUrl(request.getAvatarUrl());
+        }
+
+        if (request.getPhoneNumber() != null) {
+            userProfile.setPhoneNumber(request.getPhoneNumber());
+        }
+
+        if (request.getAddress() != null) {
+            userProfile.setAddress(request.getAddress());
+        }
+
+        UserProfile updatedProfile = profileRepository.save(userProfile);
+        return ProfileResponse.fromUserProfile(updatedProfile);
+    }
+
+    @Override
+    @Transactional
+    public void deleteMyAccount(String userEmail) {
+        User user = getUserByEmail(userEmail);
+
+        userRepository.delete(user);
+    }
+}

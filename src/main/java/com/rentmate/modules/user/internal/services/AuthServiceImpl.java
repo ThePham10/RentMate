@@ -3,10 +3,7 @@ package com.rentmate.modules.user.internal.services;
 import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.core.security.JwtTokenProvider;
 import com.rentmate.modules.user.api.AuthService;
-import com.rentmate.modules.user.api.dto.JwtAuthResponse;
-import com.rentmate.modules.user.api.dto.LoginRequest;
-import com.rentmate.modules.user.api.dto.RegisterRequest;
-import com.rentmate.modules.user.api.dto.UserResponse;
+import com.rentmate.modules.user.api.dto.*;
 import com.rentmate.modules.user.internal.model.Role;
 import com.rentmate.modules.user.internal.model.RoleName;
 import com.rentmate.modules.user.internal.model.User;
@@ -81,5 +78,16 @@ public class AuthServiceImpl implements AuthService {
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String jwt = tokenProvider.generateToken(authentication);
         return new JwtAuthResponse(jwt);
+    }
+
+    @Override
+    @Transactional
+    public void updatePassword(UpdatePasswordRequest request, String currentUserEmail) {
+        User currentUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", currentUserEmail));
+
+        String newHashedPassword = passwordEncoder.encode(request.getNewPassword());
+        currentUser.setPassword(newHashedPassword);
+        userRepository.save(currentUser);
     }
 }
