@@ -3,14 +3,14 @@
 
 # Group Information
 
-## Group-X
+## Group-13
 
 ## Members
-* Student Name 1 (sXXXXX)
-* Student Name 2 (sXXXXX)
-* Student Name 3 (sXXXXX)
-* Student Name 4 (sXXXXX)
-* Student Name 5 (sXXXXX)
+* Cu Duc Quang (s4021255)
+* Truong Phung Tan Tan (s3974929)
+* Dang Thai Hoang (s3988412)
+* Le Nguyen Kiet (s4043909)
+* Pham Thanh The (s3981133)
 
 ## Records
 * GitHub repository: https://github.com/xxx
