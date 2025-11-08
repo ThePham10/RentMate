@@ -23,6 +23,7 @@ public class AuthController {
 
     private final AuthService authService;
 
+    @Operation(summary = "Register a new user account")
     @PostMapping("/register")
     public ResponseEntity<UserResponse> registerUser(@Valid @RequestBody RegisterRequest r) {
         UserResponse savedUser = authService.registerUser(r);
@@ -31,6 +32,7 @@ public class AuthController {
                 .body(savedUser);
     }
 
+    @Operation(summary = "Login user with valid email/password")
     @PostMapping("/login")
     public ResponseEntity<JwtAuthResponse> authenticateUser(@Valid @RequestBody LoginRequest r) {
         JwtAuthResponse response = authService.loginUser(r);
@@ -46,6 +48,7 @@ public class AuthController {
     public void logoutUser() {
     }
 
+    @Operation(summary = "update a current user password")
     @PostMapping("/update-password")
     public ResponseEntity<String> updatePassword(
             @Valid @RequestBody UpdatePasswordRequest request,
