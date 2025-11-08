@@ -4,6 +4,7 @@ import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.modules.user.api.ProfileService;
 import com.rentmate.modules.user.api.dto.ProfileResponse;
 import com.rentmate.modules.user.api.dto.UpdateProfileRequest;
+import com.rentmate.modules.user.api.dto.UserApiDto;
 import com.rentmate.modules.user.internal.model.User;
 import com.rentmate.modules.user.internal.model.UserProfile;
 import com.rentmate.modules.user.internal.repository.UserProfileRepository;
@@ -11,6 +12,9 @@ import com.rentmate.modules.user.internal.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -70,5 +74,20 @@ public class ProfileServiceImpl implements ProfileService {
         User user = getUserByEmail(userEmail);
 
         userRepository.delete(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserApiDto> findUserById(UUID userId) {
+        return userRepository.findById(userId)
+                .map(UserApiDto::fromUser);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean userHasRole(UUID userId, String roleName) {
+        Optional<User> userOpt = userRepository.findById(userId);
+        return userOpt.map(user -> user.getRoles().stream()
+                .anyMatch(role -> role.getName().name().equals(roleName))).orElse(false);
     }
 }
