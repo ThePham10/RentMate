@@ -68,4 +68,5 @@ jobs:
       - name: Image pushed successfully
         run: |
           echo " Image pushed to Docker Hub!"
+          
           echo " Image: ${{ secrets.DOCKER_USERNAME }}/rentmate-fe:latest"
