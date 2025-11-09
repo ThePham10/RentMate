@@ -1,6 +1,5 @@
 import httpClient from './httpClient';
 import { API_ENDPOINTS } from '../utils/constants';
-import { setUser } from '../utils/storage';
 
 export const profileService = {
   getProfile: async () => {
@@ -9,7 +8,7 @@ export const profileService = {
       const data = response.data || response;
       
       if (data) {
-        setUser(data);
+        return data;
       }
       return data;
     } catch (error) {
@@ -21,22 +20,10 @@ export const profileService = {
   updateProfile: async (profileData) => {
     try {
       console.log('Update profile request:', profileData);
-      
-      const response = await httpClient.put(API_ENDPOINTS.UPDATE_PROFILE, {
-        fullName: profileData.fullName,
-        avatarUrl: profileData.avatarUrl,
-        phoneNumber: profileData.phoneNumber,
-        address: profileData.address
-      });
-      
-      console.log('Update profile response:', response);
-      
+      const response = await httpClient.put(API_ENDPOINTS.UPDATE_PROFILE, profileData);
       const data = response.data || response;
       
-      if (data) {
-        setUser(data);
-      }
-      
+      console.log('Update profile response:', data);
       return data;
     } catch (error) {
       console.error('Update profile error:', error);
@@ -44,11 +31,34 @@ export const profileService = {
     }
   },
 
+  uploadAvatar: async (file) => {
+    try {
+      const formData = new FormData();
+      formData.append('avatar', file);
+
+      const response = await httpClient.post(
+        API_ENDPOINTS.UPLOAD_AVATAR,
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      );
+      return response.data;
+    } catch (error) {
+      console.error('Upload avatar error:', error);
+      throw error;
+    }
+  },
+
   deleteAccount: async () => {
     try {
       const response = await httpClient.delete(API_ENDPOINTS.DELETE_ACCOUNT);
-      console.log('Delete account response:', response);
-      return response;
+      const data = response.data || response;
+      
+      console.log('Delete account response:', data);
+      return data;
     } catch (error) {
       console.error('Delete account error:', error);
       throw error;
