@@ -2,6 +2,8 @@ package com.rentmate.modules.user.api.dto;
 
 import com.rentmate.modules.user.internal.model.UserProfile;
 import lombok.Data;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Data
 public class ProfileResponse {
@@ -10,6 +12,7 @@ public class ProfileResponse {
     private String avatarUrl;
     private String phoneNumber;
     private String address;
+    private Set<String> roles;
 
     public static ProfileResponse fromUserProfile(UserProfile profile) {
         ProfileResponse dto = new ProfileResponse();
@@ -18,6 +21,9 @@ public class ProfileResponse {
         dto.setAvatarUrl(profile.getAvatarUrl());
         dto.setPhoneNumber(profile.getPhoneNumber());
         dto.setAddress(profile.getAddress());
+        dto.setRoles(profile.getUser().getRoles().stream()
+                .map(role -> role.getName().name())
+                .collect(Collectors.toSet()));
         return dto;
     }
 }

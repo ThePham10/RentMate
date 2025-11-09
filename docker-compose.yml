@@ -1,13 +1,14 @@
 version: '3.8'
 
 services:
-
   rentmate-be:
     build: .
-
     image: rentmate-be:latest
-
+    
     ports:
       - "9090:9090"
-
+    
+    env_file:
+      - .env
+      
     restart: unless-stopped
