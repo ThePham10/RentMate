@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -29,5 +31,23 @@ public class CloudinaryStorageService implements FileStorageService {
         Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
 
         return uploadResult.get("secure_url").toString();
+    }
+
+    @Override
+    public List<String> uploadFiles(List<MultipartFile> files, String folderName) throws IOException {
+        List<String> urls = new ArrayList<>();
+
+        if (files == null || files.isEmpty()) {
+            return urls;
+        }
+
+        for (MultipartFile file : files) {
+            if (!file.isEmpty()) {
+                String url = this.uploadFile(file, folderName);
+                urls.add(url);
+            }
+        }
+
+        return urls;
     }
 }
