@@ -1,0 +1,118 @@
+import { useAuth } from '../../context/AuthContext';
+import { useNavigate, useLocation } from 'react-router-dom';
+import Button from './Button';
+import { getUserRoleLabel } from '../../utils/constants';
+
+const AppLayout = ({ children, showTabs = false }) => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const userRoleLabel = getUserRoleLabel(user);
+
+  // Check if current path matches
+  const isActive = (path) => {
+    return location.pathname === path || location.pathname.startsWith(path + '/');
+  };
+
+  const tabs = [
+    { name: 'My lease', path: '/my-lease' },
+    { name: 'Browse Property', path: '/browse-properties' },
+    { name: 'Payment', path: '/payment' },
+    { name: 'Maintenance', path: '/maintenance' },
+    { name: 'Message', path: '/message' },
+    { name: 'Document', path: '/document' }
+  ];
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Navigation Header */}
+      <nav className="bg-white shadow-sm sticky top-0 z-50">
+        <div className="container mx-auto px-4">
+          <div className="flex justify-between items-center h-16">
+            {/* Left Side - Logo and Tabs */}
+            <div className="flex items-center space-x-8">
+              {/* Logo */}
+              <div 
+                className="flex items-center space-x-3 cursor-pointer flex-shrink-0"
+                onClick={() => navigate('/browse-properties')}
+              >
+                <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl flex items-center justify-center shadow-lg">
+                  <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                  </svg>
+                </div>
+                <div>
+                  <h1 className="text-xl font-bold bg-gradient-to-r from-purple-600 to-purple-800 bg-clip-text text-transparent">
+                    RentMate
+                  </h1>
+                </div>
+              </div>
+
+              {/* Navigation Tabs */}
+              <div className="hidden lg:flex items-center space-x-1">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.path}
+                    onClick={() => navigate(tab.path)}
+                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                      isActive(tab.path)
+                        ? 'bg-purple-600 text-white'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    }`}
+                  >
+                    {tab.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            {/* Right Side */}
+            <div className="flex items-center space-x-4">
+              {/* Notifications */}
+              <button className="relative p-2 text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 rounded-lg">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                <span className="absolute top-1 right-1 block h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
+              </button>
+
+              {/* User Menu */}
+              <div className="flex items-center space-x-3">
+                <div className="text-right hidden sm:block">
+                  <p className="text-sm font-semibold text-gray-900">
+                    {user?.fullName || user?.firstName || user?.email || 'User'}
+                  </p>
+                  <p className="text-xs text-purple-600">{userRoleLabel}</p>
+                </div>
+                <button 
+                  onClick={() => navigate('/profile')}
+                  className="w-10 h-10 bg-gradient-to-br from-purple-600 to-purple-800 rounded-full flex items-center justify-center text-white font-bold shadow-lg hover:shadow-xl transition-all cursor-pointer"
+                  title={`${user?.fullName || user?.email} - ${userRoleLabel}`}
+                >
+                  {(user?.fullName || user?.firstName || user?.email || 'U')[0].toUpperCase()}
+                </button>
+              </div>
+
+              <Button variant="ghost" size="sm" onClick={handleLogout}>
+                <svg className="w-5 h-5 sm:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                <span className="hidden sm:inline">Logout</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      {children}
+    </div>
+  );
+};
+
+export default AppLayout;
