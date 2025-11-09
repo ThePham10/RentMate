@@ -47,15 +47,13 @@ export const USER_ROLES = [
   { value: 'ROLE_MANAGER', label: 'Property Manager' }
 ];
 
-
+// Helper function to get user role label
 export const getUserRoleLabel = (user) => {
   if (!user || !user.roles || user.roles.length === 0) {
     return 'User';
   }
   
   const firstRole = user.roles[0];
-  
-  // Find matching role label
   const role = USER_ROLES.find(r => r.value === firstRole);
   return role ? role.label : firstRole.replace('ROLE_', '').replace('_', ' ');
 };
@@ -68,7 +66,8 @@ export const API_ENDPOINTS = {
   ME: '/api/profile/my-profile',
   UPDATE_PASSWORD: '/api/auth/update-password',
   UPDATE_PROFILE: '/api/profile/my-profile',
-  DELETE_ACCOUNT: '/api/profile/my-profile'
+  DELETE_ACCOUNT: '/api/profile/my-profile',
+  UPLOAD_AVATAR: '/api/profile/upload-avatar' 
 };
 
 export const STORAGE_KEYS = {
