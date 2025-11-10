@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../utils/constants';
-import { getToken } from '../utils/storage';
+import { getToken, removeToken } from '../utils/storage';
 
 class HttpClient {
   constructor() {
@@ -10,24 +10,41 @@ class HttpClient {
     const url = `${this.baseURL}${endpoint}`;
     const token = getToken();
     
+
+    const isFormData = options.body instanceof FormData;
+    
     const config = {
       headers: {
-        'Content-Type': 'application/json',
+
+        ...(!isFormData && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
         ...options.headers
       },
       ...options
     };
 
+    console.log('Request:', options.method || 'GET', url);
+    if (token) console.log('Token:', token.substring(0, 20) + '...');
+
     try {
       const response = await fetch(url, config);
       
+      
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        console.error('Error response:', errorData);
+
+        if (response.status === 401) {
+          removeToken();
+          window.location.href = '/login';
+        }
+        
         throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
       }
 
-      return await response.json();
+      const data = await response.json();
+      console.log('Response data:', data);
+      return data;
     } catch (error) {
       console.error('HTTP request failed:', error);
       throw error;
@@ -39,17 +56,23 @@ class HttpClient {
   }
 
   post(endpoint, data, options = {}) {
+
+    const body = data instanceof FormData ? data : JSON.stringify(data);
+    
     return this.request(endpoint, {
       method: 'POST',
-      body: JSON.stringify(data),
+      body,
       ...options
     });
   }
 
   put(endpoint, data, options = {}) {
+
+    const body = data instanceof FormData ? data : JSON.stringify(data);
+    
     return this.request(endpoint, {
       method: 'PUT',
-      body: JSON.stringify(data),
+      body,
       ...options
     });
   }
@@ -61,6 +84,5 @@ class HttpClient {
 
 const httpClient = new HttpClient();
 export default httpClient;
-
 
 export { httpClient };
