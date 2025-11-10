@@ -7,7 +7,6 @@ on:
     paths:
       - 'RentMate-BE/**'
       - '.github/workflows/backend-cicd.yml'
-
 jobs:
 
   build-and-test:
