@@ -7,11 +7,6 @@ on:
       - 'RentMate-BE/**'
       - '.github/workflows/backend-cicd.yml'
 
-
-defaults:
-  run:
-    working-directory: RentMate-BE
-
 jobs:
 
   build-and-test:
