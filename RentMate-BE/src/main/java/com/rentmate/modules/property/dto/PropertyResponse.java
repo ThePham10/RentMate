@@ -7,6 +7,7 @@ import java.util.UUID;
 
 @Data
 public class PropertyResponse {
+    private UUID id;
     private String title;
     private String description;
     private String type;
@@ -19,6 +20,7 @@ public class PropertyResponse {
 
     public static PropertyResponse fromProperty (Property property) {
         PropertyResponse dto = new PropertyResponse();
+        dto.setId(property.getId());
         dto.setTitle(property.getTitle());
         dto.setDescription(property.getDescription());
         dto.setAddress(property.getAddress());

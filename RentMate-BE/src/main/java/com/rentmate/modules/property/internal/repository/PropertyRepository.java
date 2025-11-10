@@ -11,7 +11,8 @@ import java.util.List;
 
 public interface PropertyRepository extends JpaRepository<Property, UUID> {
     Optional<Property> findById(UUID id);
-    Optional<List<Property>> findByAddress(String address);
+
+    List<Property> findByAddressContainingIgnoreCase(String address);
 
     Optional<List<Property>> findByType(Type type);
 

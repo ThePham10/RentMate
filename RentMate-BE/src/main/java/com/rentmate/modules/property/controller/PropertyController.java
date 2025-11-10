@@ -9,6 +9,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.rentmate.modules.property.dto.CreatePropertyRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import java.net.URI;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +25,35 @@ import java.util.UUID;
 @SecurityRequirement(name = "bearerAuth")
 public class PropertyController {
     private final PropertyService propertyService;
+
+    @Operation(summary = "Create a new property")
+    @PostMapping
+    public ResponseEntity<PropertyResponse> createProperty(@Valid @RequestBody CreatePropertyRequest request) {
+        PropertyResponse saved = propertyService.createProperty(request);
+
+        return ResponseEntity
+                .created(URI.create("/api/properties/" + saved.getPropertyId()))
+                .body(saved);
+    }
+
+    @GetMapping("/properties/id={propertyId}")
+    public ResponseEntity<PropertyResponse> getPropertyById(@PathVariable UUID propertyId) {
+        PropertyResponse property = propertyService.getPropertyById(propertyId);
+        return ResponseEntity.ok(property);
+    }
+
+    @GetMapping("/all-properties")
+    public ResponseEntity<Optional<List<Property>>> getAllProperties() {
+        Optional<List<Property>> properties = propertyService.getAllProperties();
+        return ResponseEntity.ok(properties);
+    }
+
+    @GetMapping("/all-properties/{address}")
+    public ResponseEntity<Optional<List<Property>>> getAllPropertiesByAddress(@PathVariable String address) {
+        Optional<List<Property>> properties = propertyService.getAllPropertiesByAddress(address);
+
+        return ResponseEntity.ok(properties);
+    }
 
     @GetMapping("/type/{typeName}")
     public ResponseEntity<Optional<List<Property>>> getAllPropertiesByType(@PathVariable String typeName) {

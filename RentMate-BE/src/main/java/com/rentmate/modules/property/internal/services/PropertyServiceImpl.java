@@ -25,24 +25,59 @@ public class PropertyServiceImpl implements PropertyService {
     private final TypeRepository typeRepository;
     private final StatusRepository statusRepository;
 
-    @Override
-    public void createProperty() {
+    /* @Override
+    public PropertyResponse createProperty(CreatePropertyRequest createPropertyRequest) {
+        User user = ProfileService.getCurrentLoggedInUser();
+        if (user.getRole() != RoleName.ROLE_LANDLORD) {
+            throw new IllegalStateException("Only landlords can create properties.");
+        }
 
+        UUID managerId = propertyRequest.getType() == Type.HOUSE ? user.getId() : propertyRequest.getManagerID();
+
+        Property property = Property.builder()
+                .title(propertyRequest.getTitle())
+                .description(propertyRequest.getDescription())
+                .address(propertyRequest.getAddress())
+                .type(propertyRequest.getType())
+                .landlordID(user.getId())
+                .managerID(propertyRequest.getManagerID())
+                .tenantID(propertyRequest.getTenantID())
+                .price(propertyRequest.getPrice())
+                .status(Status.AVAILABLE)
+                .build();
+
+        Property savedProperty = propertyRepository.save(property);
+        return PropertyResponse.fromProperty(savedProperty);
+    } */
+
+    @Override
+    @Transactional(readOnly = true)
+    public PropertyResponse getPropertyById(UUID propertyID) {
+        Property property = propertyRepository.findById(propertyID)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyID + " does not exist."));
+
+        return PropertyResponse.fromProperty(property);
     }
 
     @Override
-    public void getPropertyById(UUID propertyID) {
-
+    public List<PropertyResponse> getAllProperties() {
+        return propertyRepository.findAll().stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
     }
 
     @Override
-    public void getAllProperties() {
+    public List<PropertyResponse> getAllPropertiesByAddress(String address) {
+        if (address == null || address.isBlank()) {
+            throw new IllegalStateException("Address search term cannot be null or empty.");
+        }
 
-    }
+        String place = address.trim();
+        List<Property> properties = propertyRepository.findByAddressContainingIgnoreCase(place);
 
-    @Override
-    public void getAllPropertiesByAddress(String address) {
-
+        return properties.stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
     }
 
     @Override
