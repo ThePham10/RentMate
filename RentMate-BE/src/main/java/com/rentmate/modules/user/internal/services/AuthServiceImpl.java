@@ -9,7 +9,6 @@ import com.rentmate.modules.user.internal.model.RoleName;
 import com.rentmate.modules.user.internal.model.User;
 import com.rentmate.modules.user.internal.model.UserProfile;
 import com.rentmate.modules.user.internal.repository.RoleRepository;
-import com.rentmate.modules.user.internal.repository.UserProfileRepository;
 import com.rentmate.modules.user.internal.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
