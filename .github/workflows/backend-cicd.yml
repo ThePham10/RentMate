@@ -1,3 +1,4 @@
+
 name: Backend CI/CD
 
 on:
@@ -24,12 +25,15 @@ jobs:
           cache: maven
 
       - name: Make mvnw executable
+        working-directory: ./RentMate-BE  
         run: chmod +x mvnw
 
       - name: Build with Maven
+        working-directory: ./RentMate-BE  
         run: ./mvnw clean install -DskipTests
 
       - name: Run tests
+        working-directory: ./RentMate-BE  
         run: ./mvnw test
 
 
