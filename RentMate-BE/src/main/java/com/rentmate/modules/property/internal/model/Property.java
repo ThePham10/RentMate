@@ -1,6 +1,7 @@
 package com.rentmate.modules.property.internal.model;
 
 import com.rentmate.core.common.BaseEntity;
+import io.swagger.v3.oas.annotations.info.Info;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,7 +17,7 @@ import java.time.Instant;
 @NoArgsConstructor
 
 public class Property extends BaseEntity {
-    // Title, Description, 
+    // Title, Description,
     @Column(name = "title", nullable = false)
     private String title;
 
@@ -74,4 +75,5 @@ public class Property extends BaseEntity {
         this.landlordID = landlordID;
         this.price = price;
     }
+
 }

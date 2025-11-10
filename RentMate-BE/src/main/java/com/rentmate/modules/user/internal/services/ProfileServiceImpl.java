@@ -90,4 +90,11 @@ public class ProfileServiceImpl implements ProfileService {
         return userOpt.map(user -> user.getRoles().stream()
                 .anyMatch(role -> role.getName().name().equals(roleName))).orElse(false);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserApiDto> findUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .map(UserApiDto::fromUser);
+    }
 }

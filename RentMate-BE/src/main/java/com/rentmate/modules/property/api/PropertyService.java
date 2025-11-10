@@ -13,9 +13,9 @@ import java.util.UUID;
 public interface PropertyService {
     
     // The
-    PropertyResponse createProperty(CreatePropertyRequest createPropertyRequest);
+    PropertyResponse createProperty(CreatePropertyRequest createPropertyRequest, UUID currentUserId);
 
-    <PropertyResponse> getPropertyById(UUID propertyID);
+    PropertyResponse getPropertyById(UUID id);
 
     List<PropertyResponse> getAllProperties();
 
