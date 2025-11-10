@@ -2,14 +2,11 @@ name: Backend CI/CD
 
 on:
   push:
-    branches: [ main, master, develop ]
+    branches: [ main ]  
     paths:
       - 'RentMate-BE/**'
       - '.github/workflows/backend-cicd.yml'
-  pull_request:
-    branches: [ main, master, develop ]
-    paths:
-      - 'RentMate-BE/**'
+
 
 defaults:
   run:
@@ -31,7 +28,6 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      # ✅ THÊM BƯỚC NÀY: Cấp quyền thực thi cho mvnw
       - name: Make mvnw executable
         run: chmod +x mvnw
 
@@ -45,7 +41,7 @@ jobs:
   docker-build-push:
     needs: build-and-test
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+
     
     steps:
       - name: Checkout code
@@ -74,14 +70,14 @@ jobs:
 
       - name: Image pushed successfully
         run: |
-          echo "✅ Image pushed to Docker Hub!"
+          echo "✅ Docker image pushed successfully!"
           echo "🔗 tony26112004/sept:backend-latest"
+          echo "🔗 tony26112004/sept:backend-${{ github.sha }}"
 
 
   deploy-to-ec2:
     needs: docker-build-push
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     
     steps:
       - name: Deploy Backend to EC2
@@ -153,6 +149,7 @@ jobs:
             HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://${{ secrets.EC2_HOST }}:9090/api/health || echo "000")
             if [ "$HTTP_CODE" = "200" ]; then
               echo "✅ Health check PASSED!"
+              echo "🌐 API URL: http://${{ secrets.EC2_HOST }}:9090"
               exit 0
             fi
             echo "⚠️  Attempt $i/5 failed (HTTP $HTTP_CODE), retrying..."
