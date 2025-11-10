@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/authServices';
+import { setUser as saveUserToStorage } from '../utils/storage';
 
 const AuthContext = createContext();
 
@@ -98,13 +99,30 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
   };
 
+  const updateUser = (userData) => {
+    try {
+      if (!userData || typeof userData !== 'object') {
+        console.error('Invalid user data provided to updateUser:', userData);
+        return;
+      }
+      
+      const updatedUser = { ...user, ...userData };
+      saveUserToStorage(updatedUser);
+      setUser(updatedUser);
+      
+    } catch (error) {
+      console.error('Error updating user:', error);
+    }
+  };
+
   const value = {
     user,
     isLoading,
     isAuthenticated,
     login,
     register,
-    logout
+    logout,
+    updateUser
   };
 
   if (isLoading) {

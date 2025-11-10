@@ -72,6 +72,6 @@ jobs:
 
       - name: Image pushed successfully
         run: |
-          echo "✅ Frontend Docker image pushed successfully!"
-          echo "🔗 tony26112004/sept:frontend-latest"
-          echo "🔗 tony26112004/sept:frontend-${{ github.sha }}"
+          echo " Frontend Docker image pushed successfully!"
+          echo " tony26112004/sept:frontend-latest"
+          echo " tony26112004/sept:frontend-${{ github.sha }}"

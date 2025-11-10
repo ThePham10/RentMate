@@ -67,7 +67,7 @@ export const API_ENDPOINTS = {
   UPDATE_PASSWORD: '/api/auth/update-password',
   UPDATE_PROFILE: '/api/profile/my-profile',
   DELETE_ACCOUNT: '/api/profile/my-profile',
-  UPLOAD_AVATAR: '/api/profile/upload-avatar' 
+  UPLOAD_AVATAR: '/api/profile/my-profile/upload-avatar' 
 };
 
 export const STORAGE_KEYS = {

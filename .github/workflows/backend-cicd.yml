@@ -70,9 +70,9 @@ jobs:
 
       - name: Image pushed successfully
         run: |
-          echo "✅ Docker image pushed successfully!"
-          echo "🔗 tony26112004/sept:backend-latest"
-          echo "🔗 tony26112004/sept:backend-${{ github.sha }}"
+          echo " Docker image pushed successfully!"
+          echo " tony26112004/sept:backend-latest"
+          echo " tony26112004/sept:backend-${{ github.sha }}"
 
 
   deploy-to-ec2:
@@ -91,23 +91,23 @@ jobs:
             set -e
             
             echo "════════════════════════════════════════"
-            echo "🚀 Deploying RentMate Backend"
+            echo " Deploying RentMate Backend"
             echo "════════════════════════════════════════"
             
             # Login to Docker Hub
             echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
             
             # Pull latest image
-            echo "📥 Pulling latest backend image..."
+            echo " Pulling latest backend image..."
             docker pull tony26112004/sept:backend-latest
             
             # Stop old container
-            echo "🛑 Stopping old container..."
+            echo " Stopping old container..."
             docker stop rentmate-backend 2>/dev/null || true
             docker rm rentmate-backend 2>/dev/null || true
             
             # Run new container
-            echo "▶️  Starting new container..."
+            echo "▶  Starting new container..."
             docker run -d \
               --name rentmate-backend \
               --restart unless-stopped \
@@ -125,20 +125,20 @@ jobs:
             sleep 15
             
             if docker ps | grep -q rentmate-backend; then
-              echo "✅ Backend container is running!"
+              echo " Backend container is running!"
               docker ps | grep rentmate-backend
             else
-              echo "❌ Deployment failed!"
+              echo " Deployment failed!"
               docker logs rentmate-backend
               exit 1
             fi
             
             # Cleanup
-            echo "🧹 Cleaning up old images..."
+            echo " Cleaning up old images..."
             docker image prune -af --filter "until=72h"
             
             echo "════════════════════════════════════════"
-            echo "✅ Backend Deployment Completed!"
+            echo " Backend Deployment Completed!"
             echo "════════════════════════════════════════"
 
       - name: Health Check
@@ -148,12 +148,12 @@ jobs:
           for i in {1..5}; do
             HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://${{ secrets.EC2_HOST }}:9090/api/health || echo "000")
             if [ "$HTTP_CODE" = "200" ]; then
-              echo "✅ Health check PASSED!"
-              echo "🌐 API URL: http://${{ secrets.EC2_HOST }}:9090"
+              echo " Health check PASSED!"
+              echo " API URL: http://${{ secrets.EC2_HOST }}:9090"
               exit 0
             fi
-            echo "⚠️  Attempt $i/5 failed (HTTP $HTTP_CODE), retrying..."
+            echo "  Attempt $i/5 failed (HTTP $HTTP_CODE), retrying..."
             sleep 10
           done
-          echo "❌ Health check FAILED after 5 attempts"
-          exit 1
+          echo " Health check FAILED after 5 attempts"
+          exit 
