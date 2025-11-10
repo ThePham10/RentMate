@@ -5,5 +5,5 @@ import java.util.List;
 import com.rentmate.modules.property.dto.StatusResponse;
 
 public interface StatusService {
-    List<StatusResponse> getAllStatus();
+    List<StatusResponse> getAllStatuses();
 }

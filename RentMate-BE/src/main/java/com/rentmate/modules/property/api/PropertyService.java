@@ -1,5 +1,12 @@
 package com.rentmate.modules.property.api;
 
+import com.rentmate.modules.property.dto.PropertyResponse;
+
+import com.rentmate.modules.property.dto.UpdatePropertyRequest;
+import com.rentmate.modules.property.internal.model.Property;
+
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PropertyService {
@@ -14,11 +21,11 @@ public interface PropertyService {
     void getAllPropertiesByAddress(String address);
 
     // Hoang
-    void getAllPropertiesByType(String typeName);
+    Optional<List<Property>> getAllPropertiesByType(String typeNameParameter);
 
-    void getAllPropertiesByStatus(String statusName);
+    Optional<List<Property>> getAllPropertiesByStatus(String statusNameParameter);
 
-    void updateProperty();
+    PropertyResponse updateProperty(UUID propertyId, UpdatePropertyRequest propertyRequest) ;
 
-    void deleteProperty();
+    void deleteProperty(UUID propertyId);
 } 
