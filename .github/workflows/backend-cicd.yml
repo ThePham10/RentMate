@@ -7,11 +7,6 @@ on:
       - 'RentMate-BE/**'
       - '.github/workflows/backend-cicd.yml'
 
-
-defaults:
-  run:
-    working-directory: RentMate-BE
-
 jobs:
 
   build-and-test:
@@ -29,12 +24,15 @@ jobs:
           cache: maven
 
       - name: Make mvnw executable
+        working-directory: ./RentMate-BE  
         run: chmod +x mvnw
 
       - name: Build with Maven
+        working-directory: ./RentMate-BE  
         run: ./mvnw clean install -DskipTests
 
       - name: Run tests
+        working-directory: ./RentMate-BE  
         run: ./mvnw test
 
 
@@ -73,8 +71,6 @@ jobs:
           echo " Docker image pushed successfully!"
           echo " tony26112004/sept:backend-latest"
           echo " tony26112004/sept:backend-${{ github.sha }}"
-
-
   deploy-to-ec2:
     needs: docker-build-push
     runs-on: ubuntu-latest
@@ -85,7 +81,7 @@ jobs:
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
+          key: ${{ secrets.EC2_KEY }}
           port: 22
           script: |
             set -e
@@ -140,7 +136,6 @@ jobs:
             echo "════════════════════════════════════════"
             echo " Backend Deployment Completed!"
             echo "════════════════════════════════════════"
-
       - name: Health Check
         run: |
           echo "🏥 Checking backend health..."
