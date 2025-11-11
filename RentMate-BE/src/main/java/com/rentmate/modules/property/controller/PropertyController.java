@@ -1,14 +1,22 @@
 package com.rentmate.modules.property.controller;
 
+import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.modules.property.api.PropertyService;
 import com.rentmate.modules.property.dto.PropertyResponse;
 import com.rentmate.modules.property.dto.UpdatePropertyRequest;
 import com.rentmate.modules.property.internal.model.Property;
+import com.rentmate.modules.user.api.ProfileService;
+import com.rentmate.modules.user.api.dto.UserApiDto;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.rentmate.modules.property.dto.CreatePropertyRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import java.net.URI;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +29,50 @@ import java.util.UUID;
 @SecurityRequirement(name = "bearerAuth")
 public class PropertyController {
     private final PropertyService propertyService;
+    private final ProfileService profileService;
+
+    @Operation(summary = "Create a new property")
+    @PostMapping
+    public ResponseEntity<PropertyResponse> createProperty(@Valid @RequestBody CreatePropertyRequest request,
+                                                           Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        UUID currentUserId = currentUser.getUserId();
+
+        PropertyResponse createdProperty = propertyService.createProperty(
+                request,
+                currentUserId
+        );
+
+        return ResponseEntity
+                .created(URI.create("/api/properties/" + createdProperty.getId()))
+                .body(createdProperty);
+    }
+
+    @GetMapping("/properties/id={propertyId}")
+    public ResponseEntity<PropertyResponse> getPropertyById(@PathVariable UUID propertyId) {
+        PropertyResponse property = propertyService.getPropertyById(propertyId);
+        return ResponseEntity.ok(property);
+    }
+
+    @GetMapping("/all-properties")
+    public ResponseEntity<List<PropertyResponse>> getAllProperties() {
+        List<PropertyResponse> properties = propertyService.getAllProperties();
+        return ResponseEntity.ok(properties);
+    }
+
+    @GetMapping("/all-properties/{address}")
+    public ResponseEntity<List<PropertyResponse>> getAllPropertiesByAddress(@PathVariable String address) {
+        List<PropertyResponse> properties = propertyService.getAllPropertiesByAddress(address);
+
+        return ResponseEntity.ok(properties);
+    }
 
     @GetMapping("/type/{typeName}")
     public ResponseEntity<Optional<List<Property>>> getAllPropertiesByType(@PathVariable String typeName) {

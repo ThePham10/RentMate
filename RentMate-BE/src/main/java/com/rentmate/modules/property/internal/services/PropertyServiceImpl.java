@@ -1,13 +1,16 @@
 package com.rentmate.modules.property.internal.services;
 
+import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.modules.property.api.PropertyService;
+import com.rentmate.modules.property.dto.CreatePropertyRequest;
 import com.rentmate.modules.property.dto.PropertyResponse;
 import com.rentmate.modules.property.dto.UpdatePropertyRequest;
 import com.rentmate.modules.property.internal.model.*;
 import com.rentmate.modules.property.internal.repository.PropertyRepository;
 import com.rentmate.modules.property.internal.repository.StatusRepository;
 import com.rentmate.modules.property.internal.repository.TypeRepository;
-import jakarta.transaction.Transactional;
+import com.rentmate.modules.user.api.ProfileService;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,25 +27,68 @@ public class PropertyServiceImpl implements PropertyService {
     private final PropertyRepository propertyRepository;
     private final TypeRepository typeRepository;
     private final StatusRepository statusRepository;
+    private final ProfileService profileService;
 
     @Override
-    public void createProperty() {
+    public PropertyResponse createProperty(CreatePropertyRequest createPropertyRequest, UUID currentUserId) {
+        boolean canPost = profileService.userHasRole(currentUserId, "ROLE_LANDLORD") ||
+                profileService.userHasRole(currentUserId, "ROLE_PROPERTY_MANAGER");
+        if (!canPost) {
+            throw new IllegalStateException("Just LANDLORD or MANAGER can post the property.");
+        }
 
+        TypeName typeNameEnum = TypeName.valueOf(createPropertyRequest.getType().toUpperCase());
+        Type typeEntity = typeRepository.findByName(typeNameEnum)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Type ", "name", createPropertyRequest.getType()
+                ));
+
+        Status statusEntity = statusRepository.findByName(StatusName.NOT_RENTED)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Status", "name", StatusName.NOT_RENTED.name()
+                ));
+
+        Property newProperty = new Property();
+        newProperty.setTitle(createPropertyRequest.getTitle());
+        newProperty.setDescription(createPropertyRequest.getDescription());
+        newProperty.setAddress(createPropertyRequest.getAddress());
+        newProperty.setType(typeEntity);
+        newProperty.setPrice(createPropertyRequest.getPrice());
+        newProperty.setLandlordID(currentUserId);
+        newProperty.setStatus(statusEntity);
+
+        Property savedProperty = propertyRepository.save(newProperty);
+        return PropertyResponse.fromProperty(savedProperty);
     }
 
     @Override
-    public void getPropertyById(UUID propertyID) {
+    @Transactional(readOnly = true)
+    public PropertyResponse getPropertyById(UUID propertyID) {
+        Property property = propertyRepository.findById(propertyID)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyID + " does not exist."));
 
+        return PropertyResponse.fromProperty(property);
     }
 
     @Override
-    public void getAllProperties() {
-
+    public List<PropertyResponse> getAllProperties() {
+        return propertyRepository.findAll().stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
     }
 
     @Override
-    public void getAllPropertiesByAddress(String address) {
+    public List<PropertyResponse> getAllPropertiesByAddress(String address) {
+        if (address == null || address.isBlank()) {
+            throw new IllegalStateException("Address search term cannot be null or empty.");
+        }
 
+        String place = address.trim();
+        List<Property> properties = propertyRepository.findByAddressContainingIgnoreCase(place);
+
+        return properties.stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
     }
 
     @Override

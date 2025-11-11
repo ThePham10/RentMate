@@ -4,6 +4,7 @@ import com.rentmate.modules.property.dto.PropertyResponse;
 
 import com.rentmate.modules.property.dto.UpdatePropertyRequest;
 import com.rentmate.modules.property.internal.model.Property;
+import com.rentmate.modules.property.dto.CreatePropertyRequest;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,13 +13,13 @@ import java.util.UUID;
 public interface PropertyService {
     
     // The
-    void createProperty();
+    PropertyResponse createProperty(CreatePropertyRequest createPropertyRequest, UUID currentUserId);
 
-    void getPropertyById(UUID propertyID);
+    PropertyResponse getPropertyById(UUID id);
 
-    void getAllProperties();
+    List<PropertyResponse> getAllProperties();
 
-    void getAllPropertiesByAddress(String address);
+    List<PropertyResponse> getAllPropertiesByAddress(String address);
 
     // Hoang
     Optional<List<Property>> getAllPropertiesByType(String typeNameParameter);
