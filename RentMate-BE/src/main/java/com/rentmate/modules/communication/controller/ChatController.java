@@ -2,6 +2,8 @@ package com.rentmate.modules.communication.controller;
 
 import com.rentmate.modules.communication.api.dto.ChatMessage;
 import com.rentmate.modules.communication.api.dto.PrivateChatMessage;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
+@Tag(name = "Message")
 public class ChatController {
 
     private final SimpMessagingTemplate messagingTemplate;
@@ -74,6 +77,7 @@ public class ChatController {
                 Map.of("message", user.get("username") + " joined!"));
     }
 
+    @Operation(summary = "Get chat history")
     @GetMapping("/api/chat/history/{receiverEmail}")
     public ResponseEntity<List<PrivateChatMessage>> getChatHistory(
             @PathVariable String receiverEmail,
