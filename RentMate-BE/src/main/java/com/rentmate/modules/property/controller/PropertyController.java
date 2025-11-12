@@ -69,10 +69,10 @@ public class PropertyController {
         return ResponseEntity.ok(properties);
     }
 
-    @Operation(summary = "Get all properties by address")
-    @GetMapping("/all-properties/{address}")
-    public ResponseEntity<List<PropertyResponse>> getAllPropertiesByAddress(@PathVariable String address) {
-        List<PropertyResponse> properties = propertyService.getAllPropertiesByAddress(address);
+    @Operation(summary = "Get all properties by city")
+    @GetMapping("/all-properties/{city}")
+    public ResponseEntity<List<PropertyResponse>> getAllPropertiesByCity(@PathVariable String city) {
+        List<PropertyResponse> properties = propertyService.getAllPropertiesByCity(city);
 
         return ResponseEntity.ok(properties);
     }

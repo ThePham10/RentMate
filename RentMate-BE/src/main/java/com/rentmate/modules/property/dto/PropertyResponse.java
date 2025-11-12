@@ -12,7 +12,7 @@ public class PropertyResponse {
     private String description;
     private String type;
     private String address;
-    private UUID tenantID;
+    private String city;
     private UUID landlordID;
     private UUID managerID;
     private Long price;
@@ -24,7 +24,7 @@ public class PropertyResponse {
         dto.setTitle(property.getTitle());
         dto.setDescription(property.getDescription());
         dto.setAddress(property.getAddress());
-        dto.setTenantID(property.getTenantID());
+        dto.setCity(property.getCity());
         dto.setLandlordID(property.getLandlordID());
         dto.setManagerID(property.getManagerID());
         dto.setPrice(property.getPrice());

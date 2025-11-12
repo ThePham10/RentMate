@@ -12,7 +12,7 @@ import java.util.List;
 public interface PropertyRepository extends JpaRepository<Property, UUID> {
     Optional<Property> findById(UUID id);
 
-    List<Property> findByAddressContainingIgnoreCase(String address);
+    List<Property> findByCity(String city);
 
     Optional<List<Property>> findByType(Type type);
 

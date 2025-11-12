@@ -38,6 +38,9 @@ public class Property extends BaseEntity {
     @Column(name = "address", nullable = false, length = 500)
     private String address;
 
+    @Column(name = "city", nullable = false, length = 500)
+    private String city;
+
     // Status (Not Rent, Rented), Tenant, Rented Date, Expiration Date
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinTable(
@@ -54,23 +57,15 @@ public class Property extends BaseEntity {
     @Column(name = "manager_id")
     private UUID managerID;
 
-    @Column(name = "tenant_id")
-    private UUID tenantID;
-
-    @Column(name = "rented_date")
-    private Instant rentedDate;
-
-    @Column(name = "expiration_date")
-    private Instant expirationDate;
-
     @Column(name = "price")
     private Long price;
 
-    public Property(String title, String description, Type type, String address, Status status, UUID landlordID, Long price) {
+    public Property(String title, String description, Type type, String address, String city, Status status, UUID landlordID, Long price) {
         this.title = title;
         this.description = description;
         this.type = type;
         this.address = address;
+        this.city = city;
         this.status = status;
         this.landlordID = landlordID;
         this.price = price;

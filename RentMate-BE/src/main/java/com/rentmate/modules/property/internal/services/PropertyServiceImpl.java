@@ -52,6 +52,7 @@ public class PropertyServiceImpl implements PropertyService {
         newProperty.setTitle(createPropertyRequest.getTitle());
         newProperty.setDescription(createPropertyRequest.getDescription());
         newProperty.setAddress(createPropertyRequest.getAddress());
+        newProperty.setCity(createPropertyRequest.getCity());
         newProperty.setType(typeEntity);
         newProperty.setPrice(createPropertyRequest.getPrice());
         newProperty.setLandlordID(currentUserId);
@@ -78,13 +79,12 @@ public class PropertyServiceImpl implements PropertyService {
     }
 
     @Override
-    public List<PropertyResponse> getAllPropertiesByAddress(String address) {
-        if (address == null || address.isBlank()) {
+    public List<PropertyResponse> getAllPropertiesByCity(String city) {
+        if (city == null || city.isBlank()) {
             throw new IllegalStateException("Address search term cannot be null or empty.");
         }
 
-        String place = address.trim();
-        List<Property> properties = propertyRepository.findByAddressContainingIgnoreCase(place);
+        List<Property> properties = propertyRepository.findByCity(city);
 
         return properties.stream()
                 .map(PropertyResponse::fromProperty)
@@ -154,10 +154,6 @@ public class PropertyServiceImpl implements PropertyService {
 
         if (propertyRequest.getManagerID() != null) {
             property.setManagerID(propertyRequest.getManagerID());
-        }
-
-        if (propertyRequest.getTenantID() != null) {
-            property.setTenantID(propertyRequest.getTenantID());
         }
 
         if (propertyRequest.getPrice() != null) {

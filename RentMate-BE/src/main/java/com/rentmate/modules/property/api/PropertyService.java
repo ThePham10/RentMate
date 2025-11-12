@@ -19,7 +19,7 @@ public interface PropertyService {
 
     List<PropertyResponse> getAllProperties();
 
-    List<PropertyResponse> getAllPropertiesByAddress(String address);
+    List<PropertyResponse> getAllPropertiesByCity(String city);
 
     // Hoang
     Optional<List<Property>> getAllPropertiesByType(String typeNameParameter);

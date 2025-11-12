@@ -18,6 +18,9 @@ public class CreatePropertyRequest {
     @NotBlank
     private String address;
 
+    @NotBlank
+    private String city;
+
     @NotNull(message = "Price is required")
     @PositiveOrZero(message = "Price must be 0 or greater")
     private Long price;

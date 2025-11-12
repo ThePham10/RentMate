@@ -11,7 +11,6 @@ public class UpdatePropertyRequest {
     private String address;
     private UUID managerID;
     private UUID landlordID;
-    private UUID tenantID;
     private Long price;
 
 }
