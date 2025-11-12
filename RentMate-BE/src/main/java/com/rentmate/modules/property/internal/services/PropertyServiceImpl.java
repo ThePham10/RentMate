@@ -167,6 +167,15 @@ public class PropertyServiceImpl implements PropertyService {
             property.setPrice(propertyRequest.getPrice());
         }
 
+
+        if (propertyRequest.getStatus() != null) {
+            Status statusEntity = statusRepository.findByName(StatusName.valueOf(propertyRequest.getStatus()))
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Status", "name", StatusName.NOT_RENTED.name()
+                    ));
+            property.setStatus(statusEntity);
+        }
+
         property.setUpdatedAt(Instant.now());
 
         Property updatedProperty = propertyRepository.save(property);
