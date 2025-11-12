@@ -55,18 +55,21 @@ public class PropertyController {
                 .body(createdProperty);
     }
 
+    @Operation(summary = "Get property by ID")
     @GetMapping("/properties/id={propertyId}")
     public ResponseEntity<PropertyResponse> getPropertyById(@PathVariable UUID propertyId) {
         PropertyResponse property = propertyService.getPropertyById(propertyId);
         return ResponseEntity.ok(property);
     }
 
+    @Operation(summary = "Get all properties")
     @GetMapping("/all-properties")
     public ResponseEntity<List<PropertyResponse>> getAllProperties() {
         List<PropertyResponse> properties = propertyService.getAllProperties();
         return ResponseEntity.ok(properties);
     }
 
+    @Operation(summary = "Get all properties by address")
     @GetMapping("/all-properties/{address}")
     public ResponseEntity<List<PropertyResponse>> getAllPropertiesByAddress(@PathVariable String address) {
         List<PropertyResponse> properties = propertyService.getAllPropertiesByAddress(address);
@@ -74,6 +77,7 @@ public class PropertyController {
         return ResponseEntity.ok(properties);
     }
 
+    @Operation(summary = "Get all properties by type")
     @GetMapping("/type/{typeName}")
     public ResponseEntity<Optional<List<Property>>> getAllPropertiesByType(@PathVariable String typeName) {
         Optional<List<Property>> properties = propertyService.getAllPropertiesByType(typeName);
@@ -81,18 +85,21 @@ public class PropertyController {
         return ResponseEntity.ok(properties);
     }
 
+    @Operation(summary = "Get all properties by status")
     @GetMapping("/status/{statusName}")
     public ResponseEntity<Optional<List<Property>>> getAllPropertiesByStatus(@PathVariable String statusName) {
         Optional<List<Property>> properties = propertyService.getAllPropertiesByStatus(statusName);
         return ResponseEntity.ok(properties);
     }
 
+    @Operation(summary = "Update property by ID")
     @PutMapping("/id={propertyId}")
     public ResponseEntity<PropertyResponse> updateProperty(@PathVariable UUID propertyId, @RequestBody UpdatePropertyRequest propertyRequest) {
         PropertyResponse propertyResponse = propertyService.updateProperty(propertyId, propertyRequest);
         return ResponseEntity.ok(propertyResponse);
     }
 
+    @Operation(summary = "Delete property by ID")
     @DeleteMapping("/id={propertyId}")
     public ResponseEntity<String> deleteProperty(@PathVariable UUID propertyId) {
         propertyService.deleteProperty(propertyId);
