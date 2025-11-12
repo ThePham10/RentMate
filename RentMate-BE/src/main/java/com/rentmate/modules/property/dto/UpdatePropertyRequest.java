@@ -9,6 +9,7 @@ public class UpdatePropertyRequest {
     private String title;
     private String description;
     private String address;
+    private String city;
     private UUID managerID;
     private UUID landlordID;
     private Long price;

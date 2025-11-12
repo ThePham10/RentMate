@@ -93,14 +93,14 @@ public class PropertyController {
     }
 
     @Operation(summary = "Update property by ID")
-    @PutMapping("/id={propertyId}")
+    @PutMapping("/{propertyId}")
     public ResponseEntity<PropertyResponse> updateProperty(@PathVariable UUID propertyId, @RequestBody UpdatePropertyRequest propertyRequest) {
         PropertyResponse propertyResponse = propertyService.updateProperty(propertyId, propertyRequest);
         return ResponseEntity.ok(propertyResponse);
     }
 
     @Operation(summary = "Delete property by ID")
-    @DeleteMapping("/id={propertyId}")
+    @DeleteMapping("/{propertyId}")
     public ResponseEntity<String> deleteProperty(@PathVariable UUID propertyId) {
         propertyService.deleteProperty(propertyId);
         return ResponseEntity.ok("Property has been deleted successfully.");

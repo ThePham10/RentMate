@@ -137,6 +137,13 @@ public class PropertyServiceImpl implements PropertyService {
             property.setAddress(propertyRequest.getAddress());
         }
 
+        if (propertyRequest.getCity() != null) {
+            if (propertyRequest.getCity().isBlank()) {
+                throw new IllegalStateException("City cannot be empty.");
+            }
+            property.setCity(propertyRequest.getCity());
+        }
+
         if (propertyRequest.getDescription() != null) {
             property.setDescription(propertyRequest.getDescription());
         }
@@ -160,7 +167,7 @@ public class PropertyServiceImpl implements PropertyService {
             property.setPrice(propertyRequest.getPrice());
         }
 
-        property.setUpdatedAt(Instant.from(LocalDate.now()));
+        property.setUpdatedAt(Instant.now());
 
         Property updatedProperty = propertyRepository.save(property);
         return PropertyResponse.fromProperty(updatedProperty);
