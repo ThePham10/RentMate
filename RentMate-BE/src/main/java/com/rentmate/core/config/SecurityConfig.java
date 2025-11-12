@@ -52,8 +52,11 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/types").permitAll()
 
+                        .requestMatchers("/ws/**").permitAll()
+
                         .requestMatchers(
                                 "/",
+                                "/index.html",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
