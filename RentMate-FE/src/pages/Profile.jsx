@@ -26,7 +26,6 @@ const Profile = () => {
     email: '',
     phoneNumber: '',
     address: '',
-    avatarUrl: ''
   });
 
   const [editData, setEditData] = useState({
@@ -44,22 +43,24 @@ const Profile = () => {
     try {
       setLoading(true);
       const data = await profileService.getProfile();
+      
       const profile = {
         fullName: data.fullName || '',
         email: data.email || '',
         phoneNumber: data.phoneNumber || '',
         address: data.address || '',
-        avatarUrl: data.avatarUrl || ''
+        avatarUrl: data.avatarUrl || '' 
       };
-      setProfileData(profile);
+      
+      setProfileData(profile); 
+
       setEditData({
         fullName: profile.fullName,
         phoneNumber: profile.phoneNumber,
         address: profile.address,
-        avatarUrl: profile.avatarUrl
+        avatarUrl: profile.avatarUrl 
       });
       
-
       updateUser(profile);
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -133,6 +134,13 @@ const Profile = () => {
   const handleProfileUpdate = async (e) => {
     e.preventDefault();
     
+    if (
+    editData.phoneNumber &&
+    (editData.phoneNumber.length < 6 || editData.phoneNumber.length > 11)
+  ) {
+    setMessage({ type: 'error', text: 'Phone number must be between 6 and 11 digits.' });
+    return;
+  }
     try {
       setLoading(true);
       setMessage({ type: '', text: '' });
@@ -165,12 +173,13 @@ const Profile = () => {
       }
 
       
-      await profileService.updateProfile({
+      const profilePayload = {
         fullName: editData.fullName,
-        phoneNumber: editData.phoneNumber,
-        address: editData.address
-      });
+        phoneNumber: editData.phoneNumber ? editData.phoneNumber : null,
+        address: editData.address ? editData.address : null
+      };
 
+      await profileService.updateProfile(profilePayload);
       updateUser({
         fullName: editData.fullName,
         phoneNumber: editData.phoneNumber,
