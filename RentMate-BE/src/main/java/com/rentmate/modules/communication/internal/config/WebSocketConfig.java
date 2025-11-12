@@ -26,7 +26,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 .setClientPasscode("lwUANQl213wdh-ZkG09xTG-U8nmgqdbV")
                 .setVirtualHost("xppxdbpr")
                 .setSystemHeartbeatSendInterval(5000)
-                .setSystemHeartbeatReceiveInterval(5000);
+                .setSystemHeartbeatReceiveInterval(5000)
+                .setUserDestinationBroadcast("/topic/unresolved-user-destination")
+                .setUserRegistryBroadcast("/topic/simp-user-registry");
 
         registry.setApplicationDestinationPrefixes("/app");
     }
