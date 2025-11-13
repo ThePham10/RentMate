@@ -85,3 +85,41 @@ export const HTTP_STATUS = {
   NOT_FOUND: 404,
   INTERNAL_SERVER_ERROR: 500
 };
+
+export const PROPERTY_TYPES = {
+  HOUSE: 'HOUSE',
+  APARTMENT: 'APARTMENT'
+};
+
+export const PROPERTY_TYPE_OPTIONS = [
+  { value: 'House', label: 'House', icon: '🏠' },
+  { value: 'Apartment', label: 'Apartment', icon: '🏢' }
+];
+
+
+export const PROPERTY_STATUS = {
+  NOT_RENTED: 'NOT_RENTED',
+  RENTED: 'RENTED'
+};
+
+export const PROPERTY_STATUS_OPTIONS = [
+  { value: 'NOT_RENTED', label: 'Available', color: 'green' },
+  { value: 'RENTED', label: 'Rented', color: 'gray' }
+];
+
+// Helper functions
+export const getStatusColor = (status) => {
+  switch (status) {
+    case 'NOT_RENTED':
+      return 'bg-green-100 text-green-800';
+    case 'RENTED':
+      return 'bg-gray-100 text-gray-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
+};
+
+export const getStatusLabel = (status) => {
+  const option = PROPERTY_STATUS_OPTIONS.find(opt => opt.value === status);
+  return option ? option.label : status;
+};
