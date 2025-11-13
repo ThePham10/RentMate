@@ -50,7 +50,7 @@ const BrowseProperties = () => {
 
     let filtered = [...properties];
 
-    // Normalize type for robust filtering
+
     if (filters.availability !== 'ALL') {
       filtered = filtered.filter(prop => prop.status === filters.availability);
     }
@@ -185,7 +185,7 @@ const BrowseProperties = () => {
             {filteredProperties.map((property) => (
               <div 
                 key={property.id} 
-                className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+                className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:scale-[1.02] cursor-pointer"
                 onClick={() => navigate(`/properties/${property.id}`)}
               >
                 {/* Property Image Placeholder */}

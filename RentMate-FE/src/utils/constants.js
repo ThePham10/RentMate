@@ -67,7 +67,8 @@ export const API_ENDPOINTS = {
   UPDATE_PASSWORD: '/api/auth/update-password',
   UPDATE_PROFILE: '/api/profile/my-profile',
   DELETE_ACCOUNT: '/api/profile/my-profile',
-  UPLOAD_AVATAR: '/api/profile/my-profile/upload-avatar' 
+  UPLOAD_AVATAR: '/api/profile/my-profile/upload-avatar',
+  PUBLIC_PROFILE: '/api/profile/'
 };
 
 export const STORAGE_KEYS = {
@@ -92,8 +93,8 @@ export const PROPERTY_TYPES = {
 };
 
 export const PROPERTY_TYPE_OPTIONS = [
-  { value: 'House', label: 'House', icon: '🏠' },
-  { value: 'Apartment', label: 'Apartment', icon: '🏢' }
+  { value: 'HOUSE', label: 'House', icon: '🏠' },
+  { value: 'APARTMENT', label: 'Apartment', icon: '🏢' }
 ];
 
 

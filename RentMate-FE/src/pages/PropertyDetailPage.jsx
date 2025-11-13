@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -6,6 +5,7 @@ import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import propertyService from '../services/propertyService';
 import { getStatusColor, getStatusLabel, PROPERTY_TYPE_OPTIONS } from '../utils/constants';
+import profileService from '../services/profileService';
 
 const PropertyDetailPage = () => {
   const { id } = useParams();
@@ -17,12 +17,33 @@ const PropertyDetailPage = () => {
   const [activeTab, setActiveTab] = useState('description');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  // Mock images (in real app, these would come from backend)
+
+  const [landlord, setLandlord] = useState(null);
+
+  // Mock images 
   const mockImages = ['🏢', '🛋️', '🍳', '🛏️', '🚿', '🌳'];
 
   useEffect(() => {
     fetchPropertyDetail();
+
   }, [id]);
+
+
+  useEffect(() => {
+    if (property?.landlordID) {
+      fetchLandlordInfo(property.landlordID);
+    }
+  }, [property]); 
+
+  const fetchLandlordInfo = async (landlordID) => {
+    try {
+      const data = await profileService.getPublicProfile(landlordID);
+      setLandlord(data);
+    } catch (error) {
+      console.error('Failed to fetch landlord info', error);
+      setLandlord(null);
+    }
+  };
 
   const fetchPropertyDetail = async () => {
     try {
@@ -260,6 +281,24 @@ const PropertyDetailPage = () => {
                   </div>
                 </div>
               </div>
+              {landlord && (
+                <div className="mt-6 pt-6 border-t border-gray-200">
+                  <h4 className="font-semibold text-gray-900 mb-4">Landlord Information</h4>
+                  
+                  {/* Avatar and Name */}
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={landlord.avatarUrl}
+                      alt={landlord.fullName}
+                      className="w-14 h-14 rounded-full object-cover border-2 border-gray-100"
+                    />
+                    <div>
+                      <div className="font-bold text-gray-900">{landlord.fullName}</div>
+                      <div className="text-sm text-green-600 font-medium">{landlord.email}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -267,5 +306,4 @@ const PropertyDetailPage = () => {
     </AppLayout>
   );
 };
-
 export default PropertyDetailPage;

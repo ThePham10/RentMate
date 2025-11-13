@@ -275,7 +275,11 @@ const PropertyManagement = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProperties.map((property) => (
-              <div key={property.id} className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-shadow">
+              <div 
+                key={property.id} 
+                className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer"
+                onClick={() => viewPropertyDetail(property.id)}
+              >
                 {/* Image Placeholder */}
                 <div className="h-48 bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center">
                   <span className="text-6xl">
@@ -309,24 +313,21 @@ const PropertyManagement = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => viewPropertyDetail(property.id)}
-                      className="flex-1"
-                    >
-                      View
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEditModal(property)}
-                      className="flex-1"
+                      onClick={(e) => {
+                      e.stopPropagation();
+                      openEditModal(property);
+                    }}
+                    className="flex-1" 
                     >
                       Edit
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      onClick={() => confirmDelete(property)}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={(e) => {
+                      e.stopPropagation();
+                      confirmDelete(property)}}
+                      className="flex-1 text-red-600 border-red-300 hover:bg-red-50 hover:border-red-500 hover:text-red-700"
                     >
                       Delete
                     </Button>
