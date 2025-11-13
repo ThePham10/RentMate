@@ -131,74 +131,73 @@ const Profile = () => {
     }
   };
 
-  const handleProfileUpdate = async (e) => {
-    e.preventDefault();
-    
-    if (
+const handleProfileUpdate = async (e) => {
+  e.preventDefault();
+
+  if (
     editData.phoneNumber &&
     (editData.phoneNumber.length < 6 || editData.phoneNumber.length > 11)
   ) {
     setMessage({ type: 'error', text: 'Phone number must be between 6 and 11 digits.' });
     return;
   }
-    try {
-      setLoading(true);
-      setMessage({ type: '', text: '' });
+  try {
+    setLoading(true);
+    setMessage({ type: '', text: '' });
 
-
-      let newAvatarUrl = editData.avatarUrl;
-      if (editData.avatarFile) {
-        try {
-          setMessage({ type: 'info', text: 'Uploading avatar...' });
-          const uploadResponse = await profileService.uploadAvatar(editData.avatarFile);
-          newAvatarUrl = uploadResponse.avatarUrl;
-          console.log('Avatar uploaded successfully:', newAvatarUrl);
-          
-
-          updateUser({ avatarUrl: newAvatarUrl });
-          
-          // Clean up preview URL
-          if (editData.avatarUrl && editData.avatarUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(editData.avatarUrl);
-          }
-        } catch (uploadError) {
-          console.error('Avatar upload failed:', uploadError);
-          setMessage({ 
-            type: 'error', 
-            text: 'Failed to upload avatar: ' + (uploadError.message || 'Unknown error')
-          });
-          setLoading(false);
-          return;
+    let newAvatarUrl = editData.avatarUrl;
+    if (editData.avatarFile) {
+      try {
+        setMessage({ type: 'info', text: 'Uploading avatar...' });
+        const uploadResponse = await profileService.uploadAvatar(editData.avatarFile);
+        newAvatarUrl = uploadResponse.avatarUrl;
+        updateUser({ avatarUrl: newAvatarUrl });
+        if (editData.avatarUrl && editData.avatarUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(editData.avatarUrl);
         }
+      } catch (uploadError) {
+        console.error('Avatar upload failed:', uploadError);
+        setMessage({ 
+          type: 'error', 
+          text: 'Failed to upload avatar: ' + (uploadError.message || 'Unknown error')
+        });
+        setLoading(false);
+        return;
       }
-
-      
-      const profilePayload = {
-        fullName: editData.fullName,
-        phoneNumber: editData.phoneNumber ? editData.phoneNumber : null,
-        address: editData.address ? editData.address : null
-      };
-
-      await profileService.updateProfile(profilePayload);
-      updateUser({
-        fullName: editData.fullName,
-        phoneNumber: editData.phoneNumber,
-        address: editData.address,
-        avatarUrl: newAvatarUrl
-      });
-
-      setMessage({ type: 'success', text: 'Profile updated successfully!' });
-      setIsEditing(false);
-    } catch (error) {
-      console.error('Error updating profile:', error);
-      setMessage({ 
-        type: 'error', 
-        text: error.message || 'Failed to update profile' 
-      });
-    } finally {
-      setLoading(false);
     }
-  };
+
+    const profilePayload = {
+      fullName: editData.fullName,
+      phoneNumber: editData.phoneNumber ? editData.phoneNumber : null,
+      address: editData.address ? editData.address : null
+    };
+
+    await profileService.updateProfile(profilePayload);
+
+
+    const updatedFullProfile = {
+      fullName: profilePayload.fullName,
+      phoneNumber: profilePayload.phoneNumber,
+      address: profilePayload.address,
+      avatarUrl: newAvatarUrl,
+      email: profileData.email 
+    };
+
+    updateUser(updatedFullProfile);     
+    setProfileData(updatedFullProfile); 
+
+    setMessage({ type: 'success', text: 'Profile updated successfully!' });
+    setIsEditing(false);
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    setMessage({ 
+      type: 'error', 
+      text: error.message || 'Failed to update profile' 
+    });
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handlePasswordUpdate = async (e) => {
     e.preventDefault();
