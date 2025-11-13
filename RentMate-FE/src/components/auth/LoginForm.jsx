@@ -38,7 +38,18 @@ const LoginForm = () => {
     setIsSubmitting(true);
     try {
       await login(values);
-      navigate('/browse-properties');
+      const userString = localStorage.getItem('user_data');
+      let user = null;
+      try {
+        user = userString ? JSON.parse(userString) : null;
+      } catch (e) {
+        user = null;
+      }
+      if (user && user.roles && user.roles.includes('ROLE_LANDLORD')) {
+        navigate('/landlord/dashboard');
+      } else {
+        navigate('/browse-properties');
+      }
     } catch (error) {
       setApiError(error.message);
     } finally {
