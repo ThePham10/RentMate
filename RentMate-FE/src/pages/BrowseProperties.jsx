@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/common/Button';
@@ -47,27 +46,22 @@ const BrowseProperties = () => {
 
 
   const applyFilters = () => {
-
     let filtered = [...properties];
 
 
-    if (filters.availability !== 'ALL') {
-      filtered = filtered.filter(prop => prop.status === filters.availability);
-    }
+    filtered = filtered.filter(prop => prop.status === 'NOT_RENTED');
+
     if (filters.propertyType !== 'ALL') {
       filtered = filtered.filter(prop =>
         (prop.type || '').toUpperCase() === filters.propertyType.toUpperCase()
       );
     }
-
-
     if (filters.minPrice) {
       filtered = filtered.filter(prop => prop.price >= parseInt(filters.minPrice));
     }
     if (filters.maxPrice) {
       filtered = filtered.filter(prop => prop.price <= parseInt(filters.maxPrice));
     }
-
     if (filters.searchTerm.trim()) {
       const term = filters.searchTerm.toLowerCase();
       filtered = filtered.filter(prop => 
@@ -76,7 +70,6 @@ const BrowseProperties = () => {
         prop.city?.toLowerCase().includes(term)
       );
     }
-
     setFilteredProperties(filtered);
   };
 
@@ -96,7 +89,6 @@ const BrowseProperties = () => {
     });
   };
 
-
   return (
     <AppLayout>
       <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -108,7 +100,8 @@ const BrowseProperties = () => {
 
         {/* Search and Filters */}
         <div className="flex flex-col gap-2">
-          <PropertyFilters filters={filters} onFilterChange={handleFilterChange} />
+          {/* Ẩn Availability cho tenant */}
+          <PropertyFilters filters={filters} onFilterChange={handleFilterChange} hideAvailability />
           {/* Filter tags and clear button */}
           <div className="flex flex-wrap items-center gap-2 mb-2">
             {filters.searchTerm && (
