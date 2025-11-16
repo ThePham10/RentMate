@@ -23,7 +23,8 @@ public class CloudinaryStorageService implements FileStorageService {
             throw new IllegalArgumentException("File cannot be empty or null.");
         }
 
-        Map<String, Object> options = ObjectUtils.asMap(
+        @SuppressWarnings("unchecked")
+        Map<String, Object> options = (Map<String, Object>) ObjectUtils.asMap(
                 "folder", folderName,
                 "resource_type", "auto"
         );

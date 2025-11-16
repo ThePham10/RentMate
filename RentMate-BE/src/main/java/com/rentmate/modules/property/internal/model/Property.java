@@ -1,14 +1,12 @@
 package com.rentmate.modules.property.internal.model;
 
 import com.rentmate.core.common.BaseEntity;
-import io.swagger.v3.oas.annotations.info.Info;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.util.UUID;
 
-import java.time.Instant;
 
 @Entity
 @Table(name = "app_properties")
