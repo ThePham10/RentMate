@@ -1,3 +1,4 @@
+
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Button from './Button';
@@ -9,12 +10,21 @@ const AppLayout = ({ children, showTabs = false }) => {
   const location = useLocation();
   const userRoleLabel = getUserRoleLabel(user);
 
-  // Check if current path matches
   const isActive = (path) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
-  const tabs = [
+
+  const isLandlord = user?.roles?.includes('ROLE_LANDLORD');
+  
+  const tabs = isLandlord ? [
+    { name: 'Dashboard', path: '/landlord/dashboard' },
+    { name: 'Property Management', path: '/property-management' },
+    { name: 'Payment', path: '/payment' },
+    { name: 'Maintenance', path: '/maintenance' },
+    { name: 'Message', path: '/message' },
+    { name: 'Document', path: '/document' }
+  ] : [
     { name: 'My lease', path: '/my-lease' },
     { name: 'Browse Property', path: '/browse-properties' },
     { name: 'Payment', path: '/payment' },
@@ -39,7 +49,9 @@ const AppLayout = ({ children, showTabs = false }) => {
               {/* Logo */}
               <div 
                 className="flex items-center space-x-3 cursor-pointer flex-shrink-0"
-                onClick={() => navigate('/browse-properties')}
+                onClick={() => {
+                  navigate(isLandlord ? '/landlord/dashboard' : '/browse-properties');
+                }}
               >
                 <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl flex items-center justify-center shadow-lg">
                   <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -89,12 +101,35 @@ const AppLayout = ({ children, showTabs = false }) => {
                   </p>
                   <p className="text-xs text-purple-600">{userRoleLabel}</p>
                 </div>
+                
+                {/* ✅ Avatar Button - Show image if exists, otherwise show initial */}
                 <button 
                   onClick={() => navigate('/profile')}
-                  className="w-10 h-10 bg-gradient-to-br from-purple-600 to-purple-800 rounded-full flex items-center justify-center text-white font-bold shadow-lg hover:shadow-xl transition-all cursor-pointer"
+                  className="w-10 h-10 rounded-full overflow-hidden shadow-lg hover:shadow-xl transition-all cursor-pointer bg-gradient-to-br from-purple-600 to-purple-800"
                   title={`${user?.fullName || user?.email} - ${userRoleLabel}`}
                 >
-                  {(user?.fullName || user?.firstName || user?.email || 'U')[0].toUpperCase()}
+                  {user?.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.fullName || 'User'}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        console.log('Avatar failed to load, showing fallback');
+                        // If image fails, hide it and show fallback
+                        e.target.style.display = 'none';
+                        const fallback = e.target.nextElementSibling;
+                        if (fallback) fallback.style.display = 'flex';
+                      }}
+                    />
+                  ) : null}
+                  
+                  {/* Fallback: Show initial letter */}
+                  <div 
+                    className="w-full h-full flex items-center justify-center text-white font-bold"
+                    style={{ display: user?.avatarUrl ? 'none' : 'flex' }}
+                  >
+                    {(user?.fullName || user?.firstName || user?.email || 'U')[0].toUpperCase()}
+                  </div>
                 </button>
               </div>
 

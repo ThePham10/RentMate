@@ -48,8 +48,15 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/roles").permitAll()
 
+                        .requestMatchers("/api/statuses").permitAll()
+
+                        .requestMatchers("/api/types").permitAll()
+
+                        .requestMatchers("/ws/**").permitAll()
+
                         .requestMatchers(
                                 "/",
+                                "/index.html",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
@@ -83,8 +90,7 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;
     }

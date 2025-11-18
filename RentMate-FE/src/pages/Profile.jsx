@@ -8,13 +8,12 @@ import Input from '../components/common/Input';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth(); 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   
-  // ADD THIS - Missing state declarations
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -27,7 +26,6 @@ const Profile = () => {
     email: '',
     phoneNumber: '',
     address: '',
-    avatarUrl: ''
   });
 
   const [editData, setEditData] = useState({
@@ -45,20 +43,25 @@ const Profile = () => {
     try {
       setLoading(true);
       const data = await profileService.getProfile();
+      
       const profile = {
         fullName: data.fullName || '',
         email: data.email || '',
         phoneNumber: data.phoneNumber || '',
         address: data.address || '',
-        avatarUrl: data.avatarUrl || ''
+        avatarUrl: data.avatarUrl || '' 
       };
-      setProfileData(profile);
+      
+      setProfileData(profile); 
+
       setEditData({
         fullName: profile.fullName,
         phoneNumber: profile.phoneNumber,
         address: profile.address,
-        avatarUrl: profile.avatarUrl
+        avatarUrl: profile.avatarUrl 
       });
+      
+      updateUser(profile);
     } catch (error) {
       console.error('Error fetching profile:', error);
       setMessage({ type: 'error', text: 'Failed to load profile' });
@@ -86,6 +89,7 @@ const Profile = () => {
       setMessage({ type: '', text: '' });
 
       const previewUrl = URL.createObjectURL(file);
+      
       setEditData(prev => ({
         ...prev,
         avatarUrl: previewUrl,
@@ -121,42 +125,80 @@ const Profile = () => {
       avatarUrl: profileData.avatarUrl
     });
     setMessage({ type: '', text: '' });
-  };
-
-  const handleProfileUpdate = async (e) => {
-    e.preventDefault();
     
-    try {
-      setLoading(true);
-      setMessage({ type: '', text: '' });
-
-      if (editData.avatarFile) {
-
-        // const uploadResponse = await profileService.uploadAvatar(editData.avatarFile);
-        console.log('Avatar file ready to upload:', editData.avatarFile);
-      }
-
-      await profileService.updateProfile({
-        fullName: editData.fullName,
-        phoneNumber: editData.phoneNumber,
-        address: editData.address
-      });
-
-      setMessage({ type: 'success', text: 'Profile updated successfully!' });
-      await fetchProfile();
-      setIsEditing(false);
-    } catch (error) {
-      console.error('Error updating profile:', error);
-      setMessage({ 
-        type: 'error', 
-        text: error.response?.data?.message || 'Failed to update profile' 
-      });
-    } finally {
-      setLoading(false);
+    if (editData.avatarFile) {
+      URL.revokeObjectURL(editData.avatarUrl);
     }
   };
 
-  
+const handleProfileUpdate = async (e) => {
+  e.preventDefault();
+
+  if (
+    editData.phoneNumber &&
+    (editData.phoneNumber.length < 6 || editData.phoneNumber.length > 11)
+  ) {
+    setMessage({ type: 'error', text: 'Phone number must be between 6 and 11 digits.' });
+    return;
+  }
+  try {
+    setLoading(true);
+    setMessage({ type: '', text: '' });
+
+    let newAvatarUrl = editData.avatarUrl;
+    if (editData.avatarFile) {
+      try {
+        setMessage({ type: 'info', text: 'Uploading avatar...' });
+        const uploadResponse = await profileService.uploadAvatar(editData.avatarFile);
+        newAvatarUrl = uploadResponse.avatarUrl;
+        updateUser({ avatarUrl: newAvatarUrl });
+        if (editData.avatarUrl && editData.avatarUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(editData.avatarUrl);
+        }
+      } catch (uploadError) {
+        console.error('Avatar upload failed:', uploadError);
+        setMessage({ 
+          type: 'error', 
+          text: 'Failed to upload avatar: ' + (uploadError.message || 'Unknown error')
+        });
+        setLoading(false);
+        return;
+      }
+    }
+
+    const profilePayload = {
+      fullName: editData.fullName,
+      phoneNumber: editData.phoneNumber ? editData.phoneNumber : null,
+      address: editData.address ? editData.address : null
+    };
+
+    await profileService.updateProfile(profilePayload);
+
+
+    const updatedFullProfile = {
+      fullName: profilePayload.fullName,
+      phoneNumber: profilePayload.phoneNumber,
+      address: profilePayload.address,
+      avatarUrl: newAvatarUrl,
+      email: profileData.email 
+    };
+
+    updateUser(updatedFullProfile);     
+    setProfileData(updatedFullProfile); 
+
+    setMessage({ type: 'success', text: 'Profile updated successfully!' });
+    setIsEditing(false);
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    setMessage({ 
+      type: 'error', 
+      text: error.message || 'Failed to update profile' 
+    });
+  } finally {
+    setLoading(false);
+  }
+};
+
   const handlePasswordUpdate = async (e) => {
     e.preventDefault();
 
@@ -175,11 +217,6 @@ const Profile = () => {
       setMessage({ type: '', text: '' });
 
 
-      // await profileService.updatePassword({
-      //   currentPassword: passwordData.currentPassword,
-      //   newPassword: passwordData.newPassword
-      // });
-
       setMessage({ type: 'success', text: 'Password updated successfully!' });
       setPasswordData({
         currentPassword: '',
@@ -191,7 +228,7 @@ const Profile = () => {
       console.error('Error updating password:', error);
       setMessage({ 
         type: 'error', 
-        text: error.response?.data?.message || 'Failed to update password' 
+        text: error.message || 'Failed to update password' 
       });
     } finally {
       setLoading(false);
@@ -214,7 +251,7 @@ const Profile = () => {
       console.error('Error deleting account:', error);
       setMessage({ 
         type: 'error', 
-        text: error.response?.data?.message || 'Failed to delete account' 
+        text: error.message || 'Failed to delete account' 
       });
       setLoading(false);
     }
@@ -249,6 +286,8 @@ const Profile = () => {
           <div className={`mb-6 p-4 rounded-lg ${
             message.type === 'success' 
               ? 'bg-green-50 text-green-800 border border-green-200' 
+              : message.type === 'info'
+              ? 'bg-blue-50 text-blue-800 border border-blue-200'
               : 'bg-red-50 text-red-800 border border-red-200'
           }`}>
             {message.text}
@@ -273,21 +312,26 @@ const Profile = () => {
                         src={isEditing ? editData.avatarUrl : profileData.avatarUrl}
                         alt="Profile"
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          e.target.nextSibling.style.display = 'flex';
+                        }}
                       />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-purple-500">
-                        <svg className="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                        </svg>
-                      </div>
-                    )}
+                    ) : null}
+                    <div className="w-full h-full flex items-center justify-center bg-purple-500" style={{ display: (isEditing ? editData.avatarUrl : profileData.avatarUrl) ? 'none' : 'flex' }}>
+                      <svg className="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                      </svg>
+                    </div>
                   </div>
 
-                  {/* Camera Button - Only in edit mode */}
+                  {/* Camera Button */}
                   {isEditing && (
                     <label
                       htmlFor="avatar-upload"
-                      className="absolute bottom-0 right-0 bg-white rounded-full p-2 cursor-pointer hover:bg-gray-50 shadow-lg transition-all"
+                      className={`absolute bottom-0 right-0 bg-white rounded-full p-2 cursor-pointer hover:bg-gray-50 shadow-lg transition-all ${
+                        uploading ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
                       title="Upload photo"
                     >
                       <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -333,7 +377,7 @@ const Profile = () => {
           {/* Content Section */}
           <div className="p-8">
             {isEditing ? (
-              /* Edit Mode */
+              /* Edit Mode - Form */
               <form onSubmit={handleProfileUpdate}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Email Address */}
@@ -427,15 +471,19 @@ const Profile = () => {
                   <button
                     type="button"
                     onClick={handleCancelEdit}
-                    className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                    disabled={loading}
+                    className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="px-6 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50"
+                    className="px-6 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center gap-2"
                   >
+                    {loading && (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    )}
                     {loading ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
@@ -500,7 +548,7 @@ const Profile = () => {
           </div>
         </div>
 
-        {/* Security Section */}
+        {/* Security Section
         <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden mb-6">
           <div className="p-8">
             <h2 className="text-xl font-semibold mb-4 text-gray-900">Security</h2>
@@ -596,7 +644,7 @@ const Profile = () => {
               </form>
             )}
           </div>
-        </div>
+        </div> */}
 
         {/* Warning Section */}
         <div className="bg-white rounded-2xl shadow-lg overflow-hidden border-2 border-red-200">
