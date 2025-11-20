@@ -2,176 +2,265 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { profileService } from '../services/profileService';
-import { useForm } from '../hooks/useForm';
-import { VALIDATION_RULES } from '../utils/constants';
-import Input from '../components/common/Input';
-import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
+import Button from '../components/common/Button';
+import Input from '../components/common/Input';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
-  const [apiError, setApiError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [isEditing, setIsEditing] = useState(false); 
-  const [originalValues, setOriginalValues] = useState(null); 
+  const { user, logout, updateUser } = useAuth(); 
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
+  
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  
+  const [profileData, setProfileData] = useState({
+    fullName: '',
+    email: '',
+    phoneNumber: '',
+    address: '',
+  });
 
-  const {
-    values,
-    errors,
-    isSubmitting,
-    setIsSubmitting,
-    handleChange,
-    handleBlur,
-    validate,
-    setValues
-  } = useForm(
-    {
-      fullName: '',
-      email: '',
-      phoneNumber: '',
-      address: '',
-      avatarUrl: ''
-    },
-    {
-      fullName: VALIDATION_RULES.fullName,
-      phoneNumber: { ...VALIDATION_RULES.phoneNumber, required: false }
-    }
-  );
+  const [editData, setEditData] = useState({
+    fullName: '',
+    phoneNumber: '',
+    address: '',
+    avatarUrl: ''
+  });
 
   useEffect(() => {
-    loadProfile();
+    fetchProfile();
   }, []);
 
-  const loadProfile = async () => {
+  const fetchProfile = async () => {
     try {
-      setIsLoading(true);
-      const profile = await profileService.getProfile();
-      const profileData = {
-        fullName: profile.fullName || '',
-        email: profile.email || '',
-        phoneNumber: profile.phoneNumber || '',
-        address: profile.address || '',
-        avatarUrl: profile.avatarUrl || ''
+      setLoading(true);
+      const data = await profileService.getProfile();
+      
+      const profile = {
+        fullName: data.fullName || '',
+        email: data.email || '',
+        phoneNumber: data.phoneNumber || '',
+        address: data.address || '',
+        avatarUrl: data.avatarUrl || '' 
       };
-      setValues(profileData);
-      setOriginalValues(profileData); 
+      
+      setProfileData(profile); 
+
+      setEditData({
+        fullName: profile.fullName,
+        phoneNumber: profile.phoneNumber,
+        address: profile.address,
+        avatarUrl: profile.avatarUrl 
+      });
+      
+      updateUser(profile);
     } catch (error) {
-      setApiError(error.message || 'Failed to load profile');
+      console.error('Error fetching profile:', error);
+      setMessage({ type: 'error', text: 'Failed to load profile' });
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
- 
-  const handleEdit = () => {
-    setIsEditing(true);
-    setApiError('');
-    setSuccessMessage('');
-  };
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
 
-  
-  const handleCancel = () => {
-    setIsEditing(false);
-    setValues(originalValues); 
-    setApiError('');
-    setSuccessMessage('');
-  };
+    if (!file.type.startsWith('image/')) {
+      setMessage({ type: 'error', text: 'Please select an image file' });
+      return;
+    }
 
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage({ type: 'error', text: 'Image size must be less than 5MB' });
+      return;
+    }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setApiError('');
-    setSuccessMessage('');
-
-    if (!validate()) return;
-
-    setIsSubmitting(true);
     try {
-      const updatedProfile = await profileService.updateProfile({
-        fullName: values.fullName,
-        phoneNumber: values.phoneNumber,
-        address: values.address,
-        avatarUrl: values.avatarUrl
-      });
+      setUploading(true);
+      setMessage({ type: '', text: '' });
+
+      const previewUrl = URL.createObjectURL(file);
       
-      
-      const newProfileData = {
-        fullName: updatedProfile.fullName || '',
-        email: updatedProfile.email || '',
-        phoneNumber: updatedProfile.phoneNumber || '',
-        address: updatedProfile.address || '',
-        avatarUrl: updatedProfile.avatarUrl || ''
-      };
-      setOriginalValues(newProfileData);
-      setValues(newProfileData);
-      
-      setSuccessMessage('Profile updated successfully!');
-      setIsEditing(false); 
-      
-      
-      setTimeout(() => setSuccessMessage(''), 3000);
+      setEditData(prev => ({
+        ...prev,
+        avatarUrl: previewUrl,
+        avatarFile: file
+      }));
+
+      setMessage({ type: 'success', text: 'Image selected. Click "Save Changes" to upload.' });
     } catch (error) {
-      setApiError(error.message || 'Failed to update profile');
+      console.error('Error selecting image:', error);
+      setMessage({ type: 'error', text: 'Failed to select image' });
     } finally {
-      setIsSubmitting(false);
+      setUploading(false);
+    }
+  };
+
+  const handleEditClick = () => {
+    setIsEditing(true);
+    setEditData({
+      fullName: profileData.fullName,
+      phoneNumber: profileData.phoneNumber,
+      address: profileData.address,
+      avatarUrl: profileData.avatarUrl
+    });
+    setMessage({ type: '', text: '' });
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setEditData({
+      fullName: profileData.fullName,
+      phoneNumber: profileData.phoneNumber,
+      address: profileData.address,
+      avatarUrl: profileData.avatarUrl
+    });
+    setMessage({ type: '', text: '' });
+    
+    if (editData.avatarFile) {
+      URL.revokeObjectURL(editData.avatarUrl);
+    }
+  };
+
+const handleProfileUpdate = async (e) => {
+  e.preventDefault();
+
+  if (
+    editData.phoneNumber &&
+    (editData.phoneNumber.length < 6 || editData.phoneNumber.length > 11)
+  ) {
+    setMessage({ type: 'error', text: 'Phone number must be between 6 and 11 digits.' });
+    return;
+  }
+  try {
+    setLoading(true);
+    setMessage({ type: '', text: '' });
+
+    let newAvatarUrl = editData.avatarUrl;
+    if (editData.avatarFile) {
+      try {
+        setMessage({ type: 'info', text: 'Uploading avatar...' });
+        const uploadResponse = await profileService.uploadAvatar(editData.avatarFile);
+        newAvatarUrl = uploadResponse.avatarUrl;
+        updateUser({ avatarUrl: newAvatarUrl });
+        if (editData.avatarUrl && editData.avatarUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(editData.avatarUrl);
+        }
+      } catch (uploadError) {
+        console.error('Avatar upload failed:', uploadError);
+        setMessage({ 
+          type: 'error', 
+          text: 'Failed to upload avatar: ' + (uploadError.message || 'Unknown error')
+        });
+        setLoading(false);
+        return;
+      }
+    }
+
+    const profilePayload = {
+      fullName: editData.fullName,
+      phoneNumber: editData.phoneNumber ? editData.phoneNumber : null,
+      address: editData.address ? editData.address : null
+    };
+
+    await profileService.updateProfile(profilePayload);
+
+
+    const updatedFullProfile = {
+      fullName: profilePayload.fullName,
+      phoneNumber: profilePayload.phoneNumber,
+      address: profilePayload.address,
+      avatarUrl: newAvatarUrl,
+      email: profileData.email 
+    };
+
+    updateUser(updatedFullProfile);     
+    setProfileData(updatedFullProfile); 
+
+    setMessage({ type: 'success', text: 'Profile updated successfully!' });
+    setIsEditing(false);
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    setMessage({ 
+      type: 'error', 
+      text: error.message || 'Failed to update profile' 
+    });
+  } finally {
+    setLoading(false);
+  }
+};
+
+  const handlePasswordUpdate = async (e) => {
+    e.preventDefault();
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setMessage({ type: 'error', text: 'New passwords do not match' });
+      return;
+    }
+
+    if (passwordData.newPassword.length < 8) {
+      setMessage({ type: 'error', text: 'Password must be at least 8 characters' });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setMessage({ type: '', text: '' });
+
+
+      setMessage({ type: 'success', text: 'Password updated successfully!' });
+      setPasswordData({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      });
+      setShowPasswordForm(false);
+    } catch (error) {
+      console.error('Error updating password:', error);
+      setMessage({ 
+        type: 'error', 
+        text: error.message || 'Failed to update password' 
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleDeleteAccount = async () => {
+    if (!window.confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+      return;
+    }
+
     try {
+      setLoading(true);
       await profileService.deleteAccount();
-      await logout();
-      navigate('/');
+      setMessage({ type: 'success', text: 'Account deleted successfully' });
+      setTimeout(() => {
+        logout();
+      }, 2000);
     } catch (error) {
-      setApiError(error.message || 'Failed to delete account');
-      setShowDeleteConfirm(false);
+      console.error('Error deleting account:', error);
+      setMessage({ 
+        type: 'error', 
+        text: error.message || 'Failed to delete account' 
+      });
+      setLoading(false);
     }
   };
 
-  const UserIcon = () => (
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-    </svg>
-  );
-
-  const MailIcon = () => (
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-    </svg>
-  );
-
-  const PhoneIcon = () => (
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-    </svg>
-  );
-
-  const LocationIcon = () => (
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-    </svg>
-  );
-
-  const ImageIcon = () => (
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-    </svg>
-  );
-
-  const EditIcon = () => (
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-    </svg>
-  );
-
-  if (isLoading) {
+  if (loading && !profileData.email) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center min-h-screen">
+        <div className="flex justify-center items-center min-h-[400px]">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
         </div>
       </AppLayout>
@@ -180,281 +269,406 @@ const Profile = () => {
 
   return (
     <AppLayout>
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <div className="max-w-5xl mx-auto px-4 py-8">
         {/* Back Button */}
-        <div className="mb-6">
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="inline-flex items-center text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-            Back to Dashboard
-          </button>
-        </div>
+        <button
+          onClick={() => navigate(-1)}
+          className="flex items-center text-gray-600 hover:text-gray-800 mb-6 transition-colors"
+        >
+          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          Back to Dashboard
+        </button>
 
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-primary-600 to-primary-700 px-8 py-12">
+        {/* Message Alert */}
+        {message.text && (
+          <div className={`mb-6 p-4 rounded-lg ${
+            message.type === 'success' 
+              ? 'bg-green-50 text-green-800 border border-green-200' 
+              : message.type === 'info'
+              ? 'bg-blue-50 text-blue-800 border border-blue-200'
+              : 'bg-red-50 text-red-800 border border-red-200'
+          }`}>
+            {message.text}
+          </div>
+        )}
+
+        {/* Profile Card */}
+        <div className="bg-white rounded-2xl shadow-lg overflow-hidden mb-6">
+          {/* Header Section - Purple Background */}
+          <div className="bg-gradient-to-r from-purple-600 to-purple-700 p-8">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-6">
-                <div className="h-24 w-24 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center overflow-hidden border-4 border-white/30">
-                  {values.avatarUrl ? (
-                    <img src={values.avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
-                  ) : (
-                    <UserIcon />
+              <div className="flex items-center gap-6">
+                {/* Avatar */}
+                <div className="relative">
+                  <div className="w-28 h-28 rounded-full overflow-hidden bg-purple-400/30 border-4 border-white/20 backdrop-blur-sm">
+                    {uploading ? (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+                      </div>
+                    ) : (isEditing ? editData.avatarUrl : profileData.avatarUrl) ? (
+                      <img
+                        src={isEditing ? editData.avatarUrl : profileData.avatarUrl}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          e.target.nextSibling.style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+                    <div className="w-full h-full flex items-center justify-center bg-purple-500" style={{ display: (isEditing ? editData.avatarUrl : profileData.avatarUrl) ? 'none' : 'flex' }}>
+                      <svg className="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Camera Button */}
+                  {isEditing && (
+                    <label
+                      htmlFor="avatar-upload"
+                      className={`absolute bottom-0 right-0 bg-white rounded-full p-2 cursor-pointer hover:bg-gray-50 shadow-lg transition-all ${
+                        uploading ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                      title="Upload photo"
+                    >
+                      <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      <input
+                        id="avatar-upload"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatarChange}
+                        disabled={uploading}
+                        className="hidden"
+                      />
+                    </label>
                   )}
                 </div>
-                <div>
-                  <h1 className="text-3xl font-bold text-white mb-2">{values.fullName || 'User Profile'}</h1>
-                  <p className="text-primary-100">{values.email}</p>
+
+                {/* User Info */}
+                <div className="text-white">
+                  <h1 className="text-3xl font-bold mb-1">
+                    {profileData.fullName || 'User'}
+                  </h1>
+                  <p className="text-purple-100">{profileData.email}</p>
                 </div>
               </div>
 
-            
+              {/* Edit Button */}
               {!isEditing && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={handleEdit}
-                  className="bg-white/20 hover:bg-white/30 backdrop-blur-sm border-white/30 text-white"
+                <button
+                  onClick={handleEditClick}
+                  className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-6 py-2.5 rounded-lg backdrop-blur-sm border border-white/20 transition-all"
                 >
-                  <EditIcon />
-                  <span className="ml-2">Edit Profile</span>
-                </Button>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                  Edit Profile
+                </button>
               )}
             </div>
           </div>
 
-          {/* Form */}
-          <div className="px-8 py-8">
-            {apiError && (
-              <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-lg animate-fade-in">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-red-700">{apiError}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {successMessage && (
-              <div className="mb-6 bg-green-50 border-l-4 border-green-500 p-4 rounded-lg animate-fade-in">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-green-700">{successMessage}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            
-            {!isEditing ? (
-              <div className="space-y-6">
+          {/* Content Section */}
+          <div className="p-8">
+            {isEditing ? (
+              /* Edit Mode - Form */
+              <form onSubmit={handleProfileUpdate}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Email - Read Only */}
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">
+                  {/* Email Address */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
                       Email Address
                     </label>
-                    <div className="flex items-center px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <MailIcon />
-                      <span className="ml-3 text-gray-900">{values.email}</span>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                      <input
+                        type="email"
+                        value={profileData.email}
+                        disabled
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed"
+                      />
                     </div>
                   </div>
 
                   {/* Full Name */}
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
                       Full Name
                     </label>
-                    <div className="flex items-center px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <UserIcon />
-                      <span className="ml-3 text-gray-900">{values.fullName || 'Not set'}</span>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                      </div>
+                      <input
+                        type="text"
+                        value={editData.fullName}
+                        onChange={(e) => setEditData({ ...editData, fullName: e.target.value })}
+                        placeholder="Enter your full name"
+                        required
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
                     </div>
                   </div>
 
                   {/* Phone Number */}
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
                       Phone Number
                     </label>
-                    <div className="flex items-center px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <PhoneIcon />
-                      <span className="ml-3 text-gray-900">{values.phoneNumber || 'Not set'}</span>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                      </div>
+                      <input
+                        type="tel"
+                        value={editData.phoneNumber}
+                        onChange={(e) => setEditData({ ...editData, phoneNumber: e.target.value })}
+                        placeholder="Enter your phone number"
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
                     </div>
                   </div>
 
-                  {/* Avatar URL */}
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">
-                      Avatar URL
+                  {/* Address */}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Address
                     </label>
-                    <div className="flex items-center px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <ImageIcon />
-                      <span className="ml-3 text-gray-900 truncate">{values.avatarUrl || 'Not set'}</span>
+                    <div className="relative">
+                      <div className="absolute top-3 left-3 pointer-events-none">
+                        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                      </div>
+                      <textarea
+                        value={editData.address}
+                        onChange={(e) => setEditData({ ...editData, address: e.target.value })}
+                        placeholder="Enter your address"
+                        rows="3"
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
+                      />
                     </div>
                   </div>
                 </div>
 
-                {/* Address - Full Width */}
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">
+                {/* Action Buttons */}
+                <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-gray-200">
+                  <button
+                    type="button"
+                    onClick={handleCancelEdit}
+                    disabled={loading}
+                    className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="px-6 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {loading && (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    )}
+                    {loading ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              /* View Mode */
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Email Address */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-500 mb-2">
+                    Email Address
+                  </label>
+                  <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                    <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <span className="text-gray-900">{profileData.email}</span>
+                  </div>
+                </div>
+
+                {/* Full Name */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-500 mb-2">
+                    Full Name
+                  </label>
+                  <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                    <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <span className="text-gray-900">{profileData.fullName || 'Not set'}</span>
+                  </div>
+                </div>
+
+                {/* Phone Number */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-500 mb-2">
+                    Phone Number
+                  </label>
+                  <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                    <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                    <span className="text-gray-900">{profileData.phoneNumber || 'Not set'}</span>
+                  </div>
+                </div>
+
+                {/* Address */}
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-500 mb-2">
                     Address
                   </label>
-                  <div className="flex items-center px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg">
-                    <LocationIcon />
-                    <span className="ml-3 text-gray-900">{values.address || 'Not set'}</span>
+                  <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
+                    <svg className="w-5 h-5 text-gray-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span className="text-gray-900">{profileData.address || 'Not set'}</span>
                   </div>
                 </div>
               </div>
+            )}
+          </div>
+        </div>
+
+        {/* Security Section
+        <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden mb-6">
+          <div className="p-8">
+            <h2 className="text-xl font-semibold mb-4 text-gray-900">Security</h2>
+            
+            {!showPasswordForm ? (
+              <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                <div>
+                  <p className="text-sm font-medium text-gray-700">Password</p>
+                  <p className="text-xs text-gray-500 mt-1">••••••••</p>
+                </div>
+                <button
+                  onClick={() => setShowPasswordForm(true)}
+                  className="px-6 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                >
+                  Change Password
+                </button>
+              </div>
             ) : (
-              /* ✅ EDIT MODE - Form có thể chỉnh sửa */
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Email - Disabled */}
-                  <Input
-                    label="Email Address"
-                    type="email"
-                    name="email"
-                    value={values.email}
-                    icon={MailIcon}
-                    disabled
-                    readOnly
-                  />
+              <form onSubmit={handlePasswordUpdate} className="space-y-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-medium text-gray-900">Change Password</h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPasswordForm(false);
+                      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+                    }}
+                    className="text-gray-500 hover:text-gray-700 text-2xl leading-none"
+                  >
+                    ×
+                  </button>
+                </div>
 
-                  {/* Full Name */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Current Password
+                  </label>
                   <Input
-                    label="Full Name"
-                    type="text"
-                    name="fullName"
-                    value={values.fullName}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    error={errors.fullName}
-                    icon={UserIcon}
-                    placeholder="John Doe"
+                    type="password"
+                    value={passwordData.currentPassword}
+                    onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
+                    placeholder="Enter current password"
                     required
-                  />
-
-                  {/* Phone Number */}
-                  <Input
-                    label="Phone Number"
-                    type="tel"
-                    name="phoneNumber"
-                    value={values.phoneNumber}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    error={errors.phoneNumber}
-                    icon={PhoneIcon}
-                    placeholder="+84 123 456 789"
-                  />
-
-                  {/* Avatar URL */}
-                  <Input
-                    label="Avatar URL"
-                    type="url"
-                    name="avatarUrl"
-                    value={values.avatarUrl}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    icon={ImageIcon}
-                    placeholder="https://example.com/avatar.jpg"
                   />
                 </div>
 
-                {/* Address - Full Width */}
-                <Input
-                  label="Address"
-                  type="text"
-                  name="address"
-                  value={values.address}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  icon={LocationIcon}
-                  placeholder="123 Main St, City, Country"
-                />
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    New Password
+                  </label>
+                  <Input
+                    type="password"
+                    value={passwordData.newPassword}
+                    onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
+                    placeholder="Enter new password"
+                    required
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Minimum 8 characters</p>
+                </div>
 
-                
-                <div className="flex gap-4 pt-4">
-                  <Button
-                    type="submit"
-                    className="flex-1"
-                    loading={isSubmitting}
-                    disabled={isSubmitting}
-                  >
-                    <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    Save Changes
-                  </Button>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Confirm New Password
+                  </label>
+                  <Input
+                    type="password"
+                    value={passwordData.confirmPassword}
+                    onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
+                    placeholder="Confirm new password"
+                    required
+                  />
+                </div>
 
-                  <Button
+                <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+                  <button
                     type="button"
-                    variant="secondary"
-                    onClick={handleCancel}
-                    disabled={isSubmitting}
-                    className="flex-1"
+                    onClick={() => {
+                      setShowPasswordForm(false);
+                      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+                    }}
+                    className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
                   >
-                    <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
                     Cancel
-                  </Button>
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="px-6 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50"
+                  >
+                    {loading ? 'Updating...' : 'Update Password'}
+                  </button>
                 </div>
               </form>
             )}
+          </div>
+        </div> */}
 
-            {/* Danger Zone */}
-            <div className="mt-12 pt-8 border-t border-gray-200">
-              <h3 className="text-lg font-semibold text-red-600 mb-4">⚠️ Warning</h3>
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <p className="text-sm text-gray-700 mb-4">
-                  Once you delete your account, there is no going back. Please be certain.
-                </p>
-                {!showDeleteConfirm ? (
-                  <Button
-                    type="button"
-                    variant="danger"
-                    onClick={() => setShowDeleteConfirm(true)}
-                  >
-                    🗑️ Delete Account
-                  </Button>
-                ) : (
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-red-700">
-                      Are you absolutely sure?
-                    </p>
-                    <div className="flex gap-3">
-                      <Button
-                        type="button"
-                        variant="danger"
-                        onClick={handleDeleteAccount}
-                      >
-                        Yes, Delete My Account
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => setShowDeleteConfirm(false)}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
+        {/* Warning Section */}
+        <div className="bg-white rounded-2xl shadow-lg overflow-hidden border-2 border-red-200">
+          <div className="p-8">
+            <div className="flex items-center gap-2 mb-4">
+              <svg className="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2L1 21h22L12 2zm0 3.5L19.5 19h-15L12 5.5zM11 10v4h2v-4h-2zm0 5v2h2v-2h-2z"/>
+              </svg>
+              <h2 className="text-xl font-semibold text-red-600">Warning</h2>
+            </div>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+              <p className="text-sm text-gray-700 mb-4">
+                Once you delete your account, there is no going back. Please be certain.
+              </p>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={loading}
+                className="flex items-center gap-2 px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                Delete Account
+              </button>
             </div>
           </div>
         </div>

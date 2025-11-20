@@ -1,16 +1,24 @@
 package com.rentmate.modules.user.controller;
 
+import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.modules.user.api.ProfileService;
 import com.rentmate.modules.user.api.dto.ProfileResponse;
 import com.rentmate.modules.user.api.dto.UpdateProfileRequest;
+import com.rentmate.modules.user.api.dto.UserApiDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/profile")
@@ -31,6 +39,35 @@ public class ProfileController {
         String email = getEmailFromAuth(authentication);
         ProfileResponse profile = profileService.getMyProfile(email);
         return ResponseEntity.ok(profile);
+    }
+
+    @Operation(summary = "Get public profile by User ID")
+    @GetMapping("/{id}")
+    public ResponseEntity<UserApiDto> getUserProfileById(@PathVariable UUID id) {
+
+        UserApiDto userDto = profileService.findUserById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User", "id", id
+                ));
+
+        return ResponseEntity.ok(userDto);
+    }
+
+    @Operation(summary = "Update current user's avatar")
+    @PostMapping(value = "/my-profile/upload-avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, String>> updateMyAvatar(
+            Authentication authentication,
+            @RequestParam("file") MultipartFile file) throws IOException {
+
+        String email = getEmailFromAuth(authentication);
+
+        if (file.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "File cannot be empty"));
+        }
+
+        String newAvatarUrl = profileService.updateAvatar(email, file);
+
+        return ResponseEntity.ok(Map.of("avatarUrl", newAvatarUrl));
     }
 
     @Operation(summary = "Update current user's profile")
