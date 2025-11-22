@@ -1,28 +1,59 @@
-Definition of Done (DoD)
-Applies to all Product Backlog Items (PBIs) in the RentMate project.
+Definition of Done (DoD) - RentMate Project
 
-A PBI is "Done" when:
+Applies to all Product Backlog Items (PBIs).
 
-All Acceptance Criteria are met and demonstrable.
+A PBI is considered "Done" only when all of the following criteria are met:
 
-Code is written in Java 21+ with Spring Boot, follows MVC pattern, and adheres to standard coding style (efficient, low coupling).
+1. Code Quality & Architecture
 
-Code compiles and runs without errors/warnings using Maven (./mvnw).
+Backend: Written in Java (Spring Boot) following the Modular Monolith architecture.
 
-Unit tests (JUnit 5) and integration tests (H2/MySQL) are added/updated, covering happy paths, edge cases, and negatives; all tests pass locally and on CI.
+Frontend: Written in ReactJS with TailwindCSS, utilizing the defined Component -> Hook -> Service pattern.
 
-Security checks are in place (e.g., input validation, authN/authZ with Spring Security).
+Clean Code: No "dead code," commented-out blocks, or TODOs left in the codebase.
 
-Data persistence is handled correctly (schema updates, no invalid data).
+Formatting: Adheres to the project's standard styling (e.g., Prettier for JS, Google Java Style for Backend).
 
-UI/UX is intuitive and responsive (HTML/CSS or React; basic accessibility).
+Refactoring: Code is modular, low-coupling, and efficient; strictly separates business logic from controllers/views.
 
-Documentation is updated (README, SRS, user guide).
+2. Testing
 
-Work is on a feature branch using Gitflow; PR is peer-reviewed, merged to main/develop with frequent commits.
+Unit Tests: - Backend: JUnit 5 tests added/updated.
 
-PBI is on GitHub Projects board with sub-tasks, assignees, and status updated; evidence (links, screenshots, test results) attached.
+Frontend: Jest/React Testing Library tests for new components.
 
-Feature is demoable, shippable, and runs on all team machines.
+Integration Tests: Verified against a local or Dockerized PostgreSQL instance (mirroring Supabase schema).
 
-Refactoring applied if needed; no TODOs or dead code.
+Execution: All tests (Unit & Integration) pass locally and on the CI pipeline without failures.
+
+Coverage: Happy paths, edge cases, and negative scenarios are covered.
+
+3. Security & Data
+
+Security: Input validation verified; Authentication/Authorization checks (Spring Security) applied to all new endpoints.
+
+Data Persistence: Database schema changes (migrations) are versioned and tested; data is stored correctly in PostgreSQL.
+
+Secrets: No hardcoded secrets/API keys (e.g., Cloudinary, Mapbox keys) in the source code.
+
+4. User Interface (UI/UX)
+
+Responsiveness: UI looks and functions correctly on Desktop, Tablet, and Mobile (Tailwind breakpoints verified).
+
+Accessibility: Basic a11y standards met (alt text on images, correct tab indexing).
+
+Feedback: UI provides clear success/error messages to the user (no silent failures).
+
+5. Documentation & Process
+
+Docs: README, API documentation (Swagger/OpenAPI), and User Guide updated if the feature changes workflow.
+
+Version Control: Work completed on a feature branch; PR is peer-reviewed and merged to main/develop with a clean history.
+
+Project Management: GitHub Projects card updated; sub-tasks checked off; evidence (screenshots, test execution logs) attached to the issue.
+
+6. Shippability
+
+Demoable: Feature functions as intended in a demo environment.
+
+Deployable: Build artifacts (JARs, static bundles) generate successfully via ./mvnw or npm build.
