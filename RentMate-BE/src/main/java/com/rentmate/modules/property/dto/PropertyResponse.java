@@ -1,9 +1,12 @@
 package com.rentmate.modules.property.dto;
 
 import com.rentmate.modules.property.internal.model.Property;
+import com.rentmate.modules.property.internal.model.PropertyImage;
 
 import lombok.Data;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Data
 public class PropertyResponse {
@@ -17,6 +20,10 @@ public class PropertyResponse {
     private UUID managerID;
     private Long price;
     private String status;
+    private List<String> imageUrls;
+    private List<String> amenities;
+    private Double latitude;
+    private Double longitude;
 
     public static PropertyResponse fromProperty (Property property) {
         PropertyResponse dto = new PropertyResponse();
@@ -30,6 +37,25 @@ public class PropertyResponse {
         dto.setPrice(property.getPrice());
         dto.setStatus(property.getStatus().getName().name());
         dto.setType(property.getType().getName().name());
+        dto.setLatitude(property.getLatitude());
+        dto.setLongitude(property.getLongitude());
+        
+        if (property.getImages() != null) {
+            dto.setImageUrls(property.getImages().stream()
+                .sorted((i1, i2) -> {
+                    if (i1.getDisplayOrder() == null) return 1;
+                    if (i2.getDisplayOrder() == null) return -1;
+                    return i1.getDisplayOrder().compareTo(i2.getDisplayOrder());
+                })
+                .map(PropertyImage::getImageUrl)
+                .collect(Collectors.toList()));
+        }
+        
+        if (property.getAmenities() != null) {
+            dto.setAmenities(property.getAmenities().stream()
+                .map(pa -> pa.getAmenity().getName().name())
+                .collect(Collectors.toList()));
+        }
 
         return dto;
     }

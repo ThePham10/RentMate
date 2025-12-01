@@ -52,6 +52,8 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/types").permitAll()
 
+                        .requestMatchers("/api/amenities").permitAll()
+
                         .requestMatchers("/ws/**").permitAll()
 
                         .requestMatchers(

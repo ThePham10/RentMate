@@ -29,4 +29,10 @@ public interface PropertyService {
     PropertyResponse updateProperty(UUID propertyId, UpdatePropertyRequest propertyRequest) ;
 
     void deleteProperty(UUID propertyId);
+    
+    PropertyResponse uploadPropertyImages(UUID propertyId, List<org.springframework.web.multipart.MultipartFile> files, UUID currentUserId);
+    
+    PropertyResponse updatePropertyImage(UUID propertyId, UUID imageId, org.springframework.web.multipart.MultipartFile file, UUID currentUserId);
+    
+    PropertyResponse deletePropertyImage(UUID propertyId, UUID imageId, UUID currentUserId);
 } 
