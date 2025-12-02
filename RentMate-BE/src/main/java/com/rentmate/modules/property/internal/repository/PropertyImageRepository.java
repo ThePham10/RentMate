@@ -10,9 +10,8 @@ import java.util.UUID;
 
 public interface PropertyImageRepository extends JpaRepository<PropertyImage, UUID> {
     List<PropertyImage> findByPropertyOrderByDisplayOrderAsc(Property property);
-    
+
     Optional<PropertyImage> findByIdAndProperty(UUID imageId, Property property);
-    
+
     long countByProperty(Property property);
 }
-

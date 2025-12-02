@@ -18,8 +18,7 @@ public class Amenity {
     @Enumerated(EnumType.STRING)
     @Column(length = 50, unique = true, nullable = false)
     private AmenityName name;
-    
+
     @Column(length = 200)
     private String description;
 }
-

@@ -12,4 +12,3 @@ public enum AmenityName {
     PET_FRIENDLY,
     BALCONY
 }
-

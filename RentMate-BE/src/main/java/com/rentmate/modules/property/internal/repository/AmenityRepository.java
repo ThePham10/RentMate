@@ -9,4 +9,3 @@ import java.util.Optional;
 public interface AmenityRepository extends JpaRepository<Amenity, Integer> {
     Optional<Amenity> findByName(AmenityName name);
 }
-
