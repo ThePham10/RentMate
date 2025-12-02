@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { MessageProvider } from './context/MessageContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
@@ -9,22 +10,26 @@ import PropertyManagement from './pages/PropertyManagement';
 import PropertyDetailPage from './pages/PropertyDetailPage';
 import BrowseProperties from './pages/BrowseProperties';
 import LandlordDashboard from './pages/landlord/LandlordDashboard';
+import Message from './pages/message/Message';
   
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-          <Route path="/browse-properties" element={<ProtectedRoute><BrowseProperties /></ProtectedRoute>} />
-          <Route path="/property-management" element={<ProtectedRoute><PropertyManagement /></ProtectedRoute>} />
-          <Route path="/properties/:id" element={<ProtectedRoute><PropertyDetailPage /></ProtectedRoute>} />
-          <Route path="/landlord/dashboard" element={<ProtectedRoute><LandlordDashboard /></ProtectedRoute>} />
-        </Routes>
-      </Router>
+      <MessageProvider>
+        <Router>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="/browse-properties" element={<ProtectedRoute><BrowseProperties /></ProtectedRoute>} />
+            <Route path="/property-management" element={<ProtectedRoute><PropertyManagement /></ProtectedRoute>} />
+            <Route path="/properties/:id" element={<ProtectedRoute><PropertyDetailPage /></ProtectedRoute>} />
+            <Route path="/landlord/dashboard" element={<ProtectedRoute><LandlordDashboard /></ProtectedRoute>} />
+            <Route path="/message" element={<ProtectedRoute><Message /></ProtectedRoute>} />
+          </Routes>
+        </Router>
+      </MessageProvider>
     </AuthProvider>
   );
 }
