@@ -88,4 +88,14 @@ public class ProfileController {
         profileService.deleteMyAccount(email);
         return ResponseEntity.ok("Account has been deleted successfully.");
     }
+
+    @Operation(summary = "Search user by email")
+    @GetMapping("/search")
+    public ResponseEntity<UserApiDto> searchUserByEmail(@RequestParam String email) {
+        UserApiDto userDto = profileService.findUserByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User", "email", email
+                ));
+        return ResponseEntity.ok(userDto);
+    }
 }

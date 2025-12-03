@@ -10,6 +10,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PrivateChatMessage {
 
+    private String senderEmail;
     private String receiverEmail;
     private String content;
+    private String createdAt;
 }

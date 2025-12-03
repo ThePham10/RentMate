@@ -14,6 +14,7 @@ import org.springframework.messaging.simp.config.ChannelRegistration;
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final WebSocketAuthenticator webSocketAuthenticator;
+    private final WebSocketHandshakeAuthInterceptor handshakeAuthInterceptor;
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
@@ -36,14 +37,19 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOrigins("http://127.0.0.1:5500/")
-                .setAllowedOrigins("http://localhost:5173/")
-                .setAllowedOrigins("http://127.0.0.1:5173/")
+                .setAllowedOriginPatterns(
+                    "http://127.0.0.1:*",
+                    "http://localhost:*"
+                )
+                .addInterceptors(handshakeAuthInterceptor)
                 .withSockJS();
     }
 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
+        registration.taskExecutor().corePoolSize(4);
+        registration.taskExecutor().maxPoolSize(8);
+        registration.taskExecutor().keepAliveSeconds(60);
         registration.interceptors(webSocketAuthenticator);
     }
 }

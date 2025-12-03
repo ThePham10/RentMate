@@ -69,6 +69,7 @@ export const API_ENDPOINTS = {
   DELETE_ACCOUNT: '/api/profile/my-profile',
   UPLOAD_AVATAR: '/api/profile/my-profile/upload-avatar',
   PUBLIC_PROFILE: '/api/profile/',
+  PROFILE: '/api/profile',
   PROPERTY: '/api/property'
 };
 

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useMessage } from '../../context/MessageContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
+import { profileService } from '../../services/profileService';
+import { getUser } from '../../utils/storage';
 
 const Message = () => {
   const {
@@ -12,14 +14,48 @@ const Message = () => {
     connect,
     disconnect,
     sendPrivateMessage,
+    loadChatHistory,
+    conversationPartners,
   } = useMessage();
 
   const [receiverEmail, setReceiverEmail] = useState('');
   const [messageInput, setMessageInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [selectedUser, setSelectedUser] = useState(null);
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    try {
+      const user = await profileService.searchUserByEmail(searchQuery.trim());
+      setSearchResults([user]);
+      setSearchQuery('');
+    } catch (error) {
+      console.error('Search error:', error);
+      setSearchResults([]);
+    }
+  };
+
+  const handleSelectUser = async (user) => {
+    setSelectedUser(user);
+    setReceiverEmail(user.email);
+    setSearchResults([]);
+    setSearchQuery('');
+    
+    // Load chat history when user is selected
+    if (connected) {
+      await loadChatHistory(user.email);
+    }
+  };
 
   const handleSend = (e) => {
     e.preventDefault();
-    if (!messageInput.trim()) return;
+    if (!messageInput.trim() || !receiverEmail.trim()) return;
     sendPrivateMessage(receiverEmail, messageInput);
     setMessageInput('');
   };
@@ -60,15 +96,8 @@ const Message = () => {
                 </div>
               </div>
 
-              {/* Dev-only section: receiver email + connect */}
+              {/* Connection control */}
               <div className="flex items-center gap-2">
-                <input
-                  type="email"
-                  value={receiverEmail}
-                  onChange={(e) => setReceiverEmail(e.target.value)}
-                  placeholder="Dev: receiver email"
-                  className="flex-1 rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                />
                 <Button
                   type="button"
                   variant="secondary"
@@ -78,60 +107,116 @@ const Message = () => {
                   {connected ? 'Disconnect' : 'Connect'}
                 </Button>
               </div>
-              <p className="text-[10px] text-gray-400">
-                Dev only – set receiver & connect here. Remove for production.
-              </p>
             </div>
 
             {/* Search */}
             <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
-              <div className="relative">
+              <form onSubmit={handleSearch} className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 text-xs">
                   🔍
                 </span>
                 <input
                   type="text"
-                  placeholder="Search conversations..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by email..."
                   className="w-full rounded-full border border-gray-300 bg-white pl-8 pr-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
-              </div>
+                {searchResults.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    {searchResults.map((user) => (
+                      <button
+                        key={user.userId}
+                        type="button"
+                        onClick={() => handleSelectUser(user)}
+                        className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-100 focus:outline-none"
+                      >
+                        <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white">
+                          {user.fullName ? user.fullName.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 truncate">
+                            {user.fullName || 'No name'}
+                          </p>
+                          <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </form>
             </div>
 
-            {/* Conversation list (static stub) */}
+            {/* Conversation list */}
             <div className="flex-1 overflow-y-auto bg-gray-50">
-              <button className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-100 focus:outline-none">
-                <div className="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center text-sm font-medium text-gray-700">
-                  JD
+              {conversationPartners.length > 0 ? (
+                conversationPartners.map((partner) => (
+                  <button
+                    key={partner.userId || partner.email}
+                    onClick={() => handleSelectUser(partner)}
+                    className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-100 focus:outline-none ${
+                      selectedUser?.email === partner.email ? 'bg-primary-50 border-l-4 border-primary-500' : ''
+                    }`}
+                  >
+                    <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white flex-shrink-0">
+                      {partner.avatarUrl ? (
+                        <img 
+                          src={partner.avatarUrl} 
+                          alt={partner.fullName || partner.email}
+                          className="h-full w-full rounded-full object-cover"
+                        />
+                      ) : (
+                        partner.fullName ? partner.fullName.charAt(0).toUpperCase() : partner.email.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 truncate">
+                        {partner.fullName || 'No name'}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">{partner.email}</p>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <div className="px-4 py-8 text-center">
+                  <p className="text-xs text-gray-400">No conversations yet</p>
+                  <p className="text-xs text-gray-400 mt-1">Search for a user to start chatting</p>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-gray-900 truncate">
-                    John Doe
-                  </p>
-                  <p className="text-xs text-gray-500 truncate">...</p>
-                </div>
-              </button>
+              )}
             </div>
           </div>
 
           {/* RIGHT COLUMN – Active chat */}
           <div className="flex-1 flex flex-col bg-white">
             {/* Chat header */}
-            <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center text-sm font-medium text-gray-700">
-                  JD
+            {selectedUser ? (
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white">
+                    {selectedUser.fullName ? selectedUser.fullName.charAt(0).toUpperCase() : selectedUser.email.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">
+                      {selectedUser.fullName || 'No name'}
+                    </p>
+                    <p className="text-xs text-gray-500">{selectedUser.email}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-gray-900">
-                    John Doe
-                  </p>
-                  <p className="text-xs text-green-600">Online</p>
-                </div>
+                <button 
+                  onClick={() => {
+                    setSelectedUser(null);
+                    setReceiverEmail('');
+                  }}
+                  className="p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                >
+                  <span className="text-lg leading-none">✕</span>
+                </button>
               </div>
-              <button className="p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100">
-                <span className="text-lg leading-none">⋯</span>
-              </button>
-            </div>
+            ) : (
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-center bg-white">
+                <p className="text-sm text-gray-400">Select a user to start chatting</p>
+              </div>
+            )}
 
             {/* Error banner */}
             {error && (
@@ -142,39 +227,57 @@ const Message = () => {
 
             {/* Messages area */}
             <div className="flex-1 bg-gray-50 px-4 py-4 overflow-y-auto space-y-3">
-              {messages.length === 0 ? (
+              {!selectedUser ? (
                 <p className="text-sm text-gray-400 text-center mt-16">
-                  No messages yet. Connect and send your first message.
+                  Search for a user to start chatting
                 </p>
-              ) : (
-                messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex ${
-                      msg.direction === 'outgoing'
-                        ? 'justify-end'
-                        : 'justify-start'
-                    }`}
-                  >
-                    <div
-                      className={`max-w-md px-4 py-2 rounded-2xl text-sm shadow-sm ${
-                        msg.direction === 'outgoing'
-                          ? 'bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded-br-sm'
-                          : 'bg-white text-gray-900 rounded-bl-sm border border-gray-200'
-                      }`}
-                    >
-                      <p>{msg.content}</p>
-                      <p className="mt-1 text-[10px] opacity-70">
-                        {msg.direction === 'outgoing' ? 'You' : 'Them'} ·{' '}
-                        {new Date(msg.createdAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              )}
+              ) : (() => {
+                const currentUser = getUser();
+                const currentUserEmail = currentUser?.email;
+                
+                const filteredMessages = messages.filter(
+                  (msg) => 
+                    (msg.receiverEmail === selectedUser.email && msg.senderEmail === currentUserEmail) ||
+                    (msg.senderEmail === selectedUser.email && msg.receiverEmail === currentUserEmail)
+                ).sort((a, b) => {
+                  const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                  const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                  return timeA - timeB;
+                });
+                
+                return filteredMessages.length === 0 ? (
+                  <p className="text-sm text-gray-400 text-center mt-16">
+                    No messages yet. Send your first message.
+                  </p>
+                ) : (
+                  filteredMessages.map((msg, index) => {
+                    const isFromSelectedUser = msg.senderEmail === selectedUser.email;
+                    return (
+                      <div
+                        key={msg.id || index}
+                        className={`flex ${isFromSelectedUser ? 'justify-start' : 'justify-end'}`}
+                      >
+                        <div
+                          className={`max-w-md px-4 py-2 rounded-2xl text-sm shadow-sm ${
+                            isFromSelectedUser
+                              ? 'bg-white text-gray-900 rounded-bl-sm border border-gray-200'
+                              : 'bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded-br-sm'
+                          }`}
+                        >
+                          <p>{msg.content}</p>
+                          <p className="mt-1 text-[10px] opacity-70">
+                            {isFromSelectedUser ? selectedUser.fullName || selectedUser.email : 'You'} ·{' '}
+                            {msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            }) : 'Now'}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                );
+              })()}
             </div>
 
             {/* Input bar */}
@@ -198,7 +301,7 @@ const Message = () => {
               <Button
                 type="submit"
                 className="h-10 w-10 rounded-full p-0 flex items-center justify-center"
-                disabled={!connected || isConnecting}
+                disabled={!connected || isConnecting || !selectedUser}
                 loading={isConnecting}
               >
                 <span className="sr-only">Send</span>

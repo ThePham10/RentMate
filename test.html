@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>RentMate PRIVATE Chat Test</title>
+</head>
+<body style="font-family: sans-serif;">
+
+    <h3>2. Connect to WebSocket</h3>
+    <div>
+        <label>Your JWT Token:</label>
+        <input type="text" id="jwtToken" size="50" placeholder="Bearer eyJhbGciOi..."/>
+    </div>
+    <br>
+    <div>
+        <button id="connectButton">Connect</button>
+        <button id="disconnectButton" disabled>Disconnect</button>
+    </div>
+    <hr>
+    
+    <h3>3. Send Private Message</h3>
+    <div>
+        <label>Receiver's Email (Email người nhận):</label>
+        <input type="text" id="receiverEmail" placeholder="harryc2259@gmail.com"/>
+    </div>
+    <div>
+        <label>Message (Tin nhắn):</label>
+        <input type="text" id="messageInput" placeholder="Hello!"/>
+        <button id="sendButton" disabled>Send</button>
+    </div>
+    <hr>
+    
+    <h3>Message Log:</h3>
+    <pre id="logArea"></pre>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+    <script type="text/javascript">
+        const connectBtn = document.getElementById('connectButton');
+        const disconnectBtn = document.getElementById('disconnectButton');
+        const sendBtn = document.getElementById('sendButton');
+        const logArea = document.getElementById('logArea');
+        
+        let stompClient = null;
+
+        function log(message) { logArea.innerHTML += message + '\n'; }
+        function setConnected(connected) {
+            connectBtn.disabled = connected;
+            disconnectBtn.disabled = !connected;
+            sendBtn.disabled = !connected;
+        }
+
+        function connect() {
+            const token = document.getElementById('jwtToken').value;
+            if (!token) {
+                log("!!! ERROR: Cần phải có JWT Token.");
+                return;
+            }
+
+            const socket = new SockJS('http://localhost:9090/ws'); 
+            stompClient = Stomp.over(socket);
+
+            // (QUAN TRỌNG) Gửi Token trong header KẾT NỐI
+            const connectHeaders = {
+                "Authorization": token
+            };
+
+            stompClient.connect(connectHeaders, 
+                function (frame) { // Connect thành công
+                    setConnected(true);
+                    log('Connected: ' + frame);
+
+                    // (QUAN TRỌNG) Lắng nghe HÀNG ĐỢI RIÊNG CỦA MÌNH
+                    // Spring tự động map "/user/queue/private"
+                    stompClient.subscribe('/user/queue/private', function (message) {
+                        const msg = JSON.parse(message.body);
+                        log("[PRIVATE MSG]: " + msg.content);
+                    });
+                },
+                function (error) { // Connect lỗi
+                    log('Connection Error: ' + error);
+                    setConnected(false);
+                }
+            );
+        }
+
+        function disconnect() {
+            if (stompClient !== null) { stompClient.disconnect(); }
+            setConnected(false);
+            log("Disconnected.");
+        }
+
+        function sendMessage() {
+            const receiverEmail = document.getElementById('receiverEmail').value;
+            const messageContent = document.getElementById('messageInput').value;
+
+            if(messageContent && receiverEmail && stompClient) {
+                const privateMessage = {
+                    receiverEmail: receiverEmail,
+                    content: messageContent
+                };
+                
+                // Gửi tin nhắn đến Controller
+                stompClient.send("/app/chat.sendPrivateMessage", {}, JSON.stringify(privateMessage));
+                log("[SENT to " + receiverEmail + "]: " + messageContent);
+            }
+        }
+
+        connectBtn.addEventListener('click', connect);
+        disconnectBtn.addEventListener('click', disconnect);
+        sendBtn.addEventListener('click', sendMessage);
+    </script>
+</body>
+</html>
