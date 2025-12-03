@@ -37,6 +37,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
                 .setAllowedOrigins("http://127.0.0.1:5500/")
+                .setAllowedOrigins("http://localhost:5173/")
+                .setAllowedOrigins("http://127.0.0.1:5173/")
                 .withSockJS();
     }
 
