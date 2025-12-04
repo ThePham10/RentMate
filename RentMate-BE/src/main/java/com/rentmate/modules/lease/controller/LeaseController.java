@@ -1,22 +1,31 @@
 package com.rentmate.modules.lease.controller;
 
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.modules.lease.api.LeaseService;
 import com.rentmate.modules.lease.dto.CreateLeaseRequest;
 import com.rentmate.modules.lease.dto.LeaseResponse;
 import com.rentmate.modules.user.api.ProfileService;
 import com.rentmate.modules.user.api.dto.UserApiDto;
+
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
-
-import java.net.URI;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/lease")
@@ -49,5 +58,24 @@ public class LeaseController {
         return ResponseEntity
                 .created(URI.create("/api/leases/" + createdLease.getId()))
                 .body(createdLease);
+    }
+
+
+    @Operation(summary = "Get all lease of landlord by landlord ID")
+    @GetMapping("/all-landlord-leases/{landlordId}")
+    public ResponseEntity<List<LeaseResponse>> getAllLandlordLeases(
+            @Parameter(description = "Landlord ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID landlordId) {
+        List<LeaseResponse> leases = leaseService.getAllLeasesByLandlordId(landlordId);
+        return ResponseEntity.ok(leases);
+    }
+
+    @Operation(summary = "Get all lease of tenant by tenant ID")
+    @GetMapping("/all-tenant-leases/{tenantId}")
+    public ResponseEntity<List<LeaseResponse>> getAllTenantLeases(
+            @Parameter(description = "Tenant ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID tenantId) {
+        List<LeaseResponse> leases = leaseService.getAllLeasesByTenantId(tenantId);
+        return ResponseEntity.ok(leases);
     }
 }

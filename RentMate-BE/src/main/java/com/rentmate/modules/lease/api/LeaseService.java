@@ -1,15 +1,20 @@
 package com.rentmate.modules.lease.api;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import com.rentmate.modules.lease.dto.CreateLeaseRequest;
 import com.rentmate.modules.lease.dto.LeasePaymentInfoDTO;
 import com.rentmate.modules.lease.dto.LeaseResponse;
 
-import java.util.Optional;
-import java.util.UUID;
-
 public interface LeaseService {
 
     LeaseResponse createLease(CreateLeaseRequest createPropertyRequest, UUID currentUserId);
+
+    List<LeaseResponse> getAllLeasesByTenantId(UUID tenantId);
+
+    List<LeaseResponse> getAllLeasesByLandlordId(UUID landlordId);
 
     Optional<LeasePaymentInfoDTO> getLeaseInfoForPayment(UUID leaseId);
 }
