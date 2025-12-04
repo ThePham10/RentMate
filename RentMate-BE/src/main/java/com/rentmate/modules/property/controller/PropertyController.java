@@ -10,12 +10,15 @@ import com.rentmate.modules.user.api.dto.UserApiDto;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import com.rentmate.modules.property.dto.CreatePropertyRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.security.core.Authentication;
@@ -71,8 +74,10 @@ public class PropertyController {
     }
 
     @Operation(summary = "Get property by ID")
-    @GetMapping("/properties/id={propertyId}")
-    public ResponseEntity<PropertyResponse> getPropertyById(@PathVariable UUID propertyId) {
+    @GetMapping("/properties/{propertyId}")
+    public ResponseEntity<PropertyResponse> getPropertyById(
+            @Parameter(description = "Property ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID propertyId) {
         PropertyResponse property = propertyService.getPropertyById(propertyId);
         return ResponseEntity.ok(property);
     }
@@ -138,9 +143,12 @@ public class PropertyController {
     }
     
     @Operation(summary = "Upload images for a property (max 5 images total)")
-    @PostMapping("/{propertyId}/images")
+    @PostMapping(value = "/{propertyId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PropertyResponse> uploadPropertyImages(
             @PathVariable UUID propertyId,
+            @Parameter(description = "Image files to upload", required = true,
+                       content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE, 
+                                          schema = @Schema(type = "string", format = "binary")))
             @RequestParam("files") List<MultipartFile> files,
             Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -160,10 +168,13 @@ public class PropertyController {
     }
     
     @Operation(summary = "Update a specific property image")
-    @PutMapping("/{propertyId}/images/{imageId}")
+    @PutMapping(value = "/{propertyId}/images/{imageId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PropertyResponse> updatePropertyImage(
             @PathVariable UUID propertyId,
             @PathVariable UUID imageId,
+            @Parameter(description = "Image file to upload", required = true,
+                       content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                                          schema = @Schema(type = "string", format = "binary")))
             @RequestParam("file") MultipartFile file,
             Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -182,10 +193,14 @@ public class PropertyController {
         return ResponseEntity.ok(propertyResponse);
     }
     
-    @Operation(summary = "Delete a specific property image")
+    @Operation(summary = "Delete a specific property image", 
+                description = "Deletes a property image by ID. The file will be removed from storage and " +
+                             "remaining images will be reordered sequentially. Only the landlord or manager can delete images.")
     @DeleteMapping("/{propertyId}/images/{imageId}")
     public ResponseEntity<PropertyResponse> deletePropertyImage(
+            @Parameter(description = "Property ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable UUID propertyId,
+            @Parameter(description = "Image ID to delete", required = true, example = "660e8400-e29b-41d4-a716-446655440000")
             @PathVariable UUID imageId,
             Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {

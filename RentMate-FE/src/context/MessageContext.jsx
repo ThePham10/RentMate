@@ -30,7 +30,11 @@ export const MessageProvider = ({ children }) => {
   const [error, setError] = useState(null);
 
   const stompClientRef = useRef(null);
-  const { isAuthenticated } = useAuth();
+  const hasAttemptedConnectionRef = useRef(false);
+  const hasLoadedPartnersRef = useRef(false);
+  const isLoadingPartnersRef = useRef(false);
+  const lastConnectionAttemptRef = useRef(null);
+  const { isAuthenticated, isLoading: authLoading, user } = useAuth();
 
   /**
    * Connect to WebSocket (STOMP)
@@ -40,21 +44,32 @@ export const MessageProvider = ({ children }) => {
 
     // Debugging------------------------------------------------
     console.log('[ChatContext.connect] called. connected =', connected);
+    console.log('[ChatContext.connect] isConnecting =', isConnecting);
     console.log('[ChatContext.connect] stompClientRef.current =', !!stompClientRef.current);
     
-    // Only prevent if we're already connected AND have a valid client
-    if (stompClientRef.current && connected) {
-      // Debugging------------------------------------------------
-      console.log(
-        '[ChatContext.connect] already connected with valid client. Skipping.',
-        { hasClient: !!stompClientRef.current }
-      );
+    // Prevent if already connected or currently connecting
+    if (connected || isConnecting) {
+      console.log('[ChatContext.connect] Already connected or connecting. Skipping.');
       return;
     }
 
-    // If there's a stale client reference but we're not connected, clean it up
-    if (stompClientRef.current && !connected) {
+    // Prevent rapid reconnection attempts (cooldown of 10 seconds)
+    const now = Date.now();
+    if (lastConnectionAttemptRef.current && (now - lastConnectionAttemptRef.current) < 10000) {
+      console.log('[ChatContext.connect] Too soon since last attempt. Skipping.');
+      return;
+    }
+
+    // If there's a stale client reference, clean it up first
+    if (stompClientRef.current) {
       console.log('[ChatContext.connect] Cleaning up stale client reference');
+      try {
+        if (stompClientRef.current.active) {
+          stompClientRef.current.deactivate();
+        }
+      } catch (e) {
+        console.error('Error deactivating stale client:', e);
+      }
       stompClientRef.current = null;
     }
 
@@ -73,6 +88,7 @@ export const MessageProvider = ({ children }) => {
 
     setIsConnecting(true);
     setError(null);
+    lastConnectionAttemptRef.current = Date.now();
 
     // messageService.connect will attach Authorization header ("Bearer ..." etc.)
     const client = messageService.connect(token, {
@@ -93,6 +109,7 @@ export const MessageProvider = ({ children }) => {
         setConnected(true);
         setIsConnecting(false);
         setError(null);
+        hasAttemptedConnectionRef.current = true; // Mark as attempted
       },
       onError: (err) => {
         console.error('Chat connect error:', err);
@@ -102,20 +119,52 @@ export const MessageProvider = ({ children }) => {
         setError(errorMessage);
         setConnected(false);
         setIsConnecting(false);
-        stompClientRef.current = null;
+        
+        // Properly deactivate and clean up the client
+        if (stompClientRef.current) {
+          try {
+            stompClientRef.current.deactivate();
+          } catch (e) {
+            console.error('Error deactivating STOMP client:', e);
+          }
+          stompClientRef.current = null;
+        }
+        
+        // Don't reset hasAttemptedConnectionRef here - prevent infinite retry loops
+        // User can manually reconnect if needed
       },
     });
-  }, [connected]);
+  }, [connected, isConnecting]);
 
-  // Auto-connect WebSocket when user is authenticated
+  // Auto-connect WebSocket when user is authenticated (only after auth finishes loading)
   useEffect(() => {
-    if (isAuthenticated && !connected && !isConnecting && !stompClientRef.current) {
+    // Don't attempt connection while auth is still loading
+    if (authLoading) {
+      return;
+    }
+    
+    // Reset the flag if user logs out or becomes unauthenticated
+    if (!isAuthenticated || !user) {
+      hasAttemptedConnectionRef.current = false;
+      return;
+    }
+    
+    // Only connect if:
+    // 1. User is authenticated
+    // 2. We have a valid user object (not just a token - ensures validation completed)
+    // 3. Not already connected
+    // 4. Not currently connecting
+    // 5. No existing client reference
+    // 6. Haven't already attempted connection (prevent infinite loops)
+    if (!connected && !isConnecting && !stompClientRef.current && !hasAttemptedConnectionRef.current) {
       const token = getToken();
       if (token) {
+        hasAttemptedConnectionRef.current = true;
         connect();
       }
     }
-  }, [isAuthenticated, connected, isConnecting, connect]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, authLoading, user, connected, isConnecting]);
 
   /**
    * Disconnect from WebSocket
@@ -133,8 +182,50 @@ export const MessageProvider = ({ children }) => {
     messageService.disconnect(() => {
       stompClientRef.current = null;
       setConnected(false);
+      hasAttemptedConnectionRef.current = false;
+      hasLoadedPartnersRef.current = false;
+      isLoadingPartnersRef.current = false;
+      lastConnectionAttemptRef.current = null; // Reset cooldown on explicit disconnect
     });
   }, []);
+
+  // Cleanup WebSocket connection on component unmount or page unload
+  useEffect(() => {
+    // Handle page refresh/close - disconnect WebSocket to clean up RabbitMQ queues
+    const handleBeforeUnload = () => {
+      console.log('[MessageContext] Page unloading, disconnecting WebSocket...');
+      if (stompClientRef.current) {
+        try {
+          // Try to unsubscribe immediately to clean up the queue
+          const client = stompClientRef.current;
+          if (client && client.connected) {
+            // Force immediate cleanup - unsubscribe and close
+            messageService.disconnect(() => {
+              console.log('[MessageContext] WebSocket disconnected on page unload');
+            });
+          }
+        } catch (error) {
+          console.error('[MessageContext] Error disconnecting on page unload:', error);
+        }
+      }
+    };
+
+    // Handle component unmount
+    const cleanup = () => {
+      console.log('[MessageContext] Component unmounting, disconnecting WebSocket...');
+      if (stompClientRef.current) {
+        disconnect();
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    // Return cleanup function for component unmount
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      cleanup();
+    };
+  }, [disconnect]);
 
   /**
    * Send a private message
@@ -207,20 +298,93 @@ export const MessageProvider = ({ children }) => {
   const [conversationPartners, setConversationPartners] = useState([]);
 
   const loadConversationPartners = useCallback(async () => {
+    // Prevent multiple simultaneous calls
+    if (isLoadingPartnersRef.current) {
+      console.log('[MessageContext] Skipping loadConversationPartners - already loading');
+      return;
+    }
+    
     try {
+      console.log('[MessageContext] Calling getConversationPartners API...');
+      isLoadingPartnersRef.current = true;
       const partners = await messageService.getConversationPartners();
-      setConversationPartners(partners);
+      console.log('[MessageContext] Conversation partners loaded:', partners?.length || 0, partners);
+      setConversationPartners(Array.isArray(partners) ? partners : []);
+      hasLoadedPartnersRef.current = true;
     } catch (error) {
       console.error('[ChatContext.loadConversationPartners] error:', error);
+      hasLoadedPartnersRef.current = false; // Reset on error to allow retry
+      setConversationPartners([]); // Clear on error
+      throw error; // Re-throw so useEffect can handle it
+    } finally {
+      isLoadingPartnersRef.current = false;
+      console.log('[MessageContext] loadConversationPartners completed, flag reset');
     }
   }, []);
 
-  // Load conversation partners when connected
+  // Load conversation partners when authenticated (works regardless of WebSocket connection)
   useEffect(() => {
-    if (connected) {
-      loadConversationPartners();
+    console.log('[MessageContext] Conversation partners useEffect triggered', {
+      authLoading,
+      isAuthenticated,
+      hasUser: !!user,
+      hasLoadedPartners: hasLoadedPartnersRef.current,
+      isLoadingPartners: isLoadingPartnersRef.current,
+      partnersCount: conversationPartners.length
+    });
+
+    // Don't attempt while auth is still loading
+    if (authLoading) {
+      console.log('[MessageContext] Auth still loading, skipping conversation partners load');
+      return;
     }
-  }, [connected, loadConversationPartners]);
+    
+    // Reset flags when user logs out
+    if (!isAuthenticated || !user) {
+      console.log('[MessageContext] User not authenticated, resetting conversation partners');
+      hasLoadedPartnersRef.current = false;
+      isLoadingPartnersRef.current = false;
+      setConversationPartners([]);
+      return;
+    }
+    
+    // Safety: Reset stuck loading flag (if it's been loading for more than 10 seconds, something went wrong)
+    if (isLoadingPartnersRef.current) {
+      console.warn('[MessageContext] Loading flag is stuck, resetting it');
+      isLoadingPartnersRef.current = false;
+    }
+    
+    // Load if authenticated, haven't loaded yet (or array is empty), and not currently loading
+    const shouldLoad = isAuthenticated && 
+                       user && 
+                       !isLoadingPartnersRef.current && 
+                       (!hasLoadedPartnersRef.current || conversationPartners.length === 0);
+    
+    if (shouldLoad) {
+      console.log('[MessageContext] Loading conversation partners...');
+      // Don't set isLoadingPartnersRef here - the function itself manages it
+      loadConversationPartners().catch((error) => {
+        // Error already logged in loadConversationPartners
+        console.error('[MessageContext] Failed to load conversation partners:', error);
+        hasLoadedPartnersRef.current = false; // Allow retry on error
+      });
+    } else {
+      console.log('[MessageContext] Skipping conversation partners load', {
+        isAuthenticated,
+        hasUser: !!user,
+        hasLoadedPartners: hasLoadedPartnersRef.current,
+        isLoadingPartners: isLoadingPartnersRef.current,
+        partnersCount: conversationPartners.length,
+        shouldLoad: false,
+        reason: !isAuthenticated ? 'not authenticated' : 
+                !user ? 'no user' : 
+                isLoadingPartnersRef.current ? 'already loading' : 
+                hasLoadedPartnersRef.current && conversationPartners.length > 0 ? 'already loaded with data' : 
+                'unknown'
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, authLoading, user, conversationPartners.length]);
 
   // Update conversation partners when new message is received
   useEffect(() => {

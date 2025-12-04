@@ -26,6 +26,8 @@ public interface PropertyService {
 
     Optional<List<Property>> getAllPropertiesByStatus(String statusNameParameter);
 
+    Long getPropertyPriceById(UUID propertyId);
+
     PropertyResponse updateProperty(UUID propertyId, UpdatePropertyRequest propertyRequest);
 
     void deleteProperty(UUID propertyId);

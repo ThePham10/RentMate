@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useMessage } from '../context/MessageContext';
-import AppLayout from '../components/common/AppLayout';
-import Button from '../components/common/Button';
-import { profileService } from '../services/profileService';
-import { getUser } from '../utils/storage';
+import { useState, useEffect } from 'react';
+import { useMessage } from '../../context/MessageContext';
+import AppLayout from '../../components/common/AppLayout';
+import Button from '../../components/common/Button';
+import { profileService } from '../../services/profileService';
+import { getUser } from '../../utils/storage';
+
 
 const Message = () => {
   const {
@@ -32,8 +33,10 @@ const Message = () => {
     }
 
     try {
-      const user = await profileService.searchUserByEmail(searchQuery.trim());
-      setSearchResults([user]);
+      const results = await profileService.searchUserByEmail(searchQuery.trim());
+      // API returns an array, ensure we handle it correctly
+      const users = Array.isArray(results) ? results : [results];
+      setSearchResults(users);
       setSearchQuery('');
     } catch (error) {
       console.error('Search error:', error);
@@ -47,11 +50,23 @@ const Message = () => {
     setSearchResults([]);
     setSearchQuery('');
     
-    // Load chat history when user is selected
-    if (connected) {
+    // Load chat history when user is selected (works regardless of WebSocket connection)
+    try {
       await loadChatHistory(user.email);
+    } catch (error) {
+      console.error('Failed to load chat history:', error);
     }
   };
+
+  // Automatically load chat history when selectedUser changes
+  useEffect(() => {
+    if (selectedUser?.email) {
+      loadChatHistory(selectedUser.email).catch((error) => {
+        console.error('Failed to load chat history:', error);
+      });
+    }
+  }, [selectedUser?.email, loadChatHistory]);
+
 
   const handleSend = (e) => {
     e.preventDefault();

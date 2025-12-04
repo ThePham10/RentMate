@@ -7,11 +7,22 @@ const PRIVATE_QUEUE_DESTINATION = '/user/queue/private';
 const SEND_PRIVATE_DESTINATION = '/app/chat.sendPrivateMessage';
 
 let stompClient = null;
+let subscription = null;
 
 export const messageService = {
   connect: (token, { onMessage, onConnect, onError } = {}) => {
     const rawToken = token?.replace(/^bearer\s+/i, '') || '';
     const authHeader = `Bearer ${rawToken}`;
+
+    // Clean up previous connection and subscription
+    if (subscription) {
+      try {
+        subscription.unsubscribe();
+      } catch (err) {
+        console.error('[messageService] Error unsubscribing during cleanup:', err);
+      }
+      subscription = null;
+    }
 
     if (stompClient && stompClient.active) {
       stompClient.deactivate();
@@ -22,12 +33,19 @@ export const messageService = {
       connectHeaders: {
         Authorization: authHeader,
       },
-      reconnectDelay: 5000,
+      reconnectDelay: 0, // Disable auto-reconnect - we'll handle reconnection manually
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
 
       onConnect: (frame) => {
-        stompClient.subscribe(PRIVATE_QUEUE_DESTINATION, (message) => {
+        // Unsubscribe from previous subscription if it exists
+        if (subscription) {
+          subscription.unsubscribe();
+          subscription = null;
+        }
+
+        // Subscribe to private messages queue
+        subscription = stompClient.subscribe(PRIVATE_QUEUE_DESTINATION, (message) => {
           try {
             const body = JSON.parse(message.body);
             if (onMessage) onMessage(body, message);
@@ -41,7 +59,16 @@ export const messageService = {
 
       onStompError: (frame) => {
         const errorMessage = frame.headers['message'] || 'STOMP connection error';
-        if (onError) onError(errorMessage);
+        const errorBody = frame.body || '';
+        
+        // Check for RabbitMQ queue limit error
+        if (errorBody.includes('PRECONDITION_FAILED') || errorBody.includes('queue limit')) {
+          const detailedError = 'RabbitMQ queue limit reached. Please clean up old queues in RabbitMQ management interface or contact administrator.';
+          console.error('[messageService] RabbitMQ queue limit error:', detailedError);
+          if (onError) onError(detailedError);
+        } else {
+          if (onError) onError(errorMessage);
+        }
       },
 
       onWebSocketError: () => {
@@ -54,6 +81,16 @@ export const messageService = {
   },
 
   disconnect: (onDisconnected) => {
+    // Unsubscribe first to clean up the queue
+    if (subscription) {
+      try {
+        subscription.unsubscribe();
+      } catch (err) {
+        console.error('[messageService] Error unsubscribing:', err);
+      }
+      subscription = null;
+    }
+
     if (stompClient) {
       stompClient.deactivate().then(() => {
         if (onDisconnected) onDisconnected();

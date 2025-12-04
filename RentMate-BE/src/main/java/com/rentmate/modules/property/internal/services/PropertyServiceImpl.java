@@ -183,6 +183,13 @@ public class PropertyServiceImpl implements PropertyService {
     }
 
     @Override
+    public Long getPropertyPriceById(UUID propertyId) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
+        return property.getPrice();
+    }
+
+    @Override
     @Transactional
     public PropertyResponse updateProperty(UUID propertyId, UpdatePropertyRequest propertyRequest) {
         Property property = propertyRepository.findById(propertyId)
@@ -386,7 +393,29 @@ public class PropertyServiceImpl implements PropertyService {
                 .orElseThrow(
                         () -> new IllegalStateException("Image with id " + imageId + " not found for this property."));
 
+        // Delete the file from Cloudinary storage
+        try {
+            fileStorageService.deleteFile(propertyImage.getImageUrl());
+        } catch (IOException e) {
+            log.error("Failed to delete image file from storage: {}", propertyImage.getImageUrl(), e);
+            // Continue with database deletion even if storage deletion fails
+        }
+
+        // Delete the image from database
         propertyImageRepository.delete(propertyImage);
+
+        // Reorder remaining images to fill the gap
+        List<PropertyImage> remainingImages = propertyImageRepository
+                .findByPropertyOrderByDisplayOrderAsc(property);
+        
+        // Update display orders to be sequential starting from 0
+        for (int i = 0; i < remainingImages.size(); i++) {
+            PropertyImage img = remainingImages.get(i);
+            if (!img.getDisplayOrder().equals(i)) {
+                img.setDisplayOrder(i);
+                propertyImageRepository.save(img);
+            }
+        }
 
         return PropertyResponse.fromProperty(propertyRepository.findById(propertyId).orElse(property));
     }

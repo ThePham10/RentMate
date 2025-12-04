@@ -1,12 +1,25 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import propertyService from '../services/propertyService';
-import { PROPERTY_TYPE_OPTIONS, PROPERTY_STATUS_OPTIONS, getStatusColor, getStatusLabel } from '../utils/constants';
+import amenityService from '../services/amenityService';
+import profileService from '../services/profileService';
+import { 
+  PROPERTY_TYPE_OPTIONS, 
+  PROPERTY_STATUS_OPTIONS, 
+  PROPERTY_AMENITY_OPTIONS,
+  getStatusColor, 
+  getStatusLabel,
+  MIN_PROPERTY_PRICE,
+  MAX_AMENITIES,
+  MAX_PROPERTY_IMAGES,
+  VALIDATION_RULES
+} from '../utils/constants';
+import { parseAddress, validateAddress } from '../utils/addressHelper';
 import PropertyFilters from '../components/common/PropertyFilters';
 
 const PropertyManagement = () => {
@@ -35,40 +48,128 @@ const PropertyManagement = () => {
     title: '',
     description: '',
     type: 'HOUSE',
-    address: '',
+    streetNumber: '',
+    streetName: '',
+    ward: '',
+    district: '',
     city: '',
     price: '',
-    status: 'NOT_RENTED'
+    status: 'NOT_RENTED',
+    amenities: [],
+    images: []
   });
 
-  // Check if user is landlord
+  const [formErrors, setFormErrors] = useState({});
+  const [availableAmenities, setAvailableAmenities] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [imagePreviewUrls, setImagePreviewUrls] = useState([]);
+  
+  // Image management states
+  const [selectedImages, setSelectedImages] = useState([]); 
+  const [imagesToDelete, setImagesToDelete] = useState([]); 
+  const [resolvedUserId, setResolvedUserId] = useState(null);
+
+  const directUserId = user?.userId || user?.id || null;
+
+  // Restrict access to landlords and property managers
   useEffect(() => {
-    if (user && !user.roles?.includes('ROLE_LANDLORD')) {
+    if (!user) return;
+    const hasAccess = user.roles?.includes('ROLE_LANDLORD') || user.roles?.includes('ROLE_PROPERTY_MANAGER');
+    if (!hasAccess) {
       navigate('/landlord/dashboard');
     }
   }, [user, navigate]);
 
-  // Fetch properties on mount
+  // Fetch properties when the authenticated user is available
+  const fetchProperties = useCallback(async () => {
+    if (!resolvedUserId) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const landlordProperties = await propertyService.getPropertiesByLandlordId(resolvedUserId);
+      setProperties(landlordProperties || []);
+    } catch (error) {
+      console.error('Failed to fetch properties:', error);
+      setProperties([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [resolvedUserId]);
+
   useEffect(() => {
-    fetchProperties();
+    if (resolvedUserId) {
+      fetchProperties();
+    } else if (!user) {
+      setProperties([]);
+      setFilteredProperties([]);
+      setLoading(false);
+    }
+  }, [resolvedUserId, fetchProperties, user]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const resolveUserId = async () => {
+      if (!user) {
+        if (isMounted) {
+          setResolvedUserId(null);
+        }
+        return;
+      }
+
+      if (directUserId) {
+        setResolvedUserId(directUserId);
+        return;
+      }
+
+      if (!user.email) {
+        setResolvedUserId(null);
+        return;
+      }
+
+      try {
+        const result = await profileService.searchUserByEmail(user.email);
+        const match = Array.isArray(result) ? result[0] : result;
+        if (isMounted) {
+          setResolvedUserId(match?.userId || match?.id || null);
+        }
+      } catch (error) {
+        console.error('Failed to resolve user ID for property management:', error);
+        if (isMounted) {
+          setResolvedUserId(null);
+        }
+      }
+    };
+
+    resolveUserId();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user, directUserId]);
+
+  useEffect(() => {
+    fetchAmenities();
   }, []);
+
+  // Fetch available amenities
+  const fetchAmenities = async () => {
+    try {
+      const data = await amenityService.getAllAmenities();
+      setAvailableAmenities(data || []);
+    } catch (error) {
+      console.error('Failed to fetch amenities:', error);
+      // Fallback to static options if API fails
+      setAvailableAmenities(PROPERTY_AMENITY_OPTIONS.map(opt => ({ name: opt.value })));
+    }
+  };
 
   // Apply filters
   useEffect(() => {
     applyFilters();
   }, [properties, filters]);
-
-  const fetchProperties = async () => {
-    try {
-      setLoading(true);
-      const data = await propertyService.getAllProperties();
-      setProperties(data);
-    } catch (error) {
-      console.error('Failed to fetch properties:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const applyFilters = () => {
     let filtered = [...properties];
@@ -117,6 +218,71 @@ const PropertyManagement = () => {
     });
   };
 
+  // Handle image file selection
+  const handleImageFileSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    const maxAllowed = MAX_PROPERTY_IMAGES - (modalMode === 'edit' ? (selectedProperty?.images?.length || 0) - imagesToDelete.length : 0);
+    
+    if (files.length === 0) return;
+
+    // Check total image limit
+    if (files.length > maxAllowed) {
+      alert(`You can only add ${maxAllowed} more image(s). Maximum is ${MAX_PROPERTY_IMAGES} per property.`);
+      return;
+    }
+
+    // Process each file
+    const newImages = [];
+    files.forEach(file => {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert(`File "${file.name}" is not an image. Skipping.`);
+        return;
+      }
+
+      // Validate file size (5MB max)
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (file.size > maxSize) {
+        alert(`File "${file.name}" exceeds 5MB limit. Skipping.`);
+        return;
+      }
+
+      // Create preview URL
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        newImages.push({
+          file,
+          preview: event.target.result,
+          name: file.name
+        });
+
+        // Update state after all files are read
+        if (newImages.length === files.length) {
+          setSelectedImages(prev => [...prev, ...newImages].slice(0, maxAllowed));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Reset file input
+    e.target.value = '';
+  };
+
+  // Remove selected image before upload
+  const removeSelectedImage = (index) => {
+    setSelectedImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Mark existing image for deletion
+  const handleMarkImageDelete = (imageId) => {
+    setImagesToDelete(prev => [...prev, imageId]);
+  };
+
+  // Unmark image from deletion
+  const handleUnmarkImageDelete = (imageId) => {
+    setImagesToDelete(prev => prev.filter(id => id !== imageId));
+  };
+
   const openCreateModal = () => {
     setModalMode('create');
     setSelectedProperty(null);
@@ -124,61 +290,203 @@ const PropertyManagement = () => {
       title: '',
       description: '',
       type: 'HOUSE',
-      address: '',
+      streetNumber: '',
+      streetName: '',
+      ward: '',
+      district: '',
       city: '',
       price: '',
-      status: 'NOT_RENTED'
+      status: 'NOT_RENTED',
+      amenities: []
     });
+    setFormErrors({});
+    setSelectedImages([]); // Reset selected images
+    setImagesToDelete([]); // Reset images marked for deletion
     setIsModalOpen(true);
   };
 
   const openEditModal = (property) => {
     setModalMode('edit');
     setSelectedProperty(property);
+    
+    // Parse address from property
+    const addressComponents = parseAddress(property.address || '');
+    
     setFormData({
-      title: property.title,
+      title: property.title || '',
       description: property.description || '',
-      type: property.type,
-      address: property.address,
-      city: property.city,
-      price: property.price.toString(),
-      status: property.status
+      type: property.type || 'HOUSE',
+      streetNumber: addressComponents.streetNumber || '',
+      streetName: addressComponents.streetName || '',
+      ward: addressComponents.ward || '',
+      district: addressComponents.district || '',
+      city: property.city || addressComponents.city || '',
+      price: property.price ? property.price.toString() : '',
+      status: property.status || 'NOT_RENTED',
+      amenities: property.amenities || []
     });
+    setFormErrors({});
+    setSelectedImages([]); // Reset selected images for edit
+    setImagesToDelete([]); // Reset images marked for deletion
     setIsModalOpen(true);
+  };
+
+  const validateForm = () => {
+    const errors = {};
+
+    // Title validation
+    if (!formData.title || formData.title.trim() === '') {
+      errors.title = VALIDATION_RULES.property.title.required;
+    } else if (formData.title.length < 3) {
+      errors.title = VALIDATION_RULES.property.title.minLength.message;
+    }
+
+    // Type validation (only for create)
+    if (modalMode === 'create' && !formData.type) {
+      errors.type = VALIDATION_RULES.property.type.required;
+    }
+
+    // Address validation
+    const addressValidation = validateAddress({
+      streetName: formData.streetName,
+      ward: formData.ward,
+      district: formData.district,
+      city: formData.city
+    });
+    Object.assign(errors, addressValidation.errors);
+
+    // Price validation
+    const price = parseInt(formData.price);
+    if (!formData.price || formData.price.trim() === '') {
+      errors.price = VALIDATION_RULES.property.price.required;
+    } else if (isNaN(price) || price < MIN_PROPERTY_PRICE) {
+      errors.price = VALIDATION_RULES.property.price.min.message;
+    }
+
+    // Amenities validation
+    if (formData.amenities && formData.amenities.length > MAX_AMENITIES) {
+      errors.amenities = VALIDATION_RULES.property.amenities.max.message;
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    
     try {
+      const price = parseInt(formData.price);
+      
+      // Build payload with address components
       const payload = {
-        title: formData.title,
-        description: formData.description,
-        type: formData.type,
-        address: formData.address,
-        city: formData.city,
-        price: parseInt(formData.price)
+        title: formData.title.trim(),
+        description: formData.description?.trim() || '',
+        streetNumber: formData.streetNumber?.trim() || undefined,
+        streetName: formData.streetName.trim(),
+        ward: formData.ward.trim(),
+        district: formData.district.trim(),
+        city: formData.city.trim(),
+        price: price,
+        amenities: formData.amenities && formData.amenities.length > 0 
+          ? formData.amenities.slice(0, MAX_AMENITIES) 
+          : undefined
       };
 
+      let propertyId;
+
       if (modalMode === 'create') {
-        await propertyService.createProperty(payload);
+        payload.type = formData.type;
+        const newProperty = await propertyService.createProperty(payload);
+        propertyId = newProperty.id;
       } else {
-        const updatePayload = {
-          title: formData.title,
-          description: formData.description,
-          address: formData.address,
-          city: formData.city,
-          price: parseInt(formData.price),
-        };
+        // For update, only include fields that are provided
+        const updatePayload = {};
+        if (formData.title) updatePayload.title = formData.title.trim();
+        if (formData.description !== undefined) updatePayload.description = formData.description.trim();
+        if (formData.streetNumber !== undefined || formData.streetName || formData.ward || formData.district || formData.city) {
+          // If any address component is provided, all required fields must be provided
+          updatePayload.streetNumber = formData.streetNumber?.trim() || undefined;
+          updatePayload.streetName = formData.streetName.trim();
+          updatePayload.ward = formData.ward.trim();
+          updatePayload.district = formData.district.trim();
+          updatePayload.city = formData.city.trim();
+        }
+        if (formData.price) updatePayload.price = price;
+        if (formData.status) updatePayload.status = formData.status;
+        if (formData.amenities !== undefined) {
+          updatePayload.amenities = formData.amenities.length > 0 
+            ? formData.amenities.slice(0, MAX_AMENITIES) 
+            : [];
+        }
+        
         await propertyService.updateProperty(selectedProperty.id, updatePayload);
+        propertyId = selectedProperty.id;
+      }
+
+      // Handle image deletions (for edit mode)
+      if (modalMode === 'edit' && imagesToDelete.length > 0) {
+        for (const imageId of imagesToDelete) {
+          try {
+            await propertyService.deletePropertyImage(propertyId, imageId);
+          } catch (error) {
+            console.error(`Failed to delete image ${imageId}:`, error);
+            // Continue with other deletions even if one fails
+          }
+        }
+      }
+
+      // Handle image uploads
+      if (selectedImages.length > 0) {
+        try {
+          const imageFiles = selectedImages.map(img => img.file);
+          console.log(`Uploading ${imageFiles.length} images for property ${propertyId}`);
+          await propertyService.uploadPropertyImages(propertyId, imageFiles);
+          console.log('Images uploaded successfully');
+        } catch (error) {
+          console.error('Failed to upload images:', error);
+          const errorMsg = error?.message || error?.toString() || 'Unknown error';
+          alert(`Property saved successfully, but images failed to upload: ${errorMsg}`);
+        }
       }
 
       setIsModalOpen(false);
+      setSelectedImages([]);
+      setImagesToDelete([]);
+      await fetchProperties();
       fetchProperties();
     } catch (error) {
       console.error('Failed to save property:', error);
-      alert('Failed to save property. Please try again.');
+      const errorMessage = error.message || 'Failed to save property. Please check your input and try again.';
+      alert(errorMessage);
+    } finally {
+      setIsSubmitting(false);
     }
+  };
+
+  const handleAmenityToggle = (amenityName) => {
+    setFormData(prev => {
+      const currentAmenities = prev.amenities || [];
+      const isSelected = currentAmenities.includes(amenityName);
+      
+      if (isSelected) {
+        // Remove amenity
+        return { ...prev, amenities: currentAmenities.filter(a => a !== amenityName) };
+      } else {
+        // Add amenity (max 4)
+        if (currentAmenities.length >= MAX_AMENITIES) {
+          alert(`Maximum ${MAX_AMENITIES} amenities allowed`);
+          return prev;
+        }
+        return { ...prev, amenities: [...currentAmenities, amenityName] };
+      }
+    });
   };
 
   const confirmDelete = (property) => {
@@ -274,27 +582,53 @@ const PropertyManagement = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredProperties.map((property) => (
-              <div 
-                key={property.id} 
-                className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer"
-                onClick={() => viewPropertyDetail(property.id)}
-              >
-                {/* Image Placeholder */}
-                <div className="h-48 bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center">
-                  <span className="text-6xl">
-                    {property.type === 'HOUSE' ? '🏠' : '🏢'}
-                  </span>
-                </div>
-
-                {/* Content */}
-                <div className="p-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">{property.title}</h3>
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(property.status)}`}>
-                      {getStatusLabel(property.status)}
-                    </span>
+            {filteredProperties.map((property) => {
+              const coverImage = property.imageUrls?.[0] || property.images?.[0]?.url || null;
+              return (
+                <div 
+                  key={property.id} 
+                  className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer"
+                  onClick={() => viewPropertyDetail(property.id)}
+                >
+                  {/* Cover image */}
+                  <div className="relative h-48 bg-gray-100 flex items-center justify-center overflow-hidden">
+                    {coverImage && (
+                      <img
+                        src={coverImage}
+                        alt={property.title || 'Property cover'}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.classList.add('hidden');
+                          const placeholder = e.currentTarget.parentElement?.querySelector('[data-image-placeholder]');
+                          if (placeholder) {
+                            placeholder.classList.remove('hidden');
+                          }
+                        }}
+                      />
+                    )}
+                    <div
+                      data-image-placeholder
+                      className={`flex flex-col items-center justify-center text-gray-400 ${coverImage ? 'hidden' : ''}`}
+                    >
+                      <svg className="w-12 h-12 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M3 14l4-4 3 3 4-4 7 7" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M14 7h.01" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      <span className="text-sm">No images yet</span>
+                    </div>
+                    <div className="absolute top-3 right-3">
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(property.status)}`}>
+                        {getStatusLabel(property.status)}
+                      </span>
+                    </div>
                   </div>
+
+                  {/* Content */}
+                  <div className="p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">{property.title}</h3>
+                    </div>
                   
                   <p className="text-sm text-gray-600 mb-2 flex items-center">
                     <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -334,7 +668,8 @@ const PropertyManagement = () => {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -383,8 +718,12 @@ const PropertyManagement = () => {
                     label="Title"
                     required
                     value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="e.g. Phu My Hung "
+                    onChange={(e) => {
+                      setFormData({ ...formData, title: e.target.value });
+                      if (formErrors.title) setFormErrors({ ...formErrors, title: '' });
+                    }}
+                    placeholder="e.g. Modern Apartment in District 1"
+                    error={formErrors.title}
                   />
 
                   <div>
@@ -395,36 +734,283 @@ const PropertyManagement = () => {
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                       rows="4"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
+                        formErrors.description ? 'border-red-500' : 'border-gray-300'
+                      }`}
                       placeholder="Describe the property..."
+                      maxLength={2000}
                     />
+                    {formErrors.description && (
+                      <p className="text-sm text-red-600 mt-1">{formErrors.description}</p>
+                    )}
+                  </div>
+
+                  {/* Address Section */}
+                  <div className="border-t pt-4">
+                    <h3 className="text-sm font-semibold text-gray-700 mb-3">Address (Vietnam Format)</h3>
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
+                      <p className="text-xs text-blue-800">
+                        <strong>Note:</strong> Address will be automatically validated using Mapbox API. 
+                        The system will verify that the address exists in Vietnam, extract coordinates, 
+                        and normalize the format. If the address cannot be found or validated, the request will fail.
+                      </p>
+                      <p className="text-xs text-blue-700 mt-1">
+                        Format: <code className="bg-blue-100 px-1 rounded">Street Number + Street Name, Ward, District, City, Vietnam</code>
+                      </p>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <Input
+                        label="Street Number (Optional)"
+                        value={formData.streetNumber}
+                        onChange={(e) => {
+                          setFormData({ ...formData, streetNumber: e.target.value });
+                          if (formErrors.streetNumber) setFormErrors({ ...formErrors, streetNumber: '' });
+                        }}
+                        placeholder="e.g. 1014"
+                        error={formErrors.streetNumber}
+                      />
+                      <Input
+                        label="Street Name *"
+                        required
+                        value={formData.streetName}
+                        onChange={(e) => {
+                          setFormData({ ...formData, streetName: e.target.value });
+                          if (formErrors.streetName) setFormErrors({ ...formErrors, streetName: '' });
+                        }}
+                        placeholder="e.g. Pham Van Dong"
+                        error={formErrors.streetName}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 mt-4">
+                      <Input
+                        label="Ward (Phường) *"
+                        required
+                        value={formData.ward}
+                        onChange={(e) => {
+                          setFormData({ ...formData, ward: e.target.value });
+                          if (formErrors.ward) setFormErrors({ ...formErrors, ward: '' });
+                        }}
+                        placeholder="e.g. Hiep Binh Chanh"
+                        error={formErrors.ward}
+                      />
+                      <Input
+                        label="District (Quận/Huyện) *"
+                        required
+                        value={formData.district}
+                        onChange={(e) => {
+                          setFormData({ ...formData, district: e.target.value });
+                          if (formErrors.district) setFormErrors({ ...formErrors, district: '' });
+                        }}
+                        placeholder="e.g. Thu Duc"
+                        error={formErrors.district}
+                      />
+                    </div>
+
+                    <div className="mt-4">
+                      <Input
+                        label="City (Thành phố) *"
+                        required
+                        value={formData.city}
+                        onChange={(e) => {
+                          setFormData({ ...formData, city: e.target.value });
+                          if (formErrors.city) setFormErrors({ ...formErrors, city: '' });
+                        }}
+                        placeholder="e.g. Ho Chi Minh City"
+                        error={formErrors.city}
+                      />
+                    </div>
                   </div>
 
                   <Input
-                    label="Address"
-                    required
-                    value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    placeholder="e.g. 123 Main Street"
-                  />
-
-                  <Input
-                    label="City"
-                    required
-                    value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    placeholder="e.g. Melbourne"
-                  />
-
-                  <Input
-                    label="Price (per month)"
+                    label={`Price (VND per month) *`}
                     type="number"
                     required
                     value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    placeholder="e.g. 2000"
-                    min="0"
+                    onChange={(e) => {
+                      setFormData({ ...formData, price: e.target.value });
+                      if (formErrors.price) setFormErrors({ ...formErrors, price: '' });
+                    }}
+                    placeholder={`Minimum: ${MIN_PROPERTY_PRICE.toLocaleString('vi-VN')} VND`}
+                    min={MIN_PROPERTY_PRICE}
+                    error={formErrors.price}
                   />
+
+                  {/* Amenities Section */}
+                  <div className="border-t pt-4">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Amenities (Maximum {MAX_AMENITIES})
+                    </label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                      {PROPERTY_AMENITY_OPTIONS.map((amenity) => {
+                        const isSelected = formData.amenities?.includes(amenity.value);
+                        const isDisabled = !isSelected && formData.amenities?.length >= MAX_AMENITIES;
+                        
+                        return (
+                          <button
+                            key={amenity.value}
+                            type="button"
+                            onClick={() => handleAmenityToggle(amenity.value)}
+                            disabled={isDisabled}
+                            className={`
+                              flex items-center space-x-2 px-3 py-2 rounded-lg border-2 transition-all
+                              ${isSelected
+                                ? 'bg-purple-100 border-purple-500 text-purple-700'
+                                : isDisabled
+                                ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
+                                : 'bg-white border-gray-300 text-gray-700 hover:border-purple-300 hover:bg-purple-50'
+                              }
+                            `}
+                          >
+                            <span>{amenity.icon}</span>
+                            <span className="text-sm">{amenity.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {formData.amenities && formData.amenities.length > 0 && (
+                      <p className="text-xs text-gray-500 mt-2">
+                        Selected: {formData.amenities.length}/{MAX_AMENITIES}
+                      </p>
+                    )}
+                    {formErrors.amenities && (
+                      <p className="text-sm text-red-600 mt-1">{formErrors.amenities}</p>
+                    )}
+                  </div>
+
+                  {/* Image Upload Section */}
+                  <div className="border-t pt-4">
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">
+                      Property Images (Maximum {MAX_PROPERTY_IMAGES})
+                    </label>
+                    
+                    {/* File Input */}
+                    <div className="mb-4">
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        onChange={(e) => handleImageFileSelect(e)}
+                        disabled={selectedImages.length >= MAX_PROPERTY_IMAGES && modalMode === 'create'}
+                        className="block w-full text-sm text-gray-500
+                          file:mr-4 file:py-2 file:px-4
+                          file:rounded-lg file:border-0
+                          file:text-sm file:font-semibold
+                          file:bg-purple-100 file:text-purple-700
+                          hover:file:bg-purple-200
+                          disabled:opacity-50 disabled:cursor-not-allowed"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        Supported: JPG, PNG, GIF, WebP. Max 5MB per image.
+                      </p>
+                    </div>
+
+                    {/* Selected Images Preview (New images being uploaded) */}
+                    {selectedImages.length > 0 && (
+                      <div className="mb-4">
+                        <h4 className="text-xs font-medium text-gray-600 mb-2">
+                          New Images ({selectedImages.length}/{MAX_PROPERTY_IMAGES})
+                        </h4>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                          {selectedImages.map((image, index) => (
+                            <div key={`new-${index}`} className="relative group">
+                              <img
+                                src={image.preview}
+                                alt={`Preview ${index + 1}`}
+                                className="w-full h-32 object-cover rounded-lg border border-gray-300"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeSelectedImage(index)}
+                                className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                title="Remove image"
+                              >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Existing Images (For edit mode) */}
+                    {modalMode === 'edit' && selectedProperty?.images && selectedProperty.images.length > 0 && (
+                      <div className="mb-4 pb-4 border-b">
+                        <h4 className="text-xs font-medium text-gray-600 mb-2">
+                          Existing Images ({selectedProperty.images.length})
+                        </h4>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                          {selectedProperty.images.map((image) => (
+                            <div key={`existing-${image.id}`} className="relative group">
+                              <img
+                                src={image.url}
+                                alt="Existing"
+                                className="w-full h-32 object-cover rounded-lg border border-gray-300"
+                                onError={(e) => {
+                                  e.target.src = '🖼️';
+                                  e.target.className = 'w-full h-32 flex items-center justify-center text-2xl rounded-lg border border-gray-300 bg-gray-100';
+                                }}
+                              />
+                              {!imagesToDelete.includes(image.id) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkImageDelete(image.id)}
+                                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  title="Delete image"
+                                >
+                                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                  </svg>
+                                </button>
+                              ) : (
+                                <div className="absolute inset-0 bg-black bg-opacity-50 rounded-lg flex items-center justify-center">
+                                  <span className="text-white text-xs font-medium">Will be deleted</span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Image count summary */}
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-2">
+                      <p className="text-xs text-blue-800">
+                        <strong>Current images:</strong> {modalMode === 'edit' ? (selectedProperty?.images?.length || 0) - imagesToDelete.length : 0} + {selectedImages.length} new
+                        {selectedImages.length + (modalMode === 'edit' ? (selectedProperty?.images?.length || 0) - imagesToDelete.length : 0) === 0 && (
+                          <span className="block mt-1 text-yellow-700 font-medium">No images selected. Add at least one image.</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Status (only for edit mode) */}
+                  {modalMode === 'edit' && (
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Status
+                      </label>
+                      <div className="flex space-x-2">
+                        {PROPERTY_STATUS_OPTIONS.map(opt => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setFormData({ ...formData, status: opt.value })}
+                            className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
+                              formData.status === opt.value
+                                ? 'bg-purple-600 text-white'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex justify-end space-x-3 pt-4">
                     <Button
@@ -434,8 +1020,8 @@ const PropertyManagement = () => {
                     >
                       Cancel
                     </Button>
-                    <Button type="submit">
-                      {modalMode === 'create' ? 'Create Property' : 'Save Changes'}
+                    <Button type="submit" disabled={isSubmitting}>
+                      {isSubmitting ? 'Saving...' : modalMode === 'create' ? 'Create Property' : 'Save Changes'}
                     </Button>
                   </div>
                 </form>
