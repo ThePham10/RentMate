@@ -15,6 +15,8 @@ public class LeaseResponse {
     private Instant startDate;
     private Instant endDate;
     private String status;
+    private String documentUrl;
+    private UUID transactionID;
     private Long amount;
 
     public static LeaseResponse fromLease (Lease lease) {
@@ -28,6 +30,8 @@ public class LeaseResponse {
         dto.setEndDate(lease.getEndDate());
         dto.setStatus(lease.getStatus().getName().name());
         dto.setAmount(lease.getAmount());
+        dto.setDocumentUrl(lease.getDocumentUrl());
+        dto.setTransactionID(lease.getTransactionId());
 
         return dto;
     }
