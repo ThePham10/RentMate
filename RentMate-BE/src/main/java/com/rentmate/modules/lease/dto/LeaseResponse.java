@@ -15,6 +15,7 @@ public class LeaseResponse {
     private Instant startDate;
     private Instant endDate;
     private String status;
+    private Long amount;
 
     public static LeaseResponse fromLease (Lease lease) {
         LeaseResponse dto = new LeaseResponse();
@@ -26,6 +27,7 @@ public class LeaseResponse {
         dto.setStartDate(lease.getStartDate());
         dto.setEndDate(lease.getEndDate());
         dto.setStatus(lease.getStatus().getName().name());
+        dto.setAmount(lease.getAmount());
 
         return dto;
     }

@@ -41,6 +41,9 @@ public class Lease extends BaseEntity {
     )
     private LeaseStatus status;
 
+    @Column(name = "amount", nullable = false)
+    private Long amount;
+
     @Column(name = "document_url")
     private String documentUrl;
 

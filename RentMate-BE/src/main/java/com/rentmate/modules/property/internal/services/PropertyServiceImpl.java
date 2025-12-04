@@ -183,6 +183,13 @@ public class PropertyServiceImpl implements PropertyService {
     }
 
     @Override
+    public Long getPropertyPriceById(UUID propertyId) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
+        return property.getPrice();
+    }
+
+    @Override
     @Transactional
     public PropertyResponse updateProperty(UUID propertyId, UpdatePropertyRequest propertyRequest) {
         Property property = propertyRepository.findById(propertyId)
