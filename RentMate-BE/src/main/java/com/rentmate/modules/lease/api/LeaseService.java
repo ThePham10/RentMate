@@ -18,6 +18,8 @@ public interface LeaseService {
 
     List<LeaseResponse> getAllActiveLeasesByLandlordIdAndStatus(UUID landlordId, String leaseStatusNameParameter);
 
+    List<LeaseResponse> getAllActiveLeasesByTenantIdAndStatus(UUID tenantId, String leaseStatusNameParameter);
+
     Optional<LeasePaymentInfoDTO> getLeaseInfoForPayment(UUID leaseId);
 
     LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId);

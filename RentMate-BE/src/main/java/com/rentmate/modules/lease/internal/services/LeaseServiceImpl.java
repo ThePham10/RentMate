@@ -132,4 +132,30 @@ public class LeaseServiceImpl implements LeaseService {
             .map(LeaseResponse::fromLease)
             .toList();
     }
+
+    @Override
+    public List<LeaseResponse> getAllActiveLeasesByTenantIdAndStatus(UUID tenantId, String leaseStatusNameParameter) {
+        boolean isTenant = profileService.userHasRole(tenantId, "ROLE_TENANT");        
+        
+        LeaseStatusName leaseStatusName;
+        try {
+            leaseStatusName = LeaseStatusName.valueOf(leaseStatusNameParameter);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Status '" + leaseStatusNameParameter + "' not valid.");
+        }
+
+        if (!isTenant) {
+            throw new IllegalStateException("User is not a tenant.");
+        }
+
+        LeaseStatus leaseStatus = leaseStatusRepository.findByName(leaseStatusName)
+            .orElseThrow(() -> new IllegalStateException(
+            "Status '" + leaseStatusNameParameter + "' cannot be found."));
+
+        List<Lease> activeLeases = leaseRepository.findAllActiveLeasesByTenantIdAndStatus(tenantId, leaseStatus);
+        
+        return activeLeases.stream()
+                .map(LeaseResponse::fromLease) // Ensure you have a fromLease method in LeaseResponse
+                .toList();
+    }
 }

@@ -13,5 +13,7 @@ public interface LeaseRepository extends JpaRepository<Lease, UUID> {
 
     List<Lease> findAllActiveLeasesByLandlordIdAndStatus(UUID landlordId, LeaseStatus leaseStatus);
 
+    List<Lease> findAllActiveLeasesByTenantIdAndStatus(UUID tenantId, LeaseStatus leaseStatus);
+
     List<Lease> findAllLeasesByTenantId(UUID tenantId);
 }

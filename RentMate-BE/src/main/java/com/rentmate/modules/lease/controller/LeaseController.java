@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.method.P;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -94,9 +93,9 @@ public class LeaseController {
     @GetMapping("/all-landlord-leases/{leaseStatusName}/{landlordId}")
     public ResponseEntity<List<LeaseResponse>> getAllActiveLandlordLeases(
         @Parameter(description = "Lease Status Name", required = true, example = "ACTIVE") 
-            @PathVariable String leaseStatusName,
-            @Parameter(description = "Landlord ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
-            @PathVariable UUID landlordId){
+        @PathVariable String leaseStatusName,
+        @Parameter(description = "Landlord ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+        @PathVariable UUID landlordId){
         List<LeaseResponse> leases = leaseService.getAllActiveLeasesByLandlordIdAndStatus(landlordId, leaseStatusName);
         return ResponseEntity.ok(leases);
     }
@@ -107,6 +106,17 @@ public class LeaseController {
             @Parameter(description = "Tenant ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable UUID tenantId) {
         List<LeaseResponse> leases = leaseService.getAllLeasesByTenantId(tenantId);
+        return ResponseEntity.ok(leases);
+    }
+
+    @Operation(summary = "Get all lease of tenant by tenant ID and status")
+    @GetMapping("/all-tenant-leases/{leaseStatusName}/{tenantId}")
+    public ResponseEntity<List<LeaseResponse>> getAllActiveTenantLeases(
+        @Parameter(description = "Lease Status Name", required = true, example = "ACTIVE") 
+        @PathVariable String leaseStatusName,
+        @Parameter(description = "Tenant ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+        @PathVariable UUID tenantId){
+        List<LeaseResponse> leases = leaseService.getAllActiveLeasesByTenantIdAndStatus(tenantId, leaseStatusName);
         return ResponseEntity.ok(leases);
     }
 }
