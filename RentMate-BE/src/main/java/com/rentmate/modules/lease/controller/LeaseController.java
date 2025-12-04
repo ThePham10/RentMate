@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.method.P;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -79,13 +81,23 @@ public class LeaseController {
         return ResponseEntity.ok(updatedLease);
     }
 
-
     @Operation(summary = "Get all lease of landlord by landlord ID")
     @GetMapping("/all-landlord-leases/{landlordId}")
     public ResponseEntity<List<LeaseResponse>> getAllLandlordLeases(
             @Parameter(description = "Landlord ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable UUID landlordId) {
         List<LeaseResponse> leases = leaseService.getAllLeasesByLandlordId(landlordId);
+        return ResponseEntity.ok(leases);
+    }
+
+    @Operation(summary = "Get all lease of landlord by landlord ID and status")
+    @GetMapping("/all-landlord-leases/{leaseStatusName}/{landlordId}")
+    public ResponseEntity<List<LeaseResponse>> getAllActiveLandlordLeases(
+        @Parameter(description = "Lease Status Name", required = true, example = "ACTIVE") 
+            @PathVariable String leaseStatusName,
+            @Parameter(description = "Landlord ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID landlordId){
+        List<LeaseResponse> leases = leaseService.getAllActiveLeasesByLandlordIdAndStatus(landlordId, leaseStatusName);
         return ResponseEntity.ok(leases);
     }
 

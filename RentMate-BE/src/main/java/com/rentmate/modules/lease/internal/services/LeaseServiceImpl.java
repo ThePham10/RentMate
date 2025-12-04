@@ -20,6 +20,7 @@ import com.rentmate.modules.lease.internal.model.LeaseStatusName;
 import com.rentmate.modules.lease.internal.repository.LeaseRepository;
 import com.rentmate.modules.lease.internal.repository.LeaseStatusRepository;
 import com.rentmate.modules.property.api.PropertyService;
+import com.rentmate.modules.property.internal.model.StatusName;
 import com.rentmate.modules.user.api.ProfileService;
 
 import lombok.RequiredArgsConstructor;
@@ -89,6 +90,32 @@ public class LeaseServiceImpl implements LeaseService {
         return landlordLeases.stream()
             .map(LeaseResponse::fromLease)
             .toList();
+    }
+
+    @Override
+    public List<LeaseResponse> getAllActiveLeasesByLandlordIdAndStatus(UUID landlordId, String leaseStatusNameParameter) {
+        boolean isLandlord = profileService.userHasRole(landlordId, "ROLE_LANDLORD");        
+        
+        LeaseStatusName leaseStatusName;
+        try {
+            leaseStatusName = LeaseStatusName.valueOf(leaseStatusNameParameter);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Status '" + leaseStatusNameParameter + "' not valid.");
+        }
+
+        if (!isLandlord) {
+            throw new IllegalStateException("User is not a landlord.");
+        }
+
+        LeaseStatus leaseStatus = leaseStatusRepository.findByName(leaseStatusName)
+            .orElseThrow(() -> new IllegalStateException(
+            "Status '" + leaseStatusNameParameter + "' cannot be found."));
+
+        List<Lease> activeLeases = leaseRepository.findAllActiveLeasesByLandlordIdAndStatus(landlordId, leaseStatus);
+        
+        return activeLeases.stream()
+                .map(LeaseResponse::fromLease) // Ensure you have a fromLease method in LeaseResponse
+                .toList();
     }
 
     @Override
