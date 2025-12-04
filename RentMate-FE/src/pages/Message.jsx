@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useMessage } from '../../context/MessageContext';
-import AppLayout from '../../components/common/AppLayout';
-import Button from '../../components/common/Button';
-import { profileService } from '../../services/profileService';
-import { getUser } from '../../utils/storage';
+import { useMessage } from '../context/MessageContext';
+import AppLayout from '../components/common/AppLayout';
+import Button from '../components/common/Button';
+import { profileService } from '../services/profileService';
+import { getUser } from '../utils/storage';
 
 const Message = () => {
   const {
