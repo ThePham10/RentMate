@@ -12,4 +12,6 @@ public interface LeaseService {
     LeaseResponse createLease(CreateLeaseRequest createPropertyRequest, UUID currentUserId);
 
     Optional<LeasePaymentInfoDTO> getLeaseInfoForPayment(UUID leaseId);
+
+    LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId);
 }

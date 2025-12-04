@@ -73,4 +73,22 @@ public class LeaseServiceImpl implements LeaseService {
         return leaseRepository.findById(leaseId)
                 .map(LeasePaymentInfoDTO::fromLease);
     }
+
+    @Override
+    public LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId) {
+        Lease lease = leaseRepository.findById(leaseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lease", "id", leaseId.toString()));
+
+        lease.setTransactionId(transactionId);
+
+        if (lease.getStatus().getName() == LeaseStatusName.INACTIVE && lease.getDocumentUrl() != null) {
+            LeaseStatus activeStatus = leaseStatusRepository.findByName(LeaseStatusName.ACTIVE)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Lease Status", "name", LeaseStatusName.ACTIVE.name()
+                    ));
+            lease.setStatus(activeStatus);
+        }
+        Lease updatedLease = leaseRepository.save(lease);
+        return LeaseResponse.fromLease(updatedLease);
+    }
 }
