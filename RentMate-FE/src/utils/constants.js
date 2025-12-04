@@ -166,16 +166,16 @@ export const PROPERTY_AMENITIES = {
 };
 
 export const PROPERTY_AMENITY_OPTIONS = [
-  { value: 'WIFI', label: 'WiFi', icon: '📶' },
-  { value: 'AIR_CONDITIONING', label: 'Air Conditioning', icon: '❄️' },
-  { value: 'PARKING', label: 'Parking', icon: '🅿️' },
-  { value: 'GYM', label: 'Gym', icon: '💪' },
-  { value: 'POOL', label: 'Pool', icon: '🏊' },
-  { value: 'ELEVATOR', label: 'Elevator', icon: '🛗' },
-  { value: 'SECURITY', label: 'Security', icon: '🔒' },
-  { value: 'FURNISHED', label: 'Furnished', icon: '🛋️' },
-  { value: 'PET_FRIENDLY', label: 'Pet Friendly', icon: '🐾' },
-  { value: 'BALCONY', label: 'Balcony', icon: '🌆' }
+  { value: 'WIFI', label: 'WiFi', icon: '📶', description: 'High-speed wireless internet available across the home.' },
+  { value: 'AIR_CONDITIONING', label: 'Air Conditioning', icon: '❄️', description: 'Efficient cooling keeps every room comfortable.' },
+  { value: 'PARKING', label: 'Parking', icon: '🅿️', description: 'Reserved on-site parking space for residents or guests.' },
+  { value: 'GYM', label: 'Gym', icon: '💪', description: 'Access to a fully equipped fitness center.' },
+  { value: 'POOL', label: 'Pool', icon: '🏊', description: 'Shared swimming pool maintained year-round.' },
+  { value: 'ELEVATOR', label: 'Elevator', icon: '🛗', description: 'Elevator access to every floor for easy mobility.' },
+  { value: 'SECURITY', label: 'Security', icon: '🔒', description: '24/7 building security and controlled entry.' },
+  { value: 'FURNISHED', label: 'Furnished', icon: '🛋️', description: 'Home comes with essential furniture and decor.' },
+  { value: 'PET_FRIENDLY', label: 'Pet Friendly', icon: '🐾', description: 'Pets are welcome with dedicated amenities.' },
+  { value: 'BALCONY', label: 'Balcony', icon: '🌆', description: 'Private balcony space with outdoor views.' }
 ];
 
 export const PROPERTY_STATUS = {
@@ -232,6 +232,11 @@ export const formatAddress = (property) => {
 export const getAmenityLabel = (amenityName) => {
   const amenity = PROPERTY_AMENITY_OPTIONS.find(opt => opt.value === amenityName);
   return amenity ? amenity.label : amenityName;
+};
+
+export const getAmenityDescription = (amenityName) => {
+  const amenity = PROPERTY_AMENITY_OPTIONS.find(opt => opt.value === amenityName);
+  return amenity ? amenity.description : '';
 };
 
 export const getTypeLabel = (typeName) => {

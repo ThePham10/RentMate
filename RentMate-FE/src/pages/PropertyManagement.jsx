@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
@@ -7,6 +7,7 @@ import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import propertyService from '../services/propertyService';
 import amenityService from '../services/amenityService';
+import profileService from '../services/profileService';
 import { 
   PROPERTY_TYPE_OPTIONS, 
   PROPERTY_STATUS_OPTIONS, 
@@ -64,19 +65,92 @@ const PropertyManagement = () => {
   const [imagePreviewUrls, setImagePreviewUrls] = useState([]);
   
   // Image management states
-  const [selectedImages, setSelectedImages] = useState([]); // New images being added
-  const [imagesToDelete, setImagesToDelete] = useState([]); // IDs of existing images marked for deletion
+  const [selectedImages, setSelectedImages] = useState([]); 
+  const [imagesToDelete, setImagesToDelete] = useState([]); 
+  const [resolvedUserId, setResolvedUserId] = useState(null);
 
-  // Check if user is landlord
+  const directUserId = user?.userId || user?.id || null;
+
+  // Restrict access to landlords and property managers
   useEffect(() => {
-    if (user && !user.roles?.includes('ROLE_LANDLORD')) {
+    if (!user) return;
+    const hasAccess = user.roles?.includes('ROLE_LANDLORD') || user.roles?.includes('ROLE_PROPERTY_MANAGER');
+    if (!hasAccess) {
       navigate('/landlord/dashboard');
     }
   }, [user, navigate]);
 
-  // Fetch properties on mount
+  // Fetch properties when the authenticated user is available
+  const fetchProperties = useCallback(async () => {
+    if (!resolvedUserId) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const landlordProperties = await propertyService.getPropertiesByLandlordId(resolvedUserId);
+      setProperties(landlordProperties || []);
+    } catch (error) {
+      console.error('Failed to fetch properties:', error);
+      setProperties([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [resolvedUserId]);
+
   useEffect(() => {
-    fetchProperties();
+    if (resolvedUserId) {
+      fetchProperties();
+    } else if (!user) {
+      setProperties([]);
+      setFilteredProperties([]);
+      setLoading(false);
+    }
+  }, [resolvedUserId, fetchProperties, user]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const resolveUserId = async () => {
+      if (!user) {
+        if (isMounted) {
+          setResolvedUserId(null);
+        }
+        return;
+      }
+
+      if (directUserId) {
+        setResolvedUserId(directUserId);
+        return;
+      }
+
+      if (!user.email) {
+        setResolvedUserId(null);
+        return;
+      }
+
+      try {
+        const result = await profileService.searchUserByEmail(user.email);
+        const match = Array.isArray(result) ? result[0] : result;
+        if (isMounted) {
+          setResolvedUserId(match?.userId || match?.id || null);
+        }
+      } catch (error) {
+        console.error('Failed to resolve user ID for property management:', error);
+        if (isMounted) {
+          setResolvedUserId(null);
+        }
+      }
+    };
+
+    resolveUserId();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user, directUserId]);
+
+  useEffect(() => {
     fetchAmenities();
   }, []);
 
@@ -96,24 +170,6 @@ const PropertyManagement = () => {
   useEffect(() => {
     applyFilters();
   }, [properties, filters]);
-
-  const fetchProperties = async () => {
-    try {
-      setLoading(true);
-      // Get only current landlord's properties
-      if (user && user.userId) {
-        const landlordProperties = await propertyService.getPropertiesByLandlordId(user.userId);
-        setProperties(landlordProperties || []);
-      } else {
-        setProperties([]);
-      }
-    } catch (error) {
-      console.error('Failed to fetch properties:', error);
-      setProperties([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const applyFilters = () => {
     let filtered = [...properties];
@@ -403,6 +459,7 @@ const PropertyManagement = () => {
       setIsModalOpen(false);
       setSelectedImages([]);
       setImagesToDelete([]);
+      await fetchProperties();
       fetchProperties();
     } catch (error) {
       console.error('Failed to save property:', error);
@@ -525,27 +582,53 @@ const PropertyManagement = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredProperties.map((property) => (
-              <div 
-                key={property.id} 
-                className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer"
-                onClick={() => viewPropertyDetail(property.id)}
-              >
-                {/* Image Placeholder */}
-                <div className="h-48 bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center">
-                  <span className="text-6xl">
-                    {property.type === 'HOUSE' ? '🏠' : '🏢'}
-                  </span>
-                </div>
-
-                {/* Content */}
-                <div className="p-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">{property.title}</h3>
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(property.status)}`}>
-                      {getStatusLabel(property.status)}
-                    </span>
+            {filteredProperties.map((property) => {
+              const coverImage = property.imageUrls?.[0] || property.images?.[0]?.url || null;
+              return (
+                <div 
+                  key={property.id} 
+                  className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer"
+                  onClick={() => viewPropertyDetail(property.id)}
+                >
+                  {/* Cover image */}
+                  <div className="relative h-48 bg-gray-100 flex items-center justify-center overflow-hidden">
+                    {coverImage && (
+                      <img
+                        src={coverImage}
+                        alt={property.title || 'Property cover'}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.classList.add('hidden');
+                          const placeholder = e.currentTarget.parentElement?.querySelector('[data-image-placeholder]');
+                          if (placeholder) {
+                            placeholder.classList.remove('hidden');
+                          }
+                        }}
+                      />
+                    )}
+                    <div
+                      data-image-placeholder
+                      className={`flex flex-col items-center justify-center text-gray-400 ${coverImage ? 'hidden' : ''}`}
+                    >
+                      <svg className="w-12 h-12 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M3 14l4-4 3 3 4-4 7 7" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M14 7h.01" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      <span className="text-sm">No images yet</span>
+                    </div>
+                    <div className="absolute top-3 right-3">
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(property.status)}`}>
+                        {getStatusLabel(property.status)}
+                      </span>
+                    </div>
                   </div>
+
+                  {/* Content */}
+                  <div className="p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">{property.title}</h3>
+                    </div>
                   
                   <p className="text-sm text-gray-600 mb-2 flex items-center">
                     <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -585,7 +668,8 @@ const PropertyManagement = () => {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

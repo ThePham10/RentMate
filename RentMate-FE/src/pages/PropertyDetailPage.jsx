@@ -4,8 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import propertyService from '../services/propertyService';
-import { getStatusColor, getStatusLabel, PROPERTY_TYPE_OPTIONS } from '../utils/constants';
+import { getStatusColor, getStatusLabel, getAmenityLabel, getAmenityDescription, PROPERTY_TYPE_OPTIONS, PROPERTY_AMENITY_OPTIONS } from '../utils/constants';
 import profileService from '../services/profileService';
+import PropertyMap from '../components/property/PropertyMap';
 
 const PropertyDetailPage = () => {
   const { id } = useParams();
@@ -16,17 +17,17 @@ const PropertyDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('description');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-
   const [landlord, setLandlord] = useState(null);
-
-  // Mock images 
-  const mockImages = ['🏢', '🛋️', '🍳', '🛏️', '🚿', '🌳'];
+  const [activeAmenity, setActiveAmenity] = useState(null);
+  const fallbackImages = ['🏢', '🛋️', '🍳', '🛏️', '🚿', '🌳'];
 
   useEffect(() => {
     fetchPropertyDetail();
-
   }, [id]);
+
+  useEffect(() => {
+    setCurrentImageIndex(0);
+  }, [property?.id]);
 
 
   useEffect(() => {
@@ -34,6 +35,18 @@ const PropertyDetailPage = () => {
       fetchLandlordInfo(property.landlordID);
     }
   }, [property]); 
+
+  useEffect(() => {
+    if (activeTab !== 'description' && activeAmenity) {
+      setActiveAmenity(null);
+    }
+  }, [activeTab, activeAmenity]);
+
+  useEffect(() => {
+    if (activeAmenity && !property?.amenities?.includes(activeAmenity)) {
+      setActiveAmenity(null);
+    }
+  }, [property?.amenities, activeAmenity]);
 
   const fetchLandlordInfo = async (landlordID) => {
     try {
@@ -57,12 +70,16 @@ const PropertyDetailPage = () => {
     }
   };
 
+  const imageGallery = property?.imageUrls?.length ? property.imageUrls : fallbackImages;
+  const hasRealImages = Boolean(property?.imageUrls?.length);
+  const formatCoordinate = (value) => (typeof value === 'number' ? value.toFixed(5) : 'N/A');
+
   const nextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % mockImages.length);
+    setCurrentImageIndex((prev) => (prev + 1) % imageGallery.length);
   };
 
   const prevImage = () => {
-    setCurrentImageIndex((prev) => (prev - 1 + mockImages.length) % mockImages.length);
+    setCurrentImageIndex((prev) => (prev - 1 + imageGallery.length) % imageGallery.length);
   };
 
   const isOwner = user?.roles?.includes('ROLE_LANDLORD');
@@ -113,8 +130,19 @@ const PropertyDetailPage = () => {
           <div className="lg:col-span-2 space-y-6">
             {/* Image Carousel */}
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="relative h-96 bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center">
-                <span className="text-9xl">{mockImages[currentImageIndex]}</span>
+              <div className="relative h-96 bg-gray-100 flex items-center justify-center">
+                {hasRealImages ? (
+                  <img
+                    src={imageGallery[currentImageIndex]}
+                    alt={`${property.title} ${currentImageIndex + 1}`}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <span className="text-9xl">{imageGallery[currentImageIndex]}</span>
+                )}
                 
                 {/* Navigation Arrows */}
                 <button
@@ -137,17 +165,28 @@ const PropertyDetailPage = () => {
 
               {/* Thumbnail Gallery */}
               <div className="flex space-x-2 p-4 overflow-x-auto">
-                {mockImages.map((img, index) => (
+                {imageGallery.map((img, index) => (
                   <button
                     key={index}
                     onClick={() => setCurrentImageIndex(index)}
-                    className={`flex-shrink-0 w-20 h-20 rounded-lg flex items-center justify-center text-3xl ${
+                    className={`flex-shrink-0 w-20 h-20 rounded-lg flex items-center justify-center ${
                       currentImageIndex === index
                         ? 'ring-2 ring-purple-600 bg-purple-50'
                         : 'bg-gray-100 hover:bg-gray-200'
                     }`}
                   >
-                    {img}
+                    {hasRealImages ? (
+                      <img
+                        src={img}
+                        alt={`${property.title} thumbnail ${index + 1}`}
+                        className="w-full h-full object-cover rounded-md"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <span className="text-3xl">{img}</span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -210,6 +249,61 @@ const PropertyDetailPage = () => {
                     <p className="text-gray-600 whitespace-pre-wrap">
                       {property.description || 'No description available'}
                     </p>
+
+                    {property.amenities?.length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="text-base font-semibold text-gray-900 mb-3">Included amenities</h4>
+                        <div className="flex flex-wrap gap-3">
+                          {property.amenities.map((amenity) => {
+                            const description = getAmenityDescription(amenity);
+                            const isActive = activeAmenity === amenity;
+                            return (
+                              <div key={amenity} className="inline-flex">
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveAmenity(isActive ? null : amenity)}
+                                  tabIndex={0}
+                                  aria-pressed={isActive}
+                                  className={`px-3 py-1 text-sm rounded-full border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-purple-300 ${
+                                    isActive
+                                      ? 'bg-purple-600 text-white border-transparent shadow-sm'
+                                      : 'bg-purple-50 text-purple-700 border-purple-100 hover:bg-purple-100'
+                                  }`}
+                                >
+                                  {getAmenityLabel(amenity)}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {activeAmenity && (
+                          <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-500 text-white shadow-md">
+                            {(() => {
+                              const currentAmenity = PROPERTY_AMENITY_OPTIONS.find(opt => opt.value === activeAmenity);
+                              if (!currentAmenity) return null;
+                              return (
+                                <div className="flex items-start gap-3">
+                                  <span className="text-3xl" aria-hidden="true">{currentAmenity.icon}</span>
+                                  <div className="flex-1">
+                                    <div className="flex items-center justify-between">
+                                      <p className="font-semibold text-base">{currentAmenity.label}</p>
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveAmenity(null)}
+                                        className="text-white/70 hover:text-white text-sm"
+                                      >
+                                        Close
+                                      </button>
+                                    </div>
+                                    <p className="text-sm mt-1 text-white/90">{currentAmenity.description}</p>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -219,9 +313,15 @@ const PropertyDetailPage = () => {
                     <p className="text-gray-600 mb-4">
                       {property.address}, {property.city}
                     </p>
-                    <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center">
-                      <p className="text-gray-500">Map integration coming soon</p>
-                    </div>
+                    <PropertyMap
+                      latitude={property.latitude}
+                      longitude={property.longitude}
+                      address={property.address}
+                      city={property.city}
+                    />
+                    <p className="text-xs text-gray-500 mt-2">
+                      Lat: {formatCoordinate(property.latitude)} | Lng: {formatCoordinate(property.longitude)}
+                    </p>
                   </div>
                 )}
               </div>

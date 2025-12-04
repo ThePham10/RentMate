@@ -13,8 +13,33 @@ export const propertyService = {
   },
 
   async getPropertyById(propertyId) {
-    const response = await httpClient.get(`${API_ENDPOINTS.PROPERTY}/properties/id=${propertyId}`);
-    return response;
+    try {
+      return await httpClient.get(`${API_ENDPOINTS.PROPERTY}/properties/${propertyId}`);
+    } catch (error) {
+      console.warn('Primary property detail endpoint failed, falling back to legacy path.', error);
+      return httpClient.get(`${API_ENDPOINTS.PROPERTY}/properties/id=${propertyId}`);
+    }
+  },
+
+  async getPropertiesByLandlordId(landlordId) {
+    if (!landlordId) return [];
+
+    try {
+      const allProperties = await httpClient.get(`${API_ENDPOINTS.PROPERTY}/all-properties`);
+      if (!Array.isArray(allProperties)) {
+        return [];
+      }
+
+      const normalizedId = String(landlordId).toLowerCase();
+      return allProperties.filter((property) => {
+        const landlordMatch = property.landlordID && String(property.landlordID).toLowerCase() === normalizedId;
+        const managerMatch = property.managerID && String(property.managerID).toLowerCase() === normalizedId;
+        return landlordMatch || managerMatch;
+      });
+    } catch (error) {
+      console.error('Failed to fetch landlord properties:', error);
+      return [];
+    }
   },
 
   async getPropertiesByType(typeName) {
@@ -62,10 +87,9 @@ export const propertyService = {
   },
 
   async updatePropertyImage(propertyId, imageId, file) {
-    // file should be a single File object
+
     const formData = new FormData();
     
-    // Backend expects "file" as the parameter name for single file
     formData.append('file', file);
 
     const response = await httpClient.put(
