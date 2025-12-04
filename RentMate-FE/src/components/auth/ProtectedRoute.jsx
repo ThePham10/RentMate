@@ -1,12 +1,14 @@
-
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useEffect } from 'react';
 
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  // No need to validate here - AuthContext handles validation on login
+  // This component just checks if user is authenticated
 
   useEffect(() => {
     const handlePageShow = () => {
@@ -26,7 +28,7 @@ const ProtectedRoute = ({ children }) => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     console.log('Not authenticated, redirecting to login');
     return <Navigate to="/login" replace />;
   }
