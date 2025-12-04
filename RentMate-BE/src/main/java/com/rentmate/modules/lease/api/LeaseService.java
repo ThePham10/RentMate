@@ -17,4 +17,6 @@ public interface LeaseService {
     List<LeaseResponse> getAllLeasesByLandlordId(UUID landlordId);
 
     Optional<LeasePaymentInfoDTO> getLeaseInfoForPayment(UUID leaseId);
+
+    LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId);
 }
