@@ -100,6 +100,31 @@ export function PaperclipIcon(props) {
   );
 }
 
+export function SearchIcon(props) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      className={`h-4 w-4 ${props.className || ''}`}
+      {...props}
+    >
+      <circle
+        cx="9"
+        cy="9"
+        r="5.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path
+        d="M12.5 12.5 16 16"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function ChevronDownIcon(props) {
   return (
     <svg viewBox="0 0 20 20" fill="none" {...props}>
