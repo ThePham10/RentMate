@@ -508,6 +508,10 @@ const PropertyManagement = () => {
     navigate(`/properties/${propertyId}`);
   };
 
+  const openCreateLeasePage = (propertyId) => {
+    navigate(`/landlord/properties/${propertyId}/leases/new`);
+  };
+
   return (
     <AppLayout>
       <div className="container mx-auto px-4 py-8">
@@ -643,7 +647,17 @@ const PropertyManagement = () => {
                   </p>
 
                   {/* Actions */}
-                  <div className="flex space-x-2">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button
+                      size="sm"
+                      className="flex-1"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openCreateLeasePage(property.id);
+                      }}
+                    >
+                      Create Lease
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
@@ -651,7 +665,7 @@ const PropertyManagement = () => {
                       e.stopPropagation();
                       openEditModal(property);
                     }}
-                    className="flex-1" 
+                    className="flex-1"
                     >
                       Edit
                     </Button>

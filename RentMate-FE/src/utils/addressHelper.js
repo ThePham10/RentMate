@@ -4,9 +4,7 @@
  * Example: '1014 Pham Van Dong, Hiep Binh Chanh, Thu Duc, Ho Chi Minh City, Vietnam'
  */
 
-/**
- * Build a Vietnam-format address string from components
- */
+
 export const buildVietnamAddress = (components) => {
   const { streetNumber, streetName, ward, district, city } = components;
   
