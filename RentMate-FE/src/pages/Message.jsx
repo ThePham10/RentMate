@@ -58,10 +58,9 @@ const Message = () => {
   useEffect(() => {
     if (selectedUser?.email) {
       let isActive = true;
-      const email = selectedUser.email;
-
+      
       setIsLoading(true);
-      loadChatHistory(email)
+      loadChatHistory(selectedUser.email)
         .catch((error) => {
           console.error('Failed to load chat history:', error);
         })
@@ -221,13 +220,12 @@ const Message = () => {
 
           {/* RIGHT COLUMN – Active chat */}
           <div className="flex-1 min-w-0 flex flex-col bg-white rounded-3xl shadow-md border border-gray-200 overflow-hidden">
-            {/* Chat header */}
-            {selectedUser ? (
-              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
-                <div className="flex items-center gap-3">
-
-                  <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white overflow-hidden">
-                    {selectedUser.avatarUrl ? (
+            {/* Chat header (consistent height whether a user is selected or not) */}
+            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-white min-h-[80px]">
+              <div className="flex items-center gap-3">
+                <div className={`h-10 w-10 rounded-full flex items-center justify-center text-sm font-medium overflow-hidden ${selectedUser ? 'bg-primary-500 text-white' : 'bg-gray-200 text-gray-500'}`}>
+                  {selectedUser ? (
+                    selectedUser.avatarUrl ? (
                       <img
                         src={selectedUser.avatarUrl}
                         alt={selectedUser.fullName || selectedUser.email}
@@ -235,16 +233,22 @@ const Message = () => {
                       />
                     ) : (
                       (selectedUser.fullName ? selectedUser.fullName.charAt(0) : selectedUser.email.charAt(0)).toUpperCase()
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">
-                      {selectedUser.fullName || 'No name'}
-                    </p>
-                    <p className="text-xs text-gray-500">{selectedUser.email}</p>
-                  </div>
+                    )
+                  ) : (
+                    '—'
+                  )}
                 </div>
-                <button 
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">
+                    {selectedUser ? selectedUser.fullName || 'No name' : " "}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {selectedUser ? selectedUser.email : " "}
+                  </p>
+                </div>
+              </div>
+              {selectedUser ? (
+                <button
                   onClick={() => {
                     setSelectedUser(null);
                     setReceiverEmail('');
@@ -253,11 +257,10 @@ const Message = () => {
                 >
                   <span className="text-lg leading-none">✕</span>
                 </button>
-              </div>
-            ) : (
-              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-center bg-white">
-              </div>
-            )}
+              ) : (
+                <div className="w-8 h-8" aria-hidden="true" />
+              )}
+            </div>
 
             {/* Error banner */}
             {error && (
