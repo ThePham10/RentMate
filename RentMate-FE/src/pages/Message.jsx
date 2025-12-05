@@ -104,27 +104,27 @@ const Message = () => {
           {/* LEFT COLUMN – Conversations + dev tools */}
           <div className="w-1/3 border-r border-gray-200 flex flex-col bg-gray-50">
             {/* Header + dev tools */}
-            <div className="px-4 py-3 border-b border-gray-200 space-y-2 bg-white">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-semibold text-gray-900">
+            <div className="px-5 py-4 border-b border-gray-200 bg-white">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-xl font-semibold text-gray-900 leading-tight">
                     Messages
                   </h2>
-                  <span
-                    className={`inline-flex h-2 w-2 rounded-full ${connectionColor}`}
-                  />
-                  <span className="text-[11px] font-medium text-gray-500">
-                    {connectionLabel}
-                  </span>
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <span
+                      className={`inline-flex h-2.5 w-2.5 rounded-full ${connectionColor}`}
+                    />
+                    <span className="text-xs font-medium text-gray-500">
+                      {connectionLabel}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* Connection control */}
-              <div className="flex items-center gap-2">
+                {/* Connection Control */}
                 <Button
                   type="button"
                   variant="secondary"
-                  className="px-3 py-1 text-xs"
+                  className="px-4 py-2 text-xs rounded-full shadow-sm"
                   onClick={connected ? disconnect : connect}
                 >
                   {connected ? 'Disconnect' : 'Connect'}
