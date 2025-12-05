@@ -1,0 +1,332 @@
+import { useState, useEffect } from 'react';
+import { useMessage } from '../../context/MessageContext';
+import AppLayout from '../../components/common/AppLayout';
+import Button from '../../components/common/Button';
+import { profileService } from '../../services/profileService';
+import { getUser } from '../../utils/storage';
+
+const Message = () => {
+  const {
+    messages,
+    connected,
+    isConnecting,
+    error,
+    connect,
+    disconnect,
+    sendPrivateMessage,
+    loadChatHistory,
+    conversationPartners,
+  } = useMessage();
+
+  const [receiverEmail, setReceiverEmail] = useState('');
+  const [messageInput, setMessageInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [selectedUser, setSelectedUser] = useState(null);
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    try {
+      const results = await profileService.searchUserByEmail(searchQuery.trim());
+      // API returns an array, ensure we handle it correctly
+      const users = Array.isArray(results) ? results : [results];
+      setSearchResults(users);
+      setSearchQuery('');
+    } catch (error) {
+      console.error('Search error:', error);
+      setSearchResults([]);
+    }
+  };
+
+  const handleSelectUser = async (user) => {
+    setSelectedUser(user);
+    setReceiverEmail(user.email);
+    setSearchResults([]);
+    setSearchQuery('');
+    
+    // Load chat history when user is selected (works regardless of WebSocket connection)
+    try {
+      await loadChatHistory(user.email);
+    } catch (error) {
+      console.error('Failed to load chat history:', error);
+    }
+  };
+
+  // Automatically load chat history when selectedUser changes
+  useEffect(() => {
+    if (selectedUser?.email) {
+      loadChatHistory(selectedUser.email).catch((error) => {
+        console.error('Failed to load chat history:', error);
+      });
+    }
+  }, [selectedUser?.email, loadChatHistory]);
+
+
+  const handleSend = (e) => {
+    e.preventDefault();
+    if (!messageInput.trim() || !receiverEmail.trim()) return;
+    sendPrivateMessage(receiverEmail, messageInput);
+    setMessageInput('');
+  };
+
+  const connectionLabel = connected
+    ? 'Connected'
+    : isConnecting
+    ? 'Connecting...'
+    : 'Disconnected';
+
+  const connectionColor = connected
+    ? 'bg-green-500'
+    : isConnecting
+    ? 'bg-yellow-400'
+    : 'bg-red-400';
+
+  return (
+    <AppLayout>
+      {/* full width, full height (viewport minus navbar). Adjust 80px if navbar height differs */}
+      <div className="w-full h-[calc(100vh-80px)] px-6 py-4">
+        {/* main card */}
+        <div className="w-full h-full bg-white rounded-2xl shadow-lg flex overflow-hidden">
+          {/* LEFT COLUMN – Conversations + dev tools */}
+          <div className="w-1/3 border-r border-gray-200 flex flex-col bg-gray-50">
+            {/* Header + dev tools */}
+            <div className="px-4 py-3 border-b border-gray-200 space-y-2 bg-white">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Messages
+                  </h2>
+                  <span
+                    className={`inline-flex h-2 w-2 rounded-full ${connectionColor}`}
+                  />
+                  <span className="text-[11px] font-medium text-gray-500">
+                    {connectionLabel}
+                  </span>
+                </div>
+              </div>
+
+              {/* Connection control */}
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="px-3 py-1 text-xs"
+                  onClick={connected ? disconnect : connect}
+                >
+                  {connected ? 'Disconnect' : 'Connect'}
+                </Button>
+              </div>
+            </div>
+
+            {/* Search */}
+            <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
+              <form onSubmit={handleSearch} className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 text-xs">
+                  🔍
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by email..."
+                  className="w-full rounded-full border border-gray-300 bg-white pl-8 pr-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                />
+                {searchResults.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    {searchResults.map((user) => (
+                      <button
+                        key={user.userId}
+                        type="button"
+                        onClick={() => handleSelectUser(user)}
+                        className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-100 focus:outline-none"
+                      >
+                        <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white">
+                          {user.fullName ? user.fullName.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 truncate">
+                            {user.fullName || 'No name'}
+                          </p>
+                          <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </form>
+            </div>
+
+            {/* Conversation list */}
+            <div className="flex-1 overflow-y-auto bg-gray-50">
+              {conversationPartners.length > 0 ? (
+                conversationPartners.map((partner) => (
+                  <button
+                    key={partner.userId || partner.email}
+                    onClick={() => handleSelectUser(partner)}
+                    className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-100 focus:outline-none ${
+                      selectedUser?.email === partner.email ? 'bg-primary-50 border-l-4 border-primary-500' : ''
+                    }`}
+                  >
+                    <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white flex-shrink-0">
+                      {partner.avatarUrl ? (
+                        <img 
+                          src={partner.avatarUrl} 
+                          alt={partner.fullName || partner.email}
+                          className="h-full w-full rounded-full object-cover"
+                        />
+                      ) : (
+                        partner.fullName ? partner.fullName.charAt(0).toUpperCase() : partner.email.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 truncate">
+                        {partner.fullName || 'No name'}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">{partner.email}</p>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <div className="px-4 py-8 text-center">
+                  <p className="text-xs text-gray-400">No conversations yet</p>
+                  <p className="text-xs text-gray-400 mt-1">Search for a user to start chatting</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN – Active chat */}
+          <div className="flex-1 flex flex-col bg-white">
+            {/* Chat header */}
+            {selectedUser ? (
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white">
+                    {selectedUser.fullName ? selectedUser.fullName.charAt(0).toUpperCase() : selectedUser.email.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">
+                      {selectedUser.fullName || 'No name'}
+                    </p>
+                    <p className="text-xs text-gray-500">{selectedUser.email}</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => {
+                    setSelectedUser(null);
+                    setReceiverEmail('');
+                  }}
+                  className="p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                >
+                  <span className="text-lg leading-none">✕</span>
+                </button>
+              </div>
+            ) : (
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-center bg-white">
+                <p className="text-sm text-gray-400">Select a user to start chatting</p>
+              </div>
+            )}
+
+            {/* Error banner */}
+            {error && (
+              <div className="bg-red-50 border-l-4 border-red-500 px-4 py-2 text-xs text-red-700">
+                {error}
+              </div>
+            )}
+
+            {/* Messages area */}
+            <div className="flex-1 bg-gray-50 px-4 py-4 overflow-y-auto space-y-3">
+              {!selectedUser ? (
+                <p className="text-sm text-gray-400 text-center mt-16">
+                  Search for a user to start chatting
+                </p>
+              ) : (() => {
+                const currentUser = getUser();
+                const currentUserEmail = currentUser?.email;
+                
+                const filteredMessages = messages.filter(
+                  (msg) => 
+                    (msg.receiverEmail === selectedUser.email && msg.senderEmail === currentUserEmail) ||
+                    (msg.senderEmail === selectedUser.email && msg.receiverEmail === currentUserEmail)
+                ).sort((a, b) => {
+                  const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                  const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                  return timeA - timeB;
+                });
+                
+                return filteredMessages.length === 0 ? (
+                  <p className="text-sm text-gray-400 text-center mt-16">
+                    No messages yet. Send your first message.
+                  </p>
+                ) : (
+                  filteredMessages.map((msg, index) => {
+                    const isFromSelectedUser = msg.senderEmail === selectedUser.email;
+                    return (
+                      <div
+                        key={msg.id || index}
+                        className={`flex ${isFromSelectedUser ? 'justify-start' : 'justify-end'}`}
+                      >
+                        <div
+                          className={`max-w-md px-4 py-2 rounded-2xl text-sm shadow-sm ${
+                            isFromSelectedUser
+                              ? 'bg-white text-gray-900 rounded-bl-sm border border-gray-200'
+                              : 'bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded-br-sm'
+                          }`}
+                        >
+                          <p>{msg.content}</p>
+                          <p className="mt-1 text-[10px] opacity-70">
+                            {isFromSelectedUser ? selectedUser.fullName || selectedUser.email : 'You'} ·{' '}
+                            {msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            }) : 'Now'}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                );
+              })()}
+            </div>
+
+            {/* Input bar */}
+            <form
+              onSubmit={handleSend}
+              className="border-t border-gray-200 px-4 py-3 bg-white flex items-center gap-3"
+            >
+              <button
+                type="button"
+                className="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+              >
+                📎
+              </button>
+              <input
+                type="text"
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                placeholder="Write a message..."
+                className="flex-1 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              />
+              <Button
+                type="submit"
+                className="h-10 w-10 rounded-full p-0 flex items-center justify-center"
+                disabled={!connected || isConnecting || !selectedUser}
+                loading={isConnecting}
+              >
+                <span className="sr-only">Send</span>
+                <span className="text-lg">➤</span>
+              </Button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  );
+};
+
+export default Message;

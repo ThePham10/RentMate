@@ -57,7 +57,28 @@ export const profileService = {
       console.error('Delete account error:', error);
       throw error;
     }
+  },
+
+ getPublicProfile: async (userId) => {
+    try {
+      const response = await httpClient.get(`${API_ENDPOINTS.PUBLIC_PROFILE}${userId}`);
+      return response.data || response;
+    } catch (error) {
+      console.error('Get public profile error:', error);
+      throw error;
+    }
+  },
+
+  searchUserByEmail: async (email) => {
+    try {
+      const response = await httpClient.get(`${API_ENDPOINTS.PROFILE}/search?email=${encodeURIComponent(email)}`);
+      return response.data || response;
+    } catch (error) {
+      console.error('Search user error:', error);
+      throw error;
+    }
   }
 };
+
 
 export default profileService;

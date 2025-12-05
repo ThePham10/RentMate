@@ -13,7 +13,7 @@
 * Pham Thanh The (s3981133)
 
 ## Records
-* GitHub repository: https://github.com/xxx
-* GitHub Project Board : https://xxxx
+* GitHub repository: https://github.com/RMIT-SEPT-2025/team-project-group-13
+* GitHub Project Board : https://github.com/orgs/RMIT-SEPT-2025/projects/35
 
 See [Instructions](INSTRUCTIONS.md)

@@ -10,10 +10,11 @@ import java.util.UUID;
 import java.util.List;
 
 public interface PropertyRepository extends JpaRepository<Property, UUID> {
-    Optional<Property> findById(UUID id);
-    Optional<List<Property>> findByAddress(String address);
+    List<Property> findByCity(String city);
 
     Optional<List<Property>> findByType(Type type);
 
     Optional<List<Property>> findByStatus(Status status);
+
+    List<Property> findByLandlordID(UUID landlordID);
 }

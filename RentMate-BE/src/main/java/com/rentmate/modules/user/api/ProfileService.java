@@ -23,6 +23,7 @@ public interface ProfileService {
      */
     // Return ID, fullName, email, avatar, phone num of user
     Optional<UserApiDto> findUserById(UUID userId);
+    Optional<UserApiDto> findUserByEmail(String email);
 
     // Check if user has role specify or not
     boolean userHasRole(UUID userId, String roleName);

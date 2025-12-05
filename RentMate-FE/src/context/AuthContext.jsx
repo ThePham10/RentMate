@@ -20,31 +20,45 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       try {
+        const hasToken = authService.isAuthenticated();
+        const userData = authService.getUser();
         
-        if (authService.isAuthenticated()) {
-          const userData = authService.getUser();
-          
-          if (userData) {
-            setUser(userData);
-            setIsAuthenticated(true);
-          } else {
-            
-            try {
-              const currentUser = await authService.getCurrentUser();
-              if (currentUser) {
-                setUser(currentUser);
-                setIsAuthenticated(true);
-              } else {
-                authService.logout();
-              }
-            } catch (error) {
-              console.error('Failed to fetch current user:', error);
-              await authService.logout();
+        if (hasToken) {
+          // Validate token by fetching current user
+          // This ensures the token is still valid and gets fresh user data
+          try {
+            const currentUser = await authService.getCurrentUser();
+            if (currentUser) {
+              // Token is valid, user is authenticated
+              setUser(currentUser);
+              setIsAuthenticated(true);
+              console.log('[AuthContext] Token validated, user authenticated on refresh');
+            } else {
+              // Token exists but is invalid, clear it
+              console.log('[AuthContext] Token invalid, clearing auth');
+              authService.logout();
+              setUser(null);
+              setIsAuthenticated(false);
             }
+          } catch (error) {
+            // Token validation failed (401, network error, etc.)
+            console.log('[AuthContext] Token validation failed:', error);
+            authService.logout();
+            setUser(null);
+            setIsAuthenticated(false);
           }
+        } else if (userData) {
+          // No token but user data exists - clear stale data
+          authService.logout();
+          setUser(null);
+          setIsAuthenticated(false);
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
+        // On any error, clear auth state
+        authService.logout();
+        setUser(null);
+        setIsAuthenticated(false);
       } finally {
         setIsLoading(false);
       }
@@ -57,11 +71,16 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(true);
     try {
       const response = await authService.login(credentials);
+      // authService.login() already calls getCurrentUser() internally and sets user in storage
+      // So we just need to get it from storage and update our state
       const userData = authService.getUser();
-      
       if (userData) {
         setUser(userData);
         setIsAuthenticated(true);
+      } else {
+        // Login succeeded but couldn't get user data - clear token
+        authService.logout();
+        throw new Error('Failed to get user profile after login');
       }
       
       return response;

@@ -42,9 +42,16 @@ class HttpClient {
         throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
       }
 
-      const data = await response.json();
-      console.log('Response data:', data);
-      return data;
+const contentType = response.headers.get("content-type");
+    if (contentType && contentType.indexOf("application/json") !== -1) {
+        const data = await response.json();
+        console.log('Response data:', data);
+        return data;
+    } else {
+
+        console.log('Response data: (Non-JSON)');
+        return response.ok; 
+    }
     } catch (error) {
       console.error('HTTP request failed:', error);
       throw error;

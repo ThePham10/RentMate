@@ -9,7 +9,6 @@ import com.rentmate.modules.user.internal.model.RoleName;
 import com.rentmate.modules.user.internal.model.User;
 import com.rentmate.modules.user.internal.model.UserProfile;
 import com.rentmate.modules.user.internal.repository.RoleRepository;
-import com.rentmate.modules.user.internal.repository.UserProfileRepository;
 import com.rentmate.modules.user.internal.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -19,9 +18,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.rentmate.modules.notification.api.NotificationApiConstants;
+import com.rentmate.modules.notification.api.dto.EmailNotificationDto;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Collections;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -31,6 +35,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider tokenProvider;
+    private final RabbitTemplate rabbitTemplate;
 
     @Override
     @Transactional
@@ -62,6 +67,27 @@ public class AuthServiceImpl implements AuthService {
         UserProfile userProfile = new UserProfile(user, request.getFullName());
         user.setUserProfile(userProfile);
         User savedUser = userRepository.save(user);
+
+        log.info("Register Successfully for {}. Prepare send message RabbitMQ...", savedUser.getEmail());
+        try {
+            String subject = "Welcome to Rentmate!";
+            String body = "Hi " + savedUser.getUserProfile().getFullName()
+                    + ", Thank you for renting!";
+
+            EmailNotificationDto notificationDto = new EmailNotificationDto(
+                    savedUser.getEmail(), subject, body
+            );
+
+            rabbitTemplate.convertAndSend(
+                    NotificationApiConstants.EXCHANGE_NAME,
+                    NotificationApiConstants.ROUTING_KEY_EMAIL,
+                    notificationDto
+            );
+            log.info("Send RabbitMQ message successfully.");
+
+        } catch (Exception e) {
+            log.error("Error when sending message RabbitMQ: {}", e.getMessage());
+        }
 
         return UserResponse.fromUser(savedUser);
     }

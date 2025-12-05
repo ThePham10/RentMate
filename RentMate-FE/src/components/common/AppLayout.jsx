@@ -1,3 +1,4 @@
+
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Button from './Button';
@@ -13,7 +14,17 @@ const AppLayout = ({ children, showTabs = false }) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
-  const tabs = [
+
+  const isLandlord = user?.roles?.includes('ROLE_LANDLORD');
+  
+  const tabs = isLandlord ? [
+    { name: 'Dashboard', path: '/landlord/dashboard' },
+    { name: 'Property Management', path: '/property-management' },
+    { name: 'Payment', path: '/payment' },
+    { name: 'Maintenance', path: '/maintenance' },
+    { name: 'Message', path: '/message' },
+    { name: 'Document', path: '/document' }
+  ] : [
     { name: 'My lease', path: '/my-lease' },
     { name: 'Browse Property', path: '/browse-properties' },
     { name: 'Payment', path: '/payment' },
@@ -38,7 +49,9 @@ const AppLayout = ({ children, showTabs = false }) => {
               {/* Logo */}
               <div 
                 className="flex items-center space-x-3 cursor-pointer flex-shrink-0"
-                onClick={() => navigate('/browse-properties')}
+                onClick={() => {
+                  navigate(isLandlord ? '/landlord/dashboard' : '/browse-properties');
+                }}
               >
                 <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl flex items-center justify-center shadow-lg">
                   <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -50,8 +50,15 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/statuses").permitAll()
 
+                        .requestMatchers("/api/types").permitAll()
+
+                        .requestMatchers("/api/amenities").permitAll()
+
+                        .requestMatchers("/ws/**").permitAll()
+
                         .requestMatchers(
                                 "/",
+                                "/index.html",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
@@ -85,8 +92,7 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;
     }
@@ -95,7 +101,11 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
+        // Use origin patterns for more flexibility (matches WebSocketConfig approach)
+        configuration.setAllowedOriginPatterns(List.of(
+            "http://127.0.0.1:*",
+            "http://localhost:*"
+        ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
@@ -103,8 +113,13 @@ public class SecurityConfig {
 
         configuration.setAllowCredentials(true);
 
+        // Important: Set max age for preflight requests
+        configuration.setMaxAge(3600L);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // Apply CORS to both API endpoints and WebSocket endpoints
         source.registerCorsConfiguration("/api/**", configuration);
+        source.registerCorsConfiguration("/ws/**", configuration);
 
         return source;
     }
