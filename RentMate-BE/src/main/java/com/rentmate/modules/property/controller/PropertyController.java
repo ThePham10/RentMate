@@ -68,9 +68,13 @@ public class PropertyController {
                 currentUserId
         );
 
-        return ResponseEntity
-                .created(URI.create("/api/properties/" + createdProperty.getId()))
-                .body(createdProperty);
+        URI location = URI.create("/api/properties/" + createdProperty.getId());
+        if (location != null) {
+            return ResponseEntity
+                    .created(location)
+                    .body(createdProperty);
+        }
+        return ResponseEntity.ok(createdProperty);
     }
 
     @Operation(summary = "Get property by ID")
@@ -80,6 +84,24 @@ public class PropertyController {
             @PathVariable UUID propertyId) {
         PropertyResponse property = propertyService.getPropertyById(propertyId);
         return ResponseEntity.ok(property);
+    }
+
+    @Operation(summary = "Get all properties owned by the current landlord",
+                description = "Returns all properties owned by the authenticated landlord. Only landlords can access this endpoint.")
+    @GetMapping("/my-properties")
+    public ResponseEntity<List<PropertyResponse>> getAllMyProperties(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        UUID currentUserId = currentUser.getUserId();
+
+        List<PropertyResponse> properties = propertyService.getAllPropertiesByLandlordId(currentUserId);
+        return ResponseEntity.ok(properties);
     }
 
     @Operation(summary = "Get all properties")
@@ -114,7 +136,7 @@ public class PropertyController {
 
     @Operation(
         summary = "Update property by ID",
-        description = "Update description, price, title, and amentities"
+        description = "Update description, price, and title."
     )
     @PutMapping("/{propertyId}")
     public ResponseEntity<PropertyResponse> updateProperty(
@@ -205,6 +227,60 @@ public class PropertyController {
         
         PropertyResponse propertyResponse = propertyService.deletePropertyImage(
                 propertyId, imageId, currentUserId);
+        
+        return ResponseEntity.ok(propertyResponse);
+    }
+
+    @Operation(summary = "Add an amenity to a property",
+                description = "Adds a single amenity to a property. Maximum 4 amenities per property. " +
+                             "Only the landlord or manager can add amenities. " +
+                             "Available amenities: WIFI, AIR_CONDITIONING, PARKING, GYM, POOL, ELEVATOR, SECURITY, FURNISHED, PET_FRIENDLY, BALCONY")
+    @PostMapping("/{propertyId}/amenities/{amenityName}")
+    public ResponseEntity<PropertyResponse> addAmenity(
+            @Parameter(description = "Property ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID propertyId,
+            @Parameter(description = "Amenity name", required = true, example = "WIFI",
+                       schema = @Schema(allowableValues = {"WIFI", "AIR_CONDITIONING", "PARKING", "GYM", "POOL", 
+                                                           "ELEVATOR", "SECURITY", "FURNISHED", "PET_FRIENDLY", "BALCONY"}))
+            @PathVariable String amenityName,
+            Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+        
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+        
+        UUID currentUserId = currentUser.getUserId();
+        
+        PropertyResponse propertyResponse = propertyService.addAmenity(
+                propertyId, amenityName, currentUserId);
+        
+        return ResponseEntity.ok(propertyResponse);
+    }
+
+    @Operation(summary = "Remove an amenity from a property",
+                description = "Removes a single amenity from a property. Only the landlord or manager can remove amenities.")
+    @DeleteMapping("/{propertyId}/amenities/{amenityName}")
+    public ResponseEntity<PropertyResponse> removeAmenity(
+            @Parameter(description = "Property ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID propertyId,
+            @Parameter(description = "Amenity name to remove", required = true, example = "WIFI")
+            @PathVariable String amenityName,
+            Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+        
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+        
+        UUID currentUserId = currentUser.getUserId();
+        
+        PropertyResponse propertyResponse = propertyService.removeAmenity(
+                propertyId, amenityName, currentUserId);
         
         return ResponseEntity.ok(propertyResponse);
     }

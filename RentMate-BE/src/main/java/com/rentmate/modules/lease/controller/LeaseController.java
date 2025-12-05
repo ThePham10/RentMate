@@ -62,23 +62,23 @@ public class LeaseController {
     }
 
     // ?????? co can controller hay khong ????????
-    @Operation(summary = "Update an existing lease request transaction id")
-    @PatchMapping("/{leaseId}/transaction/{transactionId}")
-    public ResponseEntity<LeaseResponse> updateLeaseTransactionId(
-            @PathVariable UUID leaseId,
-            @PathVariable UUID transactionId,
-            Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new SecurityException("Need authenticated user.");
-        }
+    // @Operation(summary = "Update an existing lease request transaction id")
+    // @PatchMapping("/{leaseId}/transaction/{transactionId}")
+    // public ResponseEntity<LeaseResponse> updateLeaseTransactionId(
+    //         @PathVariable UUID leaseId,
+    //         @PathVariable UUID transactionId,
+    //         Authentication authentication) {
+    //     if (authentication == null || !authentication.isAuthenticated()) {
+    //         throw new SecurityException("Need authenticated user.");
+    //     }
 
-        LeaseResponse updatedLease = leaseService.updateLeaseTransactionId(
-                leaseId,
-                transactionId
-        );
+    //     LeaseResponse updatedLease = leaseService.updateLeaseTransactionId(
+    //             leaseId,
+    //             transactionId
+    //     );
 
-        return ResponseEntity.ok(updatedLease);
-    }
+    //     return ResponseEntity.ok(updatedLease);
+    // }
 
     @Operation(summary = "Get all lease of landlord by landlord ID")
     @GetMapping("/all-landlord-leases/{landlordId}")
