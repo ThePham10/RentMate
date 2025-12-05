@@ -51,27 +51,29 @@ const Message = () => {
     setReceiverEmail(user.email);
     setSearchResults([]);
     setSearchQuery('');
-    
-    // Load chat history when user is selected (works regardless of WebSocket connection)
-    try {
-      setIsLoading(true);
-      await loadChatHistory(user.email);
-    } catch (error) {
-      console.error('Failed to load chat history:', error);
-    } finally {
-      setIsLoading(false);
-    }
+    setIsLoading(true);
   };
 
   // Automatically load chat history when selectedUser changes
   useEffect(() => {
     if (selectedUser?.email) {
+      let isActive = true;
+      const email = selectedUser.email;
+
       setIsLoading(true);
-      loadChatHistory(selectedUser.email)
+      loadChatHistory(email)
         .catch((error) => {
           console.error('Failed to load chat history:', error);
         })
-        .finally(() => setIsLoading(false));
+        .finally(() => {
+          if (isActive) {
+            setIsLoading(false);
+          }
+        });
+
+      return () => {
+        isActive = false;
+      };
     }
   }, [selectedUser?.email, loadChatHistory]);
 
