@@ -99,10 +99,10 @@ const Message = () => {
     <AppLayout>
       {/* full width, full height (viewport minus navbar). Adjust 80px if navbar height differs */}
       <div className="w-full h-[calc(100vh-80px)] px-6 py-4">
-        {/* main card */}
-        <div className="w-full h-full bg-white rounded-2xl shadow-lg flex overflow-hidden">
+        {/* two-card layout: left list, right conversation */}
+        <div className="w-full h-full flex gap-5">
           {/* LEFT COLUMN – Conversations + dev tools */}
-          <div className="w-1/3 border-r border-gray-200 flex flex-col bg-gray-50">
+          <div className="min-w-[320px] w-[360px] max-w-[420px] flex flex-col bg-white rounded-3xl shadow-md border border-gray-200 overflow-hidden">
             {/* Header + dev tools */}
             <div className="px-5 py-4 border-b border-gray-200 bg-white">
               <div className="flex items-center justify-between gap-4">
@@ -218,7 +218,7 @@ const Message = () => {
           </div>
 
           {/* RIGHT COLUMN – Active chat */}
-          <div className="flex-1 flex flex-col bg-white">
+          <div className="flex-1 min-w-0 flex flex-col bg-white rounded-3xl shadow-md border border-gray-200 overflow-hidden">
             {/* Chat header */}
             {selectedUser ? (
               <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
