@@ -31,7 +31,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/lease")
 @RequiredArgsConstructor
-@Tag(name = "Lease Request Management")
+@Tag(name = "Lease Management")
 @SecurityRequirement(name = "bearerAuth")
 public class LeaseController {
     private final LeaseService leaseService;
@@ -39,7 +39,7 @@ public class LeaseController {
 
     @Operation(summary = "Create a new lease request")
     @PostMapping
-    public ResponseEntity<LeaseResponse> createProperty(@Valid @RequestBody CreateLeaseRequest request,
+    public ResponseEntity<LeaseResponse> createLease(@Valid @RequestBody CreateLeaseRequest request,
                                                            Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new SecurityException("Need authenticated user.");
