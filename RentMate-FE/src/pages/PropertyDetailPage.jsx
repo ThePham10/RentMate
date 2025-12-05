@@ -358,7 +358,17 @@ const PropertyDetailPage = () => {
                   </>
                 ) : (
                   <>
-                    <Button className="w-full">Contact Landlord</Button>
+                    <Button
+                      className="w-full"
+                      onClick={() => {
+                        if (landlord?.email) {
+                          navigate('/message', { state: { targetEmail: landlord.email } });
+                        }
+                      }}
+                      disabled={!landlord?.email}
+                    >
+                      Contact Landlord
+                    </Button>
                     <Button variant="outline" className="w-full">Schedule Viewing</Button>
                   </>
                 )}

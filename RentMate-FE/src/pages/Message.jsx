@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useMessage } from '../context/MessageContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
@@ -26,6 +27,9 @@ const Message = () => {
   const [searchResults, setSearchResults] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [incomingEmail, setIncomingEmail] = useState(null);
+
+  const location = useLocation();
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -53,6 +57,51 @@ const Message = () => {
     setSearchQuery('');
     setIsLoading(true);
   };
+
+  // Capture navigation intent (state or query param) for pre-selecting a user
+  useEffect(() => {
+    const emailFromState = location.state?.targetEmail;
+    const emailFromQuery = new URLSearchParams(location.search || '').get('email');
+    const target = emailFromState || emailFromQuery;
+    if (target) {
+      setIncomingEmail(target);
+    }
+  }, [location.state, location.search]);
+
+  // Auto-select user when an incoming email is provided
+  useEffect(() => {
+    if (!incomingEmail) return;
+
+    let cancelled = false;
+
+    const selectUserByEmail = async () => {
+      const existing = conversationPartners.find((p) => p.email === incomingEmail);
+
+      if (existing) {
+        handleSelectUser(existing);
+        if (!cancelled) setIncomingEmail(null);
+        return;
+      }
+
+      try {
+        const result = await profileService.searchUserByEmail(incomingEmail);
+        const user = Array.isArray(result) ? result[0] : result;
+        if (user && !cancelled) {
+          handleSelectUser(user);
+        }
+      } catch (err) {
+        console.error('Failed to preselect user by email:', err);
+      } finally {
+        if (!cancelled) setIncomingEmail(null);
+      }
+    };
+
+    selectUserByEmail();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [incomingEmail, conversationPartners]);
 
   // Automatically load chat history when selectedUser changes
   useEffect(() => {
