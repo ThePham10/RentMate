@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useMessage } from '../context/MessageContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
+import { PaperclipIcon, SearchIcon } from '../components/common/GeneralIcon';
 import { profileService } from '../services/profileService';
 import { getUser } from '../utils/storage';
 
@@ -135,7 +136,7 @@ const Message = () => {
             <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
               <form onSubmit={handleSearch} className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 text-xs">
-                  🔍
+                  <SearchIcon className="h-4 w-4" />
                 </span>
                 <input
                   type="text"
@@ -153,8 +154,16 @@ const Message = () => {
                         onClick={() => handleSelectUser(user)}
                         className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-100 focus:outline-none"
                       >
-                        <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white">
-                          {user.fullName ? user.fullName.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase()}
+                        <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white overflow-hidden">
+                          {user.avatarUrl ? (
+                            <img
+                              src={user.avatarUrl}
+                              alt={user.fullName || user.email}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            (user.fullName ? user.fullName.charAt(0) : user.email.charAt(0)).toUpperCase()
+                          )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-gray-900 truncate">
@@ -214,8 +223,17 @@ const Message = () => {
             {selectedUser ? (
               <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white">
-                    {selectedUser.fullName ? selectedUser.fullName.charAt(0).toUpperCase() : selectedUser.email.charAt(0).toUpperCase()}
+
+                  <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white overflow-hidden">
+                    {selectedUser.avatarUrl ? (
+                      <img
+                        src={selectedUser.avatarUrl}
+                        alt={selectedUser.fullName || selectedUser.email}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      (selectedUser.fullName ? selectedUser.fullName.charAt(0) : selectedUser.email.charAt(0)).toUpperCase()
+                    )}
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-gray-900">
@@ -236,7 +254,6 @@ const Message = () => {
               </div>
             ) : (
               <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-center bg-white">
-                <p className="text-sm text-gray-400">Select a user to start chatting</p>
               </div>
             )}
 
@@ -311,12 +328,12 @@ const Message = () => {
               onSubmit={handleSend}
               className="border-t border-gray-200 px-4 py-3 bg-white flex items-center gap-3"
             >
-              <button
+              {/* <button
                 type="button"
                 className="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100"
               >
-                📎
-              </button>
+                <PaperclipIcon className="h-5 w-5" />
+              </button> */}
               <input
                 type="text"
                 value={messageInput}
