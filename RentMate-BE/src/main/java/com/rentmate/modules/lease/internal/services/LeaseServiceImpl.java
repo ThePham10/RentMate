@@ -78,6 +78,24 @@ public class LeaseServiceImpl implements LeaseService {
     }
 
     @Override
+    public LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId) {
+        Lease lease = leaseRepository.findById(leaseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lease", "id", leaseId.toString()));
+
+        lease.setTransactionId(transactionId);
+
+        if (lease.getStatus().getName() == LeaseStatusName.INACTIVE && lease.getDocumentUrl() != null) {
+            LeaseStatus activeStatus = leaseStatusRepository.findByName(LeaseStatusName.ACTIVE)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Lease Status", "name", LeaseStatusName.ACTIVE.name()
+                    ));
+            lease.setStatus(activeStatus);
+        }
+        Lease updatedLease = leaseRepository.save(lease);
+        return LeaseResponse.fromLease(updatedLease);
+    }
+
+    @Override
     public List<LeaseResponse> getAllLeasesByLandlordId(UUID landlordId) {
         boolean isLandlord = profileService.userHasRole(landlordId, "ROLE_LANDLORD");
         
