@@ -34,11 +34,7 @@ public class Lease extends BaseEntity {
     private Instant endDate;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinTable(
-            name = "lease_status",
-            joinColumns = @JoinColumn(name = "lease_id"),
-            inverseJoinColumns = @JoinColumn(name = "status_id")
-    )
+    @JoinColumn(name = "lease_status_id", nullable = false)
     private LeaseStatus status;
 
     @Column(name = "amount", nullable = false)

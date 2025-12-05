@@ -195,53 +195,7 @@ public class PropertyServiceImpl implements PropertyService {
         Property property = propertyRepository.findById(propertyId)
                 .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
 
-        boolean hasAddressUpdate = propertyRequest.getStreetNumber() != null ||
-                propertyRequest.getStreetName() != null ||
-                propertyRequest.getWard() != null ||
-                propertyRequest.getDistrict() != null ||
-                propertyRequest.getCity() != null;
-
-        if (hasAddressUpdate) {
-            if (propertyRequest.getStreetName() == null || propertyRequest.getStreetName().isBlank()) {
-                throw new IllegalStateException("Street name is required when updating address.");
-            }
-            if (propertyRequest.getWard() == null || propertyRequest.getWard().isBlank()) {
-                throw new IllegalStateException("Ward is required when updating address.");
-            }
-            if (propertyRequest.getDistrict() == null || propertyRequest.getDistrict().isBlank()) {
-                throw new IllegalStateException("District is required when updating address.");
-            }
-            if (propertyRequest.getCity() == null || propertyRequest.getCity().isBlank()) {
-                throw new IllegalStateException("City is required when updating address.");
-            }
-
-            String fullAddress = buildVietnamAddress(
-                    propertyRequest.getStreetNumber(),
-                    propertyRequest.getStreetName(),
-                    propertyRequest.getWard(),
-                    propertyRequest.getDistrict(),
-                    propertyRequest.getCity());
-
-            Map<String, Object> mapboxResult = mapboxService.validateAndGeocodeAddress(fullAddress, true);
-
-            String validatedAddress = mapboxResult.get("address").toString();
-            String validatedCity = mapboxResult.containsKey("city")
-                    ? mapboxResult.get("city").toString()
-                    : propertyRequest.getCity();
-
-            property.setAddress(validatedAddress);
-            property.setCity(validatedCity);
-
-            if (mapboxResult.containsKey("latitude") && mapboxResult.containsKey("longitude")) {
-                property.setLatitude(((Number) mapboxResult.get("latitude")).doubleValue());
-                property.setLongitude(((Number) mapboxResult.get("longitude")).doubleValue());
-            }
-        }
-
-        if (propertyRequest.getDescription() != null) {
-            property.setDescription(propertyRequest.getDescription());
-        }
-
+        // Update title if provided
         if (propertyRequest.getTitle() != null) {
             if (propertyRequest.getTitle().isBlank()) {
                 throw new IllegalStateException("Title cannot be empty.");
@@ -249,14 +203,12 @@ public class PropertyServiceImpl implements PropertyService {
             property.setTitle(propertyRequest.getTitle());
         }
 
-        if (propertyRequest.getLandlordID() != null) {
-            property.setLandlordID(propertyRequest.getLandlordID());
+        // Update description if provided
+        if (propertyRequest.getDescription() != null) {
+            property.setDescription(propertyRequest.getDescription());
         }
 
-        if (propertyRequest.getManagerID() != null) {
-            property.setManagerID(propertyRequest.getManagerID());
-        }
-
+        // Update price if provided
         if (propertyRequest.getPrice() != null) {
             if (propertyRequest.getPrice() < 1000000) {
                 throw new IllegalStateException("Price must be at least 1,000,000 VND");
@@ -264,24 +216,26 @@ public class PropertyServiceImpl implements PropertyService {
             property.setPrice(propertyRequest.getPrice());
         }
 
-        if (propertyRequest.getStatus() != null) {
-            Status statusEntity = statusRepository.findByName(StatusName.valueOf(propertyRequest.getStatus()))
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Status", "name", StatusName.NOT_RENTED.name()));
-            property.setStatus(statusEntity);
-        }
-
+        // Update amenities if provided
         if (propertyRequest.getAmenities() != null) {
+            // Delete existing amenities
             List<PropertyAmenity> existingAmenities = propertyAmenityRepository.findByProperty(property);
-            propertyAmenityRepository.deleteAll(existingAmenities);
+            if (existingAmenities != null && !existingAmenities.isEmpty()) {
+                propertyAmenityRepository.deleteAll(existingAmenities);
+            }
 
+            // Process new amenities: filter out null/empty, remove duplicates, convert to uppercase, limit to 4
             List<String> amenitiesToAdd = propertyRequest.getAmenities().stream()
+                    .filter(amenity -> amenity != null && !amenity.trim().isEmpty())
+                    .map(String::toUpperCase)
+                    .distinct()
                     .limit(4)
                     .collect(Collectors.toList());
 
+            // Add new amenities
             for (String amenityName : amenitiesToAdd) {
                 try {
-                    AmenityName amenityNameEnum = AmenityName.valueOf(amenityName.toUpperCase());
+                    AmenityName amenityNameEnum = AmenityName.valueOf(amenityName);
                     Amenity amenity = amenityRepository.findByName(amenityNameEnum)
                             .orElseGet(() -> {
                                 Amenity newAmenity = new Amenity();
@@ -292,6 +246,7 @@ public class PropertyServiceImpl implements PropertyService {
                     PropertyAmenity propertyAmenity = new PropertyAmenity(property, amenity);
                     propertyAmenityRepository.save(propertyAmenity);
                 } catch (IllegalArgumentException e) {
+                    log.warn("Invalid amenity name provided: {}", amenityName);
                     // Skip invalid amenity names
                 }
             }
