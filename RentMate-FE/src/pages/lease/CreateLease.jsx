@@ -3,9 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
-import { searchUserByEmail } from '../../services/profileService'
-import { getPropertyById } from '../../services/propertyService';
+import profileService from '../../services/profileService'
+import propertyService from '../../services/propertyService';
 import { createLease as createLeaseService } from '../../services/leaseService';
+import PropertyDetailPage from '../PropertyDetailPage';
 
 function CreateLease() {
   const { propertyId } = useParams();
@@ -33,7 +34,7 @@ function CreateLease() {
     const fetchProperty = async () => {
       try {
         setLoadingProperty(true);
-        const data = await getPropertyById(propertyId);
+        const data = await propertyService.getPropertyById(propertyId);
         setProperty(data);
         if (data?.price) {
           setRentPerMonth(String(data.price));
@@ -83,7 +84,7 @@ function CreateLease() {
     }
     try {
       setTenantSearchLoading(true);
-      const user = await searchUserByEmail(tenantEmail.trim());
+      const user = await profileService.searchUserByEmail(tenantEmail.trim());
       setTenantResult(user);
     } catch (error) {
       console.error('Tenant search failed:', error);
