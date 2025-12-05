@@ -1,13 +1,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import propertyService from '../services/propertyService';
 import amenityService from '../services/amenityService';
-import profileService from '../services/profileService';
 import { 
   PROPERTY_TYPE_OPTIONS, 
   PROPERTY_AMENITY_OPTIONS,
@@ -51,7 +50,6 @@ const normalizePropertyImages = (propertyPayload = {}) => {
 const PropertyManagement = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   
   const [properties, setProperties] = useState([]);
   const [filteredProperties, setFilteredProperties] = useState([]);
@@ -95,9 +93,6 @@ const PropertyManagement = () => {
   const [selectedImages, setSelectedImages] = useState([]); 
   const [imagesToDelete, setImagesToDelete] = useState([]); 
   const [imagesToReplace, setImagesToReplace] = useState({});
-  const [resolvedUserId, setResolvedUserId] = useState(null);
-
-  const directUserId = user?.userId || user?.id || null;
 
   // Restrict access to landlords and property managers
   useEffect(() => {
@@ -110,73 +105,32 @@ const PropertyManagement = () => {
 
   // Fetch properties when the authenticated user is available
   const fetchProperties = useCallback(async () => {
-    if (!resolvedUserId) {
+    if (!user) {
       return;
     }
 
     try {
       setLoading(true);
-      const landlordProperties = await propertyService.getPropertiesByLandlordId(resolvedUserId);
-      setProperties(landlordProperties || []);
+      const landlordProperties = await propertyService.getMyProperties();
+      setProperties(Array.isArray(landlordProperties) ? landlordProperties : []);
     } catch (error) {
       console.error('Failed to fetch properties:', error);
       setProperties([]);
     } finally {
       setLoading(false);
     }
-  }, [resolvedUserId]);
+  }, [user]);
 
   useEffect(() => {
-    if (resolvedUserId) {
-      fetchProperties();
-    } else if (!user) {
+    if (!user) {
       setProperties([]);
       setFilteredProperties([]);
       setLoading(false);
+      return;
     }
-  }, [resolvedUserId, fetchProperties, user]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const resolveUserId = async () => {
-      if (!user) {
-        if (isMounted) {
-          setResolvedUserId(null);
-        }
-        return;
-      }
-
-      if (directUserId) {
-        setResolvedUserId(directUserId);
-        return;
-      }
-
-      if (!user.email) {
-        setResolvedUserId(null);
-        return;
-      }
-
-      try {
-        const result = await profileService.searchUserByEmail(user.email);
-        const match = Array.isArray(result) ? result[0] : result;
-        if (isMounted) {
-          setResolvedUserId(match?.userId || match?.id || null);
-        }
-      } catch (error) {
-        console.error('Failed to resolve user ID for property management:', error);
-        if (isMounted) {
-          setResolvedUserId(null);
-        }
-      }
-    };
-
-    resolveUserId();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [user, directUserId]);
+    fetchProperties();
+  }, [user, fetchProperties]);
 
   useEffect(() => {
     fetchAmenities();
@@ -613,6 +567,7 @@ const PropertyManagement = () => {
       }
 
       setIsModalOpen(false);
+      setSelectedProperty(null);
       setSelectedImages([]);
       setImagesToDelete([]);
       setImagesToReplace({});
