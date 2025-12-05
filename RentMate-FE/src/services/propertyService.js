@@ -104,6 +104,21 @@ export const propertyService = {
       `${API_ENDPOINTS.PROPERTY}/${propertyId}/images/${imageId}`
     );
     return response;
+  },
+
+  async addPropertyAmenity(propertyId, amenityName) {
+    const response = await httpClient.post(
+      `${API_ENDPOINTS.PROPERTY}/${propertyId}/amenities/${amenityName}`,
+      {}
+    );
+    return response;
+  },
+
+  async removePropertyAmenity(propertyId, amenityName) {
+    const response = await httpClient.delete(
+      `${API_ENDPOINTS.PROPERTY}/${propertyId}/amenities/${amenityName}`
+    );
+    return response;
   }
 };
 

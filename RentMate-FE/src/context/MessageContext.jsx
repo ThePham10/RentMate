@@ -156,13 +156,13 @@ export const MessageProvider = ({ children }) => {
     // 4. Not currently connecting
     // 5. No existing client reference
     // 6. Haven't already attempted connection (prevent infinite loops)
-    if (!connected && !isConnecting && !stompClientRef.current && !hasAttemptedConnectionRef.current) {
-      const token = getToken();
-      if (token) {
-        hasAttemptedConnectionRef.current = true;
-        connect();
-      }
-    }
+    // if (!connected && !isConnecting && !stompClientRef.current && !hasAttemptedConnectionRef.current) {
+    //   const token = getToken();
+    //   if (token) {
+    //     hasAttemptedConnectionRef.current = true;
+    //     connect();
+    //   }
+    // }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, authLoading, user, connected, isConnecting]);
 

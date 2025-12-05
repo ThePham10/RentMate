@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
@@ -10,7 +10,6 @@ import amenityService from '../services/amenityService';
 import profileService from '../services/profileService';
 import { 
   PROPERTY_TYPE_OPTIONS, 
-  PROPERTY_STATUS_OPTIONS, 
   PROPERTY_AMENITY_OPTIONS,
   getStatusColor, 
   getStatusLabel,
@@ -19,12 +18,40 @@ import {
   MAX_PROPERTY_IMAGES,
   VALIDATION_RULES
 } from '../utils/constants';
-import { parseAddress, validateAddress } from '../utils/addressHelper';
+import { validateAddress } from '../utils/addressHelper';
 import PropertyFilters from '../components/common/PropertyFilters';
+
+const normalizePropertyImages = (propertyPayload = {}) => {
+  const { images, imageUrls } = propertyPayload;
+
+  if (Array.isArray(images) && images.length > 0) {
+    return images.map((image, index) => {
+      const derivedId = image.id ?? image.imageId ?? image.propertyImageId ?? image.uuid ?? null;
+      const normalizedUrl = image.url || image.imageUrl || image.imageURL || image.link || null;
+      const clientKey = image.clientKey || derivedId || `image-${index}`;
+      return {
+        ...image,
+        id: derivedId,
+        url: normalizedUrl,
+        clientKey
+      };
+    });
+  }
+
+  if (Array.isArray(imageUrls) && imageUrls.length > 0) {
+    return imageUrls.map((url, index) => ({
+      url,
+      clientKey: `url-${index}`
+    }));
+  }
+
+  return [];
+};
 
 const PropertyManagement = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   
   const [properties, setProperties] = useState([]);
   const [filteredProperties, setFilteredProperties] = useState([]);
@@ -62,11 +89,12 @@ const PropertyManagement = () => {
   const [formErrors, setFormErrors] = useState({});
   const [availableAmenities, setAvailableAmenities] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [imagePreviewUrls, setImagePreviewUrls] = useState([]);
+  const [isPropertyDetailsLoading, setIsPropertyDetailsLoading] = useState(false);
   
   // Image management states
   const [selectedImages, setSelectedImages] = useState([]); 
   const [imagesToDelete, setImagesToDelete] = useState([]); 
+  const [imagesToReplace, setImagesToReplace] = useState({});
   const [resolvedUserId, setResolvedUserId] = useState(null);
 
   const directUserId = user?.userId || user?.id || null;
@@ -221,19 +249,26 @@ const PropertyManagement = () => {
   // Handle image file selection
   const handleImageFileSelect = (e) => {
     const files = Array.from(e.target.files || []);
-    const maxAllowed = MAX_PROPERTY_IMAGES - (modalMode === 'edit' ? (selectedProperty?.images?.length || 0) - imagesToDelete.length : 0);
-    
     if (files.length === 0) return;
 
-    // Check total image limit
-    if (files.length > maxAllowed) {
-      alert(`You can only add ${maxAllowed} more image(s). Maximum is ${MAX_PROPERTY_IMAGES} per property.`);
+    const existingImageCount = modalMode === 'edit' ? (selectedProperty?.images?.length || 0) : 0;
+    const effectiveExisting = Math.max(existingImageCount - imagesToDelete.length, 0);
+    const remainingSlots = Math.max(MAX_PROPERTY_IMAGES - (effectiveExisting + selectedImages.length), 0);
+
+    if (remainingSlots <= 0) {
+      alert(`Maximum of ${MAX_PROPERTY_IMAGES} images reached. Delete or replace existing images before adding more.`);
+      e.target.value = '';
       return;
+    }
+
+    const allowableFiles = files.slice(0, remainingSlots);
+    if (files.length > remainingSlots) {
+      alert(`Only ${remainingSlots} more image(s) can be added. Extra files were ignored.`);
     }
 
     // Process each file
     const newImages = [];
-    files.forEach(file => {
+    allowableFiles.forEach(file => {
       // Validate file type
       if (!file.type.startsWith('image/')) {
         alert(`File "${file.name}" is not an image. Skipping.`);
@@ -257,8 +292,8 @@ const PropertyManagement = () => {
         });
 
         // Update state after all files are read
-        if (newImages.length === files.length) {
-          setSelectedImages(prev => [...prev, ...newImages].slice(0, maxAllowed));
+        if (newImages.length === allowableFiles.length) {
+          setSelectedImages(prev => [...prev, ...newImages].slice(0, MAX_PROPERTY_IMAGES));
         }
       };
       reader.readAsDataURL(file);
@@ -275,12 +310,72 @@ const PropertyManagement = () => {
 
   // Mark existing image for deletion
   const handleMarkImageDelete = (imageId) => {
-    setImagesToDelete(prev => [...prev, imageId]);
+    const normalizedId = String(imageId);
+    setImagesToDelete(prev => (prev.includes(normalizedId) ? prev : [...prev, normalizedId]));
+    setImagesToReplace(prev => {
+        if (!prev[normalizedId]) {
+        return prev;
+      }
+      const updated = { ...prev };
+      delete updated[normalizedId];
+      return updated;
+    });
   };
 
   // Unmark image from deletion
   const handleUnmarkImageDelete = (imageId) => {
-    setImagesToDelete(prev => prev.filter(id => id !== imageId));
+    const normalizedId = String(imageId);
+    setImagesToDelete(prev => prev.filter(id => id !== normalizedId));
+  };
+
+  const handleReplaceFileSelection = (imageId, file) => {
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      alert('Please select a valid image file.');
+      return;
+    }
+
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      alert('Images must be smaller than 5MB.');
+      return;
+    }
+
+    const normalizedId = String(imageId);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setImagesToReplace(prev => ({
+        ...prev,
+        [normalizedId]: {
+          targetId: imageId,
+          file,
+          preview: event.target?.result,
+          name: file.name
+        }
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleReplaceInputChange = (imageId, event) => {
+    const file = event.target.files?.[0];
+    handleReplaceFileSelection(imageId, file);
+    event.target.value = '';
+  };
+
+  const handleClearImageReplacement = (imageId) => {
+    const normalizedId = String(imageId);
+    setImagesToReplace(prev => {
+      if (!prev[normalizedId]) {
+        return prev;
+      }
+      const updated = { ...prev };
+      delete updated[normalizedId];
+      return updated;
+    });
   };
 
   const openCreateModal = () => {
@@ -302,34 +397,79 @@ const PropertyManagement = () => {
     setFormErrors({});
     setSelectedImages([]); // Reset selected images
     setImagesToDelete([]); // Reset images marked for deletion
+    setImagesToReplace({});
+    setIsPropertyDetailsLoading(false);
     setIsModalOpen(true);
   };
 
-  const openEditModal = (property) => {
+  const openEditModal = useCallback(async (property) => {
+    if (!property) {
+      return;
+    }
+
     setModalMode('edit');
-    setSelectedProperty(property);
-    
-    // Parse address from property
-    const addressComponents = parseAddress(property.address || '');
-    
-    setFormData({
+    const initialImages = normalizePropertyImages(property);
+    const imageIdByUrl = new Map();
+    initialImages.forEach(img => {
+      if (img?.url && img?.id) {
+        imageIdByUrl.set(img.url, img.id);
+      }
+    });
+    setSelectedProperty({
+      ...property,
+      images: initialImages,
+      imageUrls: property.imageUrls || property.images?.map(img => img.url).filter(Boolean) || []
+    });
+    setFormData(prev => ({
+      ...prev,
       title: property.title || '',
       description: property.description || '',
-      type: property.type || 'HOUSE',
-      streetNumber: addressComponents.streetNumber || '',
-      streetName: addressComponents.streetName || '',
-      ward: addressComponents.ward || '',
-      district: addressComponents.district || '',
-      city: property.city || addressComponents.city || '',
       price: property.price ? property.price.toString() : '',
-      status: property.status || 'NOT_RENTED',
       amenities: property.amenities || []
-    });
+    }));
     setFormErrors({});
     setSelectedImages([]); // Reset selected images for edit
     setImagesToDelete([]); // Reset images marked for deletion
+    setImagesToReplace({});
     setIsModalOpen(true);
-  };
+
+    setIsPropertyDetailsLoading(true);
+    try {
+      const detailedProperty = await propertyService.getPropertyById(property.id);
+      const detailedImages = normalizePropertyImages(detailedProperty);
+      const sourceImages = detailedImages.length > 0 ? detailedImages : initialImages;
+      const mergedImages = sourceImages.map((image, index) => {
+        if (image.id) {
+          return image;
+        }
+        if (image.url && imageIdByUrl.has(image.url)) {
+          return { ...image, id: imageIdByUrl.get(image.url) };
+        }
+        const fallback = initialImages[index];
+        if (fallback?.id) {
+          return { ...image, id: fallback.id };
+        }
+        return image;
+      });
+      setSelectedProperty(prev => ({
+        ...prev,
+        ...detailedProperty,
+        images: mergedImages,
+        imageUrls: detailedProperty.imageUrls || mergedImages.map(img => img.url).filter(Boolean) || prev?.imageUrls || []
+      }));
+      setFormData(prev => ({
+        ...prev,
+        title: detailedProperty.title ?? prev.title ?? '',
+        description: detailedProperty.description ?? prev.description ?? '',
+        price: detailedProperty.price != null ? detailedProperty.price.toString() : prev.price,
+        amenities: detailedProperty.amenities ?? prev.amenities ?? []
+      }));
+    } catch (error) {
+      console.error('Failed to fetch property details for edit:', error);
+    } finally {
+      setIsPropertyDetailsLoading(false);
+    }
+  }, []);
 
   const validateForm = () => {
     const errors = {};
@@ -346,14 +486,16 @@ const PropertyManagement = () => {
       errors.type = VALIDATION_RULES.property.type.required;
     }
 
-    // Address validation
-    const addressValidation = validateAddress({
-      streetName: formData.streetName,
-      ward: formData.ward,
-      district: formData.district,
-      city: formData.city
-    });
-    Object.assign(errors, addressValidation.errors);
+    // Address validation only needed when creating properties
+    if (modalMode === 'create') {
+      const addressValidation = validateAddress({
+        streetName: formData.streetName,
+        ward: formData.ward,
+        district: formData.district,
+        city: formData.city
+      });
+      Object.assign(errors, addressValidation.errors);
+    }
 
     // Price validation
     const price = parseInt(formData.price);
@@ -382,73 +524,87 @@ const PropertyManagement = () => {
     setIsSubmitting(true);
     
     try {
-      const price = parseInt(formData.price);
-      
-      // Build payload with address components
-      const payload = {
-        title: formData.title.trim(),
-        description: formData.description?.trim() || '',
-        streetNumber: formData.streetNumber?.trim() || undefined,
-        streetName: formData.streetName.trim(),
-        ward: formData.ward.trim(),
-        district: formData.district.trim(),
-        city: formData.city.trim(),
-        price: price,
-        amenities: formData.amenities && formData.amenities.length > 0 
-          ? formData.amenities.slice(0, MAX_AMENITIES) 
-          : undefined
-      };
-
+      const price = parseInt(formData.price, 10);
+      const trimmedTitle = formData.title.trim();
+      const trimmedDescription = formData.description?.trim() || '';
       let propertyId;
 
       if (modalMode === 'create') {
-        payload.type = formData.type;
+        const payload = {
+          title: trimmedTitle,
+          description: trimmedDescription,
+          streetNumber: formData.streetNumber?.trim() || undefined,
+          streetName: formData.streetName.trim(),
+          ward: formData.ward.trim(),
+          district: formData.district.trim(),
+          city: formData.city.trim(),
+          price,
+          amenities: formData.amenities?.length
+            ? formData.amenities.slice(0, MAX_AMENITIES)
+            : undefined,
+          type: formData.type
+        };
+
         const newProperty = await propertyService.createProperty(payload);
         propertyId = newProperty.id;
-      } else {
-        // For update, only include fields that are provided
-        const updatePayload = {};
-        if (formData.title) updatePayload.title = formData.title.trim();
-        if (formData.description !== undefined) updatePayload.description = formData.description.trim();
-        if (formData.streetNumber !== undefined || formData.streetName || formData.ward || formData.district || formData.city) {
-          // If any address component is provided, all required fields must be provided
-          updatePayload.streetNumber = formData.streetNumber?.trim() || undefined;
-          updatePayload.streetName = formData.streetName.trim();
-          updatePayload.ward = formData.ward.trim();
-          updatePayload.district = formData.district.trim();
-          updatePayload.city = formData.city.trim();
-        }
-        if (formData.price) updatePayload.price = price;
-        if (formData.status) updatePayload.status = formData.status;
-        if (formData.amenities !== undefined) {
-          updatePayload.amenities = formData.amenities.length > 0 
-            ? formData.amenities.slice(0, MAX_AMENITIES) 
-            : [];
-        }
-        
-        await propertyService.updateProperty(selectedProperty.id, updatePayload);
+      } else if (selectedProperty?.id) {
         propertyId = selectedProperty.id;
-      }
+        const updatePayload = {
+          title: trimmedTitle,
+          description: trimmedDescription,
+          price
+        };
 
-      // Handle image deletions (for edit mode)
-      if (modalMode === 'edit' && imagesToDelete.length > 0) {
+        await propertyService.updateProperty(propertyId, updatePayload);
+
+        const currentAmenities = Array.isArray(selectedProperty?.amenities) ? selectedProperty.amenities : [];
+        const desiredAmenities = formData.amenities || [];
+        const amenitiesToAdd = desiredAmenities.filter(amenity => !currentAmenities.includes(amenity));
+        const amenitiesToRemove = currentAmenities.filter(amenity => !desiredAmenities.includes(amenity));
+
+        for (const amenityName of amenitiesToAdd) {
+          try {
+            await propertyService.addPropertyAmenity(propertyId, amenityName);
+          } catch (error) {
+            console.error(`Failed to add amenity ${amenityName}:`, error);
+          }
+        }
+
+        for (const amenityName of amenitiesToRemove) {
+          try {
+            await propertyService.removePropertyAmenity(propertyId, amenityName);
+          } catch (error) {
+            console.error(`Failed to remove amenity ${amenityName}:`, error);
+          }
+        }
+
         for (const imageId of imagesToDelete) {
           try {
             await propertyService.deletePropertyImage(propertyId, imageId);
           } catch (error) {
             console.error(`Failed to delete image ${imageId}:`, error);
-            // Continue with other deletions even if one fails
           }
         }
+
+        for (const [imageId, replacement] of Object.entries(imagesToReplace)) {
+          if (imagesToDelete.includes(imageId)) {
+            continue;
+          }
+          try {
+            await propertyService.updatePropertyImage(propertyId, replacement.targetId ?? imageId, replacement.file);
+          } catch (error) {
+            console.error(`Failed to replace image ${imageId}:`, error);
+            alert(`Failed to replace an image (${replacement.name || 'unknown file'}). Please try again.`);
+          }
+        }
+      } else {
+        throw new Error('Unable to determine property for update.');
       }
 
-      // Handle image uploads
-      if (selectedImages.length > 0) {
+      if (selectedImages.length > 0 && propertyId) {
         try {
           const imageFiles = selectedImages.map(img => img.file);
-          console.log(`Uploading ${imageFiles.length} images for property ${propertyId}`);
           await propertyService.uploadPropertyImages(propertyId, imageFiles);
-          console.log('Images uploaded successfully');
         } catch (error) {
           console.error('Failed to upload images:', error);
           const errorMsg = error?.message || error?.toString() || 'Unknown error';
@@ -459,8 +615,8 @@ const PropertyManagement = () => {
       setIsModalOpen(false);
       setSelectedImages([]);
       setImagesToDelete([]);
+      setImagesToReplace({});
       await fetchProperties();
-      fetchProperties();
     } catch (error) {
       console.error('Failed to save property:', error);
       const errorMessage = error.message || 'Failed to save property. Please check your input and try again.';
@@ -508,9 +664,13 @@ const PropertyManagement = () => {
     navigate(`/properties/${propertyId}`);
   };
 
-  const openCreateLeasePage = (propertyId) => {
-    navigate(`/landlord/properties/${propertyId}/leases/new`);
-  };
+  const existingImageCount = modalMode === 'edit' ? (selectedProperty?.images?.length || 0) : 0;
+  const keptImagesAfterDeletion = Math.max(existingImageCount - imagesToDelete.length, 0);
+  const replacementCount = Object.keys(imagesToReplace).length;
+  const remainingUploadSlots = Math.max(
+    MAX_PROPERTY_IMAGES - (keptImagesAfterDeletion + selectedImages.length),
+    0
+  );
 
   return (
     <AppLayout>
@@ -591,9 +751,40 @@ const PropertyManagement = () => {
               return (
                 <div 
                   key={property.id} 
-                  className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer"
+                  className="relative bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer"
                   onClick={() => viewPropertyDetail(property.id)}
                 >
+                  {/* Floating owner controls */}
+                  <div className="absolute top-3 left-3 z-10 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditModal(property);
+                      }}
+                      className="w-9 h-9 rounded-full bg-white/90 text-gray-700 shadow hover:text-purple-700 hover:bg-white"
+                      aria-label="Edit property"
+                    >
+                      <svg className="w-4 h-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M12 20h9" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        confirmDelete(property);
+                      }}
+                      className="w-9 h-9 rounded-full bg-white/90 text-red-600 shadow hover:bg-white"
+                      aria-label="Delete property"
+                    >
+                      <svg className="w-4 h-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M18 6L6 18" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
                   {/* Cover image */}
                   <div className="relative h-48 bg-gray-100 flex items-center justify-center overflow-hidden">
                     {coverImage && (
@@ -646,40 +837,7 @@ const PropertyManagement = () => {
                     ${property.price?.toLocaleString()}/month
                   </p>
 
-                  {/* Actions */}
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button
-                      size="sm"
-                      className="flex-1"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openCreateLeasePage(property.id);
-                      }}
-                    >
-                      Create Lease
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                      e.stopPropagation();
-                      openEditModal(property);
-                    }}
-                    className="flex-1"
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                      e.stopPropagation();
-                      confirmDelete(property)}}
-                      className="flex-1 text-red-600 border-red-300 hover:bg-red-50 hover:border-red-500 hover:text-red-700"
-                    >
-                      Delete
-                    </Button>
-                  </div>
+                  {/* Actions row removed; management icons now float over card */}
                 </div>
               </div>
               );
@@ -707,6 +865,11 @@ const PropertyManagement = () => {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  {modalMode === 'edit' && isPropertyDetailsLoading && (
+                    <div className="rounded-lg border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
+                      Loading the latest property details...
+                    </div>
+                  )}
                   {/* Type Tabs - only show when creating */}
                   {modalMode === 'create' && (
                     <div className="flex space-x-2 mb-4">
@@ -760,82 +923,84 @@ const PropertyManagement = () => {
                   </div>
 
                   {/* Address Section */}
-                  <div className="border-t pt-4">
-                    <h3 className="text-sm font-semibold text-gray-700 mb-3">Address (Vietnam Format)</h3>
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
-                      <p className="text-xs text-blue-800">
-                        <strong>Note:</strong> Address will be automatically validated using Mapbox API. 
-                        The system will verify that the address exists in Vietnam, extract coordinates, 
-                        and normalize the format. If the address cannot be found or validated, the request will fail.
-                      </p>
-                      <p className="text-xs text-blue-700 mt-1">
-                        Format: <code className="bg-blue-100 px-1 rounded">Street Number + Street Name, Ward, District, City, Vietnam</code>
-                      </p>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <Input
-                        label="Street Number (Optional)"
-                        value={formData.streetNumber}
-                        onChange={(e) => {
-                          setFormData({ ...formData, streetNumber: e.target.value });
-                          if (formErrors.streetNumber) setFormErrors({ ...formErrors, streetNumber: '' });
-                        }}
-                        placeholder="e.g. 1014"
-                        error={formErrors.streetNumber}
-                      />
-                      <Input
-                        label="Street Name *"
-                        required
-                        value={formData.streetName}
-                        onChange={(e) => {
-                          setFormData({ ...formData, streetName: e.target.value });
-                          if (formErrors.streetName) setFormErrors({ ...formErrors, streetName: '' });
-                        }}
-                        placeholder="e.g. Pham Van Dong"
-                        error={formErrors.streetName}
-                      />
-                    </div>
+                  {modalMode === 'create' && (
+                    <div className="border-t pt-4">
+                      <h3 className="text-sm font-semibold text-gray-700 mb-3">Address (Vietnam Format)</h3>
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
+                        <p className="text-xs text-blue-800">
+                          <strong>Note:</strong> Address will be automatically validated using Mapbox API. 
+                          The system will verify that the address exists in Vietnam, extract coordinates, 
+                          and normalize the format. If the address cannot be found or validated, the request will fail.
+                        </p>
+                        <p className="text-xs text-blue-700 mt-1">
+                          Format: <code className="bg-blue-100 px-1 rounded">Street Number + Street Name, Ward, District, City, Vietnam</code>
+                        </p>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <Input
+                          label="Street Number (Optional)"
+                          value={formData.streetNumber}
+                          onChange={(e) => {
+                            setFormData({ ...formData, streetNumber: e.target.value });
+                            if (formErrors.streetNumber) setFormErrors({ ...formErrors, streetNumber: '' });
+                          }}
+                          placeholder="e.g. 1014"
+                          error={formErrors.streetNumber}
+                        />
+                        <Input
+                          label="Street Name *"
+                          required
+                          value={formData.streetName}
+                          onChange={(e) => {
+                            setFormData({ ...formData, streetName: e.target.value });
+                            if (formErrors.streetName) setFormErrors({ ...formErrors, streetName: '' });
+                          }}
+                          placeholder="e.g. Pham Van Dong"
+                          error={formErrors.streetName}
+                        />
+                      </div>
 
-                    <div className="grid grid-cols-2 gap-4 mt-4">
-                      <Input
-                        label="Ward (Phường) *"
-                        required
-                        value={formData.ward}
-                        onChange={(e) => {
-                          setFormData({ ...formData, ward: e.target.value });
-                          if (formErrors.ward) setFormErrors({ ...formErrors, ward: '' });
-                        }}
-                        placeholder="e.g. Hiep Binh Chanh"
-                        error={formErrors.ward}
-                      />
-                      <Input
-                        label="District (Quận/Huyện) *"
-                        required
-                        value={formData.district}
-                        onChange={(e) => {
-                          setFormData({ ...formData, district: e.target.value });
-                          if (formErrors.district) setFormErrors({ ...formErrors, district: '' });
-                        }}
-                        placeholder="e.g. Thu Duc"
-                        error={formErrors.district}
-                      />
-                    </div>
+                      <div className="grid grid-cols-2 gap-4 mt-4">
+                        <Input
+                          label="Ward (Phường) *"
+                          required
+                          value={formData.ward}
+                          onChange={(e) => {
+                            setFormData({ ...formData, ward: e.target.value });
+                            if (formErrors.ward) setFormErrors({ ...formErrors, ward: '' });
+                          }}
+                          placeholder="e.g. Hiep Binh Chanh"
+                          error={formErrors.ward}
+                        />
+                        <Input
+                          label="District (Quận/Huyện) *"
+                          required
+                          value={formData.district}
+                          onChange={(e) => {
+                            setFormData({ ...formData, district: e.target.value });
+                            if (formErrors.district) setFormErrors({ ...formErrors, district: '' });
+                          }}
+                          placeholder="e.g. Thu Duc"
+                          error={formErrors.district}
+                        />
+                      </div>
 
-                    <div className="mt-4">
-                      <Input
-                        label="City (Thành phố) *"
-                        required
-                        value={formData.city}
-                        onChange={(e) => {
-                          setFormData({ ...formData, city: e.target.value });
-                          if (formErrors.city) setFormErrors({ ...formErrors, city: '' });
-                        }}
-                        placeholder="e.g. Ho Chi Minh City"
-                        error={formErrors.city}
-                      />
+                      <div className="mt-4">
+                        <Input
+                          label="City (Thành phố) *"
+                          required
+                          value={formData.city}
+                          onChange={(e) => {
+                            setFormData({ ...formData, city: e.target.value });
+                            if (formErrors.city) setFormErrors({ ...formErrors, city: '' });
+                          }}
+                          placeholder="e.g. Ho Chi Minh City"
+                          error={formErrors.city}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <Input
                     label={`Price (VND per month) *`}
@@ -906,7 +1071,7 @@ const PropertyManagement = () => {
                         multiple
                         accept="image/*"
                         onChange={(e) => handleImageFileSelect(e)}
-                        disabled={selectedImages.length >= MAX_PROPERTY_IMAGES && modalMode === 'create'}
+                        disabled={remainingUploadSlots <= 0}
                         className="block w-full text-sm text-gray-500
                           file:mr-4 file:py-2 file:px-4
                           file:rounded-lg file:border-0
@@ -951,80 +1116,138 @@ const PropertyManagement = () => {
                     )}
 
                     {/* Existing Images (For edit mode) */}
-                    {modalMode === 'edit' && selectedProperty?.images && selectedProperty.images.length > 0 && (
+                    {modalMode === 'edit' && (
                       <div className="mb-4 pb-4 border-b">
                         <h4 className="text-xs font-medium text-gray-600 mb-2">
-                          Existing Images ({selectedProperty.images.length})
+                          Existing Images ({existingImageCount})
                         </h4>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                          {selectedProperty.images.map((image) => (
-                            <div key={`existing-${image.id}`} className="relative group">
-                              <img
-                                src={image.url}
-                                alt="Existing"
-                                className="w-full h-32 object-cover rounded-lg border border-gray-300"
-                                onError={(e) => {
-                                  e.target.src = '🖼️';
-                                  e.target.className = 'w-full h-32 flex items-center justify-center text-2xl rounded-lg border border-gray-300 bg-gray-100';
-                                }}
-                              />
-                              {!imagesToDelete.includes(image.id) ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleMarkImageDelete(image.id)}
-                                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  title="Delete image"
-                                >
-                                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                  </svg>
-                                </button>
-                              ) : (
-                                <div className="absolute inset-0 bg-black bg-opacity-50 rounded-lg flex items-center justify-center">
-                                  <span className="text-white text-xs font-medium">Will be deleted</span>
+                        {isPropertyDetailsLoading ? (
+                          <div className="text-sm text-gray-500">Fetching stored images...</div>
+                        ) : selectedProperty?.images && selectedProperty.images.length > 0 ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {selectedProperty.images.map((image, index) => {
+                              const rawId = image.id ?? `${image.url || 'image'}-${index}`;
+                              const key = String(rawId);
+                              const isMarkedForDelete = imagesToDelete.includes(key);
+                              const replacement = imagesToReplace[key];
+                              const hasImageId = Boolean(image.id);
+                              return (
+                                <div key={`existing-${key}`} className="border border-gray-200 rounded-lg p-2 bg-white shadow-sm">
+                                  <div className="relative">
+                                    <img
+                                      src={image.url}
+                                      alt="Existing"
+                                      className="w-full h-32 object-cover rounded-md"
+                                      onError={(e) => {
+                                        e.currentTarget.src = '';
+                                        e.currentTarget.alt = 'Image unavailable';
+                                        e.currentTarget.className = 'w-full h-32 flex items-center justify-center text-sm text-gray-500 bg-gray-100 rounded-md';
+                                      }}
+                                    />
+                                    {isMarkedForDelete && (
+                                      <div className="absolute inset-0 bg-black/50 rounded-md flex flex-col items-center justify-center text-xs text-white gap-2">
+                                        <span>Will be deleted</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUnmarkImageDelete(image.id)}
+                                          className="px-2 py-1 rounded-full bg-white/20 hover:bg-white/40"
+                                        >
+                                          Undo
+                                        </button>
+                                      </div>
+                                    )}
+                                    {replacement && !isMarkedForDelete && (
+                                      <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wide bg-purple-600 text-white px-2 py-0.5 rounded-full">
+                                        Replacing
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium">
+                                    {!hasImageId ? (
+                                      <p className="text-[11px] text-gray-500">Cannot edit this image (missing identifier).</p>
+                                    ) : !isMarkedForDelete ? (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleMarkImageDelete(image.id)}
+                                          className="px-3 py-1 rounded-full bg-red-50 text-red-600 hover:bg-red-100"
+                                        >
+                                          Mark delete
+                                        </button>
+                                        <label
+                                          htmlFor={`replace-image-${image.id}`}
+                                          className="px-3 py-1 rounded-full border text-purple-600 border-purple-200 hover:bg-purple-50 cursor-pointer"
+                                        >
+                                          Replace
+                                          <input
+                                            id={`replace-image-${image.id}`}
+                                            type="file"
+                                            accept="image/*"
+                                            className="hidden"
+                                            onChange={(event) => handleReplaceInputChange(image.id, event)}
+                                          />
+                                        </label>
+                                        {replacement && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleClearImageReplacement(image.id)}
+                                            className="px-3 py-1 rounded-full bg-gray-50 text-gray-600 hover:bg-gray-100"
+                                          >
+                                            Remove new file
+                                          </button>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleUnmarkImageDelete(image.id)}
+                                        className="px-3 py-1 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                      >
+                                        Keep image
+                                      </button>
+                                    )}
+                                  </div>
+                                  {replacement && !isMarkedForDelete && (
+                                    <div className="mt-3 flex items-center gap-3 bg-purple-50 rounded-lg p-2 border border-dashed border-purple-200">
+                                      <img
+                                        src={replacement.preview}
+                                        alt="Replacement preview"
+                                        className="w-16 h-16 object-cover rounded-md border"
+                                      />
+                                      <div>
+                                        <p className="text-xs text-purple-700 font-semibold">New file ready</p>
+                                        <p className="text-[11px] text-gray-600 truncate max-w-[140px]">{replacement.name}</p>
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-gray-500">This property has no stored images yet.</p>
+                        )}
                       </div>
                     )}
 
                     {/* Image count summary */}
                     <div className="bg-blue-50 border border-blue-200 rounded-lg p-2">
-                      <p className="text-xs text-blue-800">
-                        <strong>Current images:</strong> {modalMode === 'edit' ? (selectedProperty?.images?.length || 0) - imagesToDelete.length : 0} + {selectedImages.length} new
-                        {selectedImages.length + (modalMode === 'edit' ? (selectedProperty?.images?.length || 0) - imagesToDelete.length : 0) === 0 && (
-                          <span className="block mt-1 text-yellow-700 font-medium">No images selected. Add at least one image.</span>
-                        )}
+                      <p className="text-xs text-blue-900">
+                        <strong>After save:</strong> {keptImagesAfterDeletion} kept · {replacementCount} replaced · {selectedImages.length} new
                       </p>
+                      <p className="text-[11px] text-blue-800 mt-1">
+                        <strong>Pending actions:</strong> {imagesToDelete.length} delete · {replacementCount} replace · {selectedImages.length} upload
+                      </p>
+                      {keptImagesAfterDeletion + replacementCount + selectedImages.length === 0 && (
+                        <p className="text-[11px] text-yellow-700 mt-1">No images selected. Add at least one image.</p>
+                      )}
+                      {remainingUploadSlots <= 0 && (
+                        <p className="text-[11px] text-blue-700 mt-1">
+                          Maximum of {MAX_PROPERTY_IMAGES} images reached. Delete or replace an existing photo to add more.
+                        </p>
+                      )}
                     </div>
                   </div>
-
-                  {/* Status (only for edit mode) */}
-                  {modalMode === 'edit' && (
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Status
-                      </label>
-                      <div className="flex space-x-2">
-                        {PROPERTY_STATUS_OPTIONS.map(opt => (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setFormData({ ...formData, status: opt.value })}
-                            className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
-                              formData.status === opt.value
-                                ? 'bg-purple-600 text-white'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
 
                   <div className="flex justify-end space-x-3 pt-4">
                     <Button
