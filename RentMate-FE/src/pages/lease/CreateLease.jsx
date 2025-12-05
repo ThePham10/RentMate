@@ -3,8 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
-import propertyService from '../../services/propertyService';
-import profileService from '../../services/profileService';
+import { searchUserByEmail } from '../../services/profileService'
+import { getPropertyById } from '../../services/propertyService';
+import { createLease as createLeaseService } from '../../services/leaseService';
 
 function CreateLease() {
   const { propertyId } = useParams();
@@ -32,7 +33,7 @@ function CreateLease() {
     const fetchProperty = async () => {
       try {
         setLoadingProperty(true);
-        const data = await propertyService.getPropertyById(propertyId);
+        const data = await getPropertyById(propertyId);
         setProperty(data);
         if (data?.price) {
           setRentPerMonth(String(data.price));
@@ -82,7 +83,7 @@ function CreateLease() {
     }
     try {
       setTenantSearchLoading(true);
-      const user = await profileService.searchUserByEmail(tenantEmail.trim());
+      const user = await searchUserByEmail(tenantEmail.trim());
       setTenantResult(user);
     } catch (error) {
       console.error('Tenant search failed:', error);
@@ -115,8 +116,7 @@ function CreateLease() {
 
     try {
       setIsSubmitting(true);
-      // TODO: Call leaseService.createLease
-      console.log('Creating lease with data:', {
+      await createLeaseService({
         propertyId,
         title,
         tenantEmail,

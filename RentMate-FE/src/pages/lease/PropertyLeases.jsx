@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
-import propertyService from '../../services/propertyService';
+import { getPropertyById } from '../../services/propertyService';
 import { getStatusColor, getStatusLabel } from '../../utils/constants';
 
 // Mock lease data – you will replace with API calls filtered by propertyId
@@ -65,7 +65,7 @@ function PropertyLeases() {
     const fetchProperty = async () => {
       try {
         setLoadingProperty(true);
-        const data = await propertyService.getPropertyById(propertyId);
+        const data = await getPropertyById(propertyId);
         setProperty(data);
       } catch (error) {
         console.error('Failed to fetch property for leases:', error);
