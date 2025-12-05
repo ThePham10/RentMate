@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
@@ -8,6 +8,7 @@ import { getStatusColor, getStatusLabel, getAmenityLabel, getAmenityDescription,
 import profileService from '../services/profileService';
 import PropertyMap from '../components/property/PropertyMap';
 
+// Page showing a single property's details with images, location, and landlord contact actions
 const PropertyDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -18,37 +19,12 @@ const PropertyDetailPage = () => {
   const [activeTab, setActiveTab] = useState('description');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [landlord, setLandlord] = useState(null);
+  const [currentUserProfile, setCurrentUserProfile] = useState(null);
   const [activeAmenity, setActiveAmenity] = useState(null);
   const fallbackImages = ['🏢', '🛋️', '🍳', '🛏️', '🚿', '🌳'];
 
-  useEffect(() => {
-    fetchPropertyDetail();
-  }, [id]);
-
-  useEffect(() => {
-    setCurrentImageIndex(0);
-  }, [property?.id]);
-
-
-  useEffect(() => {
-    if (property?.landlordID) {
-      fetchLandlordInfo(property.landlordID);
-    }
-  }, [property]); 
-
-  useEffect(() => {
-    if (activeTab !== 'description' && activeAmenity) {
-      setActiveAmenity(null);
-    }
-  }, [activeTab, activeAmenity]);
-
-  useEffect(() => {
-    if (activeAmenity && !property?.amenities?.includes(activeAmenity)) {
-      setActiveAmenity(null);
-    }
-  }, [property?.amenities, activeAmenity]);
-
-  const fetchLandlordInfo = async (landlordID) => {
+  // Fetch landlord profile data by landlord ID
+  const fetchLandlordInfo = useCallback(async (landlordID) => {
     try {
       const data = await profileService.getPublicProfile(landlordID);
       setLandlord(data);
@@ -56,9 +32,10 @@ const PropertyDetailPage = () => {
       console.error('Failed to fetch landlord info', error);
       setLandlord(null);
     }
-  };
+  }, []);
 
-  const fetchPropertyDetail = async () => {
+  // Fetch property details by route param ID
+  const fetchPropertyDetail = useCallback(async () => {
     try {
       setLoading(true);
       const data = await propertyService.getPropertyById(id);
@@ -68,22 +45,94 @@ const PropertyDetailPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+
+  // Fetch property data whenever the ID changes
+  useEffect(() => {
+    fetchPropertyDetail();
+  }, [fetchPropertyDetail]);
+
+  // Reset carousel to the first image when property changes
+  useEffect(() => {
+    setCurrentImageIndex(0);
+  }, [property?.id]);
+
+  // Load landlord profile when the property has a landlord ID
+  useEffect(() => {
+    if (property?.landlordID) {
+      fetchLandlordInfo(property.landlordID);
+    }
+  }, [property, fetchLandlordInfo]);
+
+  // Clear amenity highlight when switching tabs away from Description
+  useEffect(() => {
+    if (activeTab !== 'description' && activeAmenity) {
+      setActiveAmenity(null);
+    }
+  }, [activeTab, activeAmenity]);
+
+  // Clear amenity highlight if the amenity no longer exists on the property
+  useEffect(() => {
+    if (activeAmenity && !property?.amenities?.includes(activeAmenity)) {
+      setActiveAmenity(null);
+    }
+  }, [property?.amenities, activeAmenity]);
+
+
+  // Fetch current user's profile to get their userId for ownership comparison
+  useEffect(() => {
+    let isMounted = true;
+    const fetchCurrentUserProfile = async () => {
+      if (!user?.email) {
+        setCurrentUserProfile(null);
+        return;
+      }
+      try {
+        const profile = await profileService.searchUserByEmail(user.email);
+        if (isMounted) {
+          setCurrentUserProfile(profile);
+        }
+      } catch (error) {
+        console.error('Failed to fetch current user profile', error);
+        if (isMounted) {
+          setCurrentUserProfile(null);
+        }
+      }
+    };
+
+    fetchCurrentUserProfile();
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.email]);
+
+
+  // Check ownership by comparing current user's userId with landlord's userId
+  // Both landlord and currentUserProfile must be loaded  before comparison
+  const isOwner = Boolean(
+    landlord?.userId && 
+    currentUserProfile?.userId && 
+    landlord.userId === currentUserProfile.userId
+  );
+  
 
   const imageGallery = property?.imageUrls?.length ? property.imageUrls : fallbackImages;
   const hasRealImages = Boolean(property?.imageUrls?.length);
+  // Format coordinates for display consistency
   const formatCoordinate = (value) => (typeof value === 'number' ? value.toFixed(5) : 'N/A');
 
+  // Advance carousel to the next image
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % imageGallery.length);
   };
 
+  // Move carousel to the previous image
   const prevImage = () => {
     setCurrentImageIndex((prev) => (prev - 1 + imageGallery.length) % imageGallery.length);
   };
 
-  const isOwner = user?.roles?.includes('ROLE_LANDLORD');
-
+  
   if (loading) {
     return (
       <AppLayout>
@@ -343,17 +392,17 @@ const PropertyDetailPage = () => {
                 {isOwner ? (
                   <>
                     <Button 
-                      onClick={() => navigate(`/property-management`)}
+                      onClick={() => navigate(`/landlord/properties/${id}/leases/new`)}
                       className="w-full"
                     >
-                      Edit Listing
+                      Create Lease
                     </Button>
                     <Button 
                       variant="outline"
-                      onClick={() => navigate(`/property-management`)}
+                      onClick={() => navigate(`/view-leases`)}
                       className="w-full"
                     >
-                      View Performance
+                      View Leases
                     </Button>
                   </>
                 ) : (
