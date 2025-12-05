@@ -71,6 +71,7 @@ const PropertyManagement = () => {
 
   const directUserId = user?.userId || user?.id || null;
 
+
   // Restrict access to landlords and property managers
   useEffect(() => {
     if (!user) return;
@@ -591,8 +592,16 @@ const PropertyManagement = () => {
               return (
                 <div 
                   key={property.id} 
-                  className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer"
+                  className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => viewPropertyDetail(property.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      viewPropertyDetail(property.id);
+                    }
+                  }}
                 >
                   {/* Cover image */}
                   <div className="relative h-48 bg-gray-100 flex items-center justify-center overflow-hidden">
