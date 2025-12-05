@@ -41,7 +41,7 @@ const renderLoginForm = () =>
   );
 
 beforeEach(() => {
-  global.localStorage = createStorage();
+  globalThis.localStorage = createStorage();
   mockLogin.mockReset();
   mockNavigate.mockReset();
 });
@@ -49,7 +49,7 @@ beforeEach(() => {
 describe('LoginForm acceptance flow', () => {
   it('routes landlords to their dashboard after a successful login', async () => {
     mockLogin.mockImplementation(async () => {
-      global.localStorage.setItem('user_data', JSON.stringify({ roles: ['ROLE_LANDLORD'] }));
+      globalThis.localStorage.setItem('user_data', JSON.stringify({ roles: ['ROLE_LANDLORD'] }));
     });
 
     renderLoginForm();
@@ -67,7 +67,7 @@ describe('LoginForm acceptance flow', () => {
 
   it('routes tenants to the property catalogue after login', async () => {
     mockLogin.mockImplementation(async () => {
-      global.localStorage.setItem('user_data', JSON.stringify({ roles: ['ROLE_TENANT'] }));
+      globalThis.localStorage.setItem('user_data', JSON.stringify({ roles: ['ROLE_TENANT'] }));
     });
 
     renderLoginForm();

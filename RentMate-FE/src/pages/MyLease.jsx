@@ -1,13 +1,7 @@
-import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
 import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
 
 const MyLease = () => {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-
   // Mock data - API call later nhé ^^
   const currentLease = {
     id: 1,

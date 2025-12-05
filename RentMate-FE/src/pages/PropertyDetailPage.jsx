@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
@@ -19,33 +19,12 @@ const PropertyDetailPage = () => {
 
 
   const [landlord, setLandlord] = useState(null);
+  const landlordId = property?.landlordID;
 
   // Mock images 
   const mockImages = ['🏢', '🛋️', '🍳', '🛏️', '🚿', '🌳'];
 
-  useEffect(() => {
-    fetchPropertyDetail();
-
-  }, [id]);
-
-
-  useEffect(() => {
-    if (property?.landlordID) {
-      fetchLandlordInfo(property.landlordID);
-    }
-  }, [property]); 
-
-  const fetchLandlordInfo = async (landlordID) => {
-    try {
-      const data = await profileService.getPublicProfile(landlordID);
-      setLandlord(data);
-    } catch (error) {
-      console.error('Failed to fetch landlord info', error);
-      setLandlord(null);
-    }
-  };
-
-  const fetchPropertyDetail = async () => {
+  const fetchPropertyDetail = useCallback(async () => {
     try {
       setLoading(true);
       const data = await propertyService.getPropertyById(id);
@@ -55,7 +34,29 @@ const PropertyDetailPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    fetchPropertyDetail();
+  }, [fetchPropertyDetail]);
+
+  useEffect(() => {
+    if (!landlordId) {
+      return;
+    }
+
+    const fetchLandlordInfo = async () => {
+      try {
+        const data = await profileService.getPublicProfile(landlordId);
+        setLandlord(data);
+      } catch (error) {
+        console.error('Failed to fetch landlord info', error);
+        setLandlord(null);
+      }
+    };
+
+    fetchLandlordInfo();
+  }, [landlordId]);
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % mockImages.length);

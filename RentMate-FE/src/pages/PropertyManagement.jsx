@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
@@ -48,17 +47,7 @@ const PropertyManagement = () => {
     }
   }, [user, navigate]);
 
-  // Fetch properties on mount
-  useEffect(() => {
-    fetchProperties();
-  }, []);
-
-  // Apply filters
-  useEffect(() => {
-    applyFilters();
-  }, [properties, filters]);
-
-  const fetchProperties = async () => {
+  const refreshProperties = useCallback(async () => {
     try {
       setLoading(true);
       const data = await propertyService.getAllProperties();
@@ -68,12 +57,17 @@ const PropertyManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const applyFilters = () => {
+  // Fetch properties on mount
+  useEffect(() => {
+    refreshProperties();
+  }, [refreshProperties]);
+
+  // Apply filters whenever dependencies change
+  useEffect(() => {
     let filtered = [...properties];
 
-    // Availability/Status 
     if (filters.availability !== 'ALL') {
       filtered = filtered.filter(prop => prop.status === filters.availability);
     }
@@ -82,14 +76,12 @@ const PropertyManagement = () => {
         (prop.type || '').toUpperCase() === filters.propertyType.toUpperCase()
       );
     }
-    //  Price Range
     if (filters.minPrice) {
       filtered = filtered.filter(prop => prop.price >= parseInt(filters.minPrice));
     }
     if (filters.maxPrice) {
       filtered = filtered.filter(prop => prop.price <= parseInt(filters.maxPrice));
     }
-    // Search (title, address, city)
     if (filters.searchTerm.trim()) {
       const term = filters.searchTerm.toLowerCase();
       filtered = filtered.filter(prop =>
@@ -99,7 +91,7 @@ const PropertyManagement = () => {
       );
     }
     setFilteredProperties(filtered);
-  };
+  }, [properties, filters]);
 
   // Handle filter change from PropertyFilters
   const handleFilterChange = (name, value) => {
@@ -174,7 +166,7 @@ const PropertyManagement = () => {
       }
 
       setIsModalOpen(false);
-      fetchProperties();
+      refreshProperties();
     } catch (error) {
       console.error('Failed to save property:', error);
       alert('Failed to save property. Please try again.');
@@ -189,7 +181,7 @@ const PropertyManagement = () => {
     try {
       await propertyService.deleteProperty(deleteConfirm.id);
       setDeleteConfirm(null);
-      fetchProperties();
+      refreshProperties();
     } catch (error) {
       console.error('Failed to delete property:', error);
       alert('Failed to delete property. Please try again.');

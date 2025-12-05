@@ -23,31 +23,25 @@ const BrowseProperties = () => {
 
   // Fetch properties on mount
   useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        setLoading(true);
+        const data = await propertyService.getAllProperties();
+        setProperties(data);
+      } catch (error) {
+        console.error('Failed to fetch properties:', error);
+        setProperties([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchProperties();
   }, []);
 
-  // Apply filters
+  // Apply filters whenever source data or filters change
   useEffect(() => {
-    applyFilters();
-  }, [properties, filters]);
-
-  const fetchProperties = async () => {
-    try {
-      setLoading(true);
-      const data = await propertyService.getAllProperties();
-      setProperties(data);
-    } catch (error) {
-      console.error('Failed to fetch properties:', error);
-      setProperties([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-
-  const applyFilters = () => {
     let filtered = [...properties];
-
 
     filtered = filtered.filter(prop => prop.status === 'NOT_RENTED');
 
@@ -71,7 +65,7 @@ const BrowseProperties = () => {
       );
     }
     setFilteredProperties(filtered);
-  };
+  }, [properties, filters]);
 
   // Handle filter change from PropertyFilters
   const handleFilterChange = (name, value) => {
