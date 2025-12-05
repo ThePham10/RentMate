@@ -24,6 +24,7 @@ const Message = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -52,18 +53,24 @@ const Message = () => {
     
     // Load chat history when user is selected (works regardless of WebSocket connection)
     try {
+      setIsLoading(true);
       await loadChatHistory(user.email);
     } catch (error) {
       console.error('Failed to load chat history:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   // Automatically load chat history when selectedUser changes
   useEffect(() => {
     if (selectedUser?.email) {
-      loadChatHistory(selectedUser.email).catch((error) => {
-        console.error('Failed to load chat history:', error);
-      });
+      setIsLoading(true);
+      loadChatHistory(selectedUser.email)
+        .catch((error) => {
+          console.error('Failed to load chat history:', error);
+        })
+        .finally(() => setIsLoading(false));
     }
   }, [selectedUser?.email, loadChatHistory]);
 
@@ -245,6 +252,10 @@ const Message = () => {
               {!selectedUser ? (
                 <p className="text-sm text-gray-400 text-center mt-16">
                   Search for a user to start chatting
+                </p>
+              ) : isLoading ? (
+                <p className="text-sm text-gray-400 text-center mt-16">
+                  Loading chat history...
                 </p>
               ) : (() => {
                 const currentUser = getUser();
