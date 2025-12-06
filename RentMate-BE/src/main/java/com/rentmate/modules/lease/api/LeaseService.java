@@ -22,5 +22,5 @@ public interface LeaseService {
 
     Optional<LeasePaymentInfoDTO> getLeaseInfoForPayment(UUID leaseId);
 
-    // LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId);
+    LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId);
 }
