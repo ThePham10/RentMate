@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 
@@ -46,9 +46,6 @@ const topProperties = [
 ];
 
 const LandlordDashboard = () => {
-  // Replace with real data fetching logic
-  const [loading, setLoading] = useState(false);
-
   return (
     <AppLayout>
       <div className="container mx-auto px-4 py-8">

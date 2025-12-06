@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
@@ -56,7 +56,7 @@ const PropertyManagement = () => {
   // Apply filters
   useEffect(() => {
     applyFilters();
-  }, [properties, filters]);
+  }, [applyFilters]);
 
   const fetchProperties = async () => {
     try {
@@ -70,7 +70,7 @@ const PropertyManagement = () => {
     }
   };
 
-  const applyFilters = () => {
+  const applyFilters = useCallback(() => {
     let filtered = [...properties];
 
     // Availability/Status 
@@ -99,7 +99,7 @@ const PropertyManagement = () => {
       );
     }
     setFilteredProperties(filtered);
-  };
+  }, [filters, properties]);
 
   // Handle filter change from PropertyFilters
   const handleFilterChange = (name, value) => {

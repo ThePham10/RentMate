@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { profileService } from '../services/profileService';
@@ -8,18 +8,11 @@ import Input from '../components/common/Input';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user, logout, updateUser } = useAuth(); 
+  const { logout, updateUser } = useAuth(); 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
-  
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
   
   const [profileData, setProfileData] = useState({
     fullName: '',
@@ -35,11 +28,7 @@ const Profile = () => {
     avatarUrl: ''
   });
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       setLoading(true);
       const data = await profileService.getProfile();
@@ -68,7 +57,11 @@ const Profile = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [updateUser]);
+
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
 
   const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
@@ -198,42 +191,6 @@ const handleProfileUpdate = async (e) => {
     setLoading(false);
   }
 };
-
-  const handlePasswordUpdate = async (e) => {
-    e.preventDefault();
-
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setMessage({ type: 'error', text: 'New passwords do not match' });
-      return;
-    }
-
-    if (passwordData.newPassword.length < 8) {
-      setMessage({ type: 'error', text: 'Password must be at least 8 characters' });
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setMessage({ type: '', text: '' });
-
-
-      setMessage({ type: 'success', text: 'Password updated successfully!' });
-      setPasswordData({
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: ''
-      });
-      setShowPasswordForm(false);
-    } catch (error) {
-      console.error('Error updating password:', error);
-      setMessage({ 
-        type: 'error', 
-        text: error.message || 'Failed to update password' 
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleDeleteAccount = async () => {
     if (!window.confirm('Are you sure you want to delete your account? This action cannot be undone.')) {

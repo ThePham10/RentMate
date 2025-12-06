@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import Button from './Button';
 import { getUserRoleLabel } from '../../utils/constants';
 
-const AppLayout = ({ children, showTabs = false }) => {
+const AppLayout = ({ children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

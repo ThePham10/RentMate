@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
@@ -29,7 +29,7 @@ const BrowseProperties = () => {
   // Apply filters
   useEffect(() => {
     applyFilters();
-  }, [properties, filters]);
+  }, [applyFilters]);
 
   const fetchProperties = async () => {
     try {
@@ -45,7 +45,7 @@ const BrowseProperties = () => {
   };
 
 
-  const applyFilters = () => {
+  const applyFilters = useCallback(() => {
     let filtered = [...properties];
 
 
@@ -71,7 +71,7 @@ const BrowseProperties = () => {
       );
     }
     setFilteredProperties(filtered);
-  };
+  }, [filters, properties]);
 
   // Handle filter change from PropertyFilters
   const handleFilterChange = (name, value) => {

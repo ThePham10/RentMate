@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
@@ -23,10 +23,21 @@ const PropertyDetailPage = () => {
   // Mock images 
   const mockImages = ['🏢', '🛋️', '🍳', '🛏️', '🚿', '🌳'];
 
+  const fetchPropertyDetail = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await propertyService.getPropertyById(id);
+      setProperty(data);
+    } catch (error) {
+      console.error('Failed to fetch property:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
   useEffect(() => {
     fetchPropertyDetail();
-
-  }, [id]);
+  }, [fetchPropertyDetail]);
 
 
   useEffect(() => {
@@ -42,18 +53,6 @@ const PropertyDetailPage = () => {
     } catch (error) {
       console.error('Failed to fetch landlord info', error);
       setLandlord(null);
-    }
-  };
-
-  const fetchPropertyDetail = async () => {
-    try {
-      setLoading(true);
-      const data = await propertyService.getPropertyById(id);
-      setProperty(data);
-    } catch (error) {
-      console.error('Failed to fetch property:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
