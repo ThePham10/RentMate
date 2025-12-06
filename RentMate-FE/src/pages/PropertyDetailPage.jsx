@@ -391,6 +391,12 @@ const PropertyDetailPage = () => {
               <div className="space-y-3">
                 {isOwner ? (
                   <>
+                    <Button
+                      onClick={() => navigate(`/landlord/properties/${property.id}/leases/new`)}
+                      className="w-full"
+                    >
+                      Create Lease
+                    </Button>
                     <Button 
                       onClick={() => navigate(`/landlord/properties/${id}/leases/new`)}
                       className="w-full"

@@ -21,25 +21,8 @@ export const propertyService = {
     }
   },
 
-  async getPropertiesByLandlordId(landlordId) {
-    if (!landlordId) return [];
-
-    try {
-      const allProperties = await httpClient.get(`${API_ENDPOINTS.PROPERTY}/all-properties`);
-      if (!Array.isArray(allProperties)) {
-        return [];
-      }
-
-      const normalizedId = String(landlordId).toLowerCase();
-      return allProperties.filter((property) => {
-        const landlordMatch = property.landlordID && String(property.landlordID).toLowerCase() === normalizedId;
-        const managerMatch = property.managerID && String(property.managerID).toLowerCase() === normalizedId;
-        return landlordMatch || managerMatch;
-      });
-    } catch (error) {
-      console.error('Failed to fetch landlord properties:', error);
-      return [];
-    }
+  async getMyProperties() {
+    return httpClient.get(`${API_ENDPOINTS.PROPERTY}/my-properties`);
   },
 
   async getPropertiesByType(typeName) {
@@ -102,6 +85,21 @@ export const propertyService = {
   async deletePropertyImage(propertyId, imageId) {
     const response = await httpClient.delete(
       `${API_ENDPOINTS.PROPERTY}/${propertyId}/images/${imageId}`
+    );
+    return response;
+  },
+
+  async addPropertyAmenity(propertyId, amenityName) {
+    const response = await httpClient.post(
+      `${API_ENDPOINTS.PROPERTY}/${propertyId}/amenities/${amenityName}`,
+      {}
+    );
+    return response;
+  },
+
+  async removePropertyAmenity(propertyId, amenityName) {
+    const response = await httpClient.delete(
+      `${API_ENDPOINTS.PROPERTY}/${propertyId}/amenities/${amenityName}`
     );
     return response;
   }

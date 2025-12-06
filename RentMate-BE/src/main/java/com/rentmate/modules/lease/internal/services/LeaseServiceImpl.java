@@ -1,5 +1,14 @@
 package com.rentmate.modules.lease.internal.services;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
 import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.modules.lease.api.LeaseService;
 import com.rentmate.modules.lease.dto.CreateLeaseRequest;
@@ -11,16 +20,10 @@ import com.rentmate.modules.lease.internal.model.LeaseStatusName;
 import com.rentmate.modules.lease.internal.repository.LeaseRepository;
 import com.rentmate.modules.lease.internal.repository.LeaseStatusRepository;
 import com.rentmate.modules.property.api.PropertyService;
-import com.rentmate.modules.property.internal.model.*;
+import com.rentmate.modules.property.internal.model.StatusName;
 import com.rentmate.modules.user.api.ProfileService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
-import java.util.Optional;
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -75,20 +78,84 @@ public class LeaseServiceImpl implements LeaseService {
     }
 
     @Override
-    public LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId) {
-        Lease lease = leaseRepository.findById(leaseId)
-                .orElseThrow(() -> new ResourceNotFoundException("Lease", "id", leaseId.toString()));
-
-        lease.setTransactionId(transactionId);
-
-        if (lease.getStatus().getName() == LeaseStatusName.INACTIVE && lease.getDocumentUrl() != null) {
-            LeaseStatus activeStatus = leaseStatusRepository.findByName(LeaseStatusName.ACTIVE)
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Lease Status", "name", LeaseStatusName.ACTIVE.name()
-                    ));
-            lease.setStatus(activeStatus);
+    public List<LeaseResponse> getAllLeasesByLandlordId(UUID landlordId) {
+        boolean isLandlord = profileService.userHasRole(landlordId, "ROLE_LANDLORD");
+        
+        if (!isLandlord) {
+            throw new IllegalStateException("User is not a landlord.");
         }
-        Lease updatedLease = leaseRepository.save(lease);
-        return LeaseResponse.fromLease(updatedLease);
+
+        List<Lease> landlordLeases = leaseRepository.findAllLeasesByLandlordId(landlordId);
+
+        return landlordLeases.stream()
+            .map(LeaseResponse::fromLease)
+            .toList();
+    }
+
+    @Override
+    public List<LeaseResponse> getAllActiveLeasesByLandlordIdAndStatus(UUID landlordId, String leaseStatusNameParameter) {
+        boolean isLandlord = profileService.userHasRole(landlordId, "ROLE_LANDLORD");        
+        
+        LeaseStatusName leaseStatusName;
+        try {
+            leaseStatusName = LeaseStatusName.valueOf(leaseStatusNameParameter);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Status '" + leaseStatusNameParameter + "' not valid.");
+        }
+
+        if (!isLandlord) {
+            throw new IllegalStateException("User is not a landlord.");
+        }
+
+        LeaseStatus leaseStatus = leaseStatusRepository.findByName(leaseStatusName)
+            .orElseThrow(() -> new IllegalStateException(
+            "Status '" + leaseStatusNameParameter + "' cannot be found."));
+
+        List<Lease> activeLeases = leaseRepository.findAllActiveLeasesByLandlordIdAndStatus(landlordId, leaseStatus);
+        
+        return activeLeases.stream()
+                .map(LeaseResponse::fromLease) // Ensure you have a fromLease method in LeaseResponse
+                .toList();
+    }
+
+    @Override
+    public List<LeaseResponse> getAllLeasesByTenantId(UUID tenantId) {
+        boolean isTenant = profileService.userHasRole(tenantId, "ROLE_TENANT");
+        
+        if (!isTenant) {
+            throw new IllegalStateException("User is not a tenant.");
+        }
+
+        List<Lease> tenantLeases = leaseRepository.findAllLeasesByTenantId(tenantId);
+
+        return tenantLeases.stream()
+            .map(LeaseResponse::fromLease)
+            .toList();
+    }
+
+    @Override
+    public List<LeaseResponse> getAllActiveLeasesByTenantIdAndStatus(UUID tenantId, String leaseStatusNameParameter) {
+        boolean isTenant = profileService.userHasRole(tenantId, "ROLE_TENANT");        
+        
+        LeaseStatusName leaseStatusName;
+        try {
+            leaseStatusName = LeaseStatusName.valueOf(leaseStatusNameParameter);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Status '" + leaseStatusNameParameter + "' not valid.");
+        }
+
+        if (!isTenant) {
+            throw new IllegalStateException("User is not a tenant.");
+        }
+
+        LeaseStatus leaseStatus = leaseStatusRepository.findByName(leaseStatusName)
+            .orElseThrow(() -> new IllegalStateException(
+            "Status '" + leaseStatusNameParameter + "' cannot be found."));
+
+        List<Lease> activeLeases = leaseRepository.findAllActiveLeasesByTenantIdAndStatus(tenantId, leaseStatus);
+        
+        return activeLeases.stream()
+                .map(LeaseResponse::fromLease) // Ensure you have a fromLease method in LeaseResponse
+                .toList();
     }
 }

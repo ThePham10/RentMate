@@ -195,53 +195,7 @@ public class PropertyServiceImpl implements PropertyService {
         Property property = propertyRepository.findById(propertyId)
                 .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
 
-        boolean hasAddressUpdate = propertyRequest.getStreetNumber() != null ||
-                propertyRequest.getStreetName() != null ||
-                propertyRequest.getWard() != null ||
-                propertyRequest.getDistrict() != null ||
-                propertyRequest.getCity() != null;
-
-        if (hasAddressUpdate) {
-            if (propertyRequest.getStreetName() == null || propertyRequest.getStreetName().isBlank()) {
-                throw new IllegalStateException("Street name is required when updating address.");
-            }
-            if (propertyRequest.getWard() == null || propertyRequest.getWard().isBlank()) {
-                throw new IllegalStateException("Ward is required when updating address.");
-            }
-            if (propertyRequest.getDistrict() == null || propertyRequest.getDistrict().isBlank()) {
-                throw new IllegalStateException("District is required when updating address.");
-            }
-            if (propertyRequest.getCity() == null || propertyRequest.getCity().isBlank()) {
-                throw new IllegalStateException("City is required when updating address.");
-            }
-
-            String fullAddress = buildVietnamAddress(
-                    propertyRequest.getStreetNumber(),
-                    propertyRequest.getStreetName(),
-                    propertyRequest.getWard(),
-                    propertyRequest.getDistrict(),
-                    propertyRequest.getCity());
-
-            Map<String, Object> mapboxResult = mapboxService.validateAndGeocodeAddress(fullAddress, true);
-
-            String validatedAddress = mapboxResult.get("address").toString();
-            String validatedCity = mapboxResult.containsKey("city")
-                    ? mapboxResult.get("city").toString()
-                    : propertyRequest.getCity();
-
-            property.setAddress(validatedAddress);
-            property.setCity(validatedCity);
-
-            if (mapboxResult.containsKey("latitude") && mapboxResult.containsKey("longitude")) {
-                property.setLatitude(((Number) mapboxResult.get("latitude")).doubleValue());
-                property.setLongitude(((Number) mapboxResult.get("longitude")).doubleValue());
-            }
-        }
-
-        if (propertyRequest.getDescription() != null) {
-            property.setDescription(propertyRequest.getDescription());
-        }
-
+        // Update title if provided
         if (propertyRequest.getTitle() != null) {
             if (propertyRequest.getTitle().isBlank()) {
                 throw new IllegalStateException("Title cannot be empty.");
@@ -249,52 +203,17 @@ public class PropertyServiceImpl implements PropertyService {
             property.setTitle(propertyRequest.getTitle());
         }
 
-        if (propertyRequest.getLandlordID() != null) {
-            property.setLandlordID(propertyRequest.getLandlordID());
+        // Update description if provided
+        if (propertyRequest.getDescription() != null) {
+            property.setDescription(propertyRequest.getDescription());
         }
 
-        if (propertyRequest.getManagerID() != null) {
-            property.setManagerID(propertyRequest.getManagerID());
-        }
-
+        // Update price if provided
         if (propertyRequest.getPrice() != null) {
             if (propertyRequest.getPrice() < 1000000) {
                 throw new IllegalStateException("Price must be at least 1,000,000 VND");
             }
             property.setPrice(propertyRequest.getPrice());
-        }
-
-        if (propertyRequest.getStatus() != null) {
-            Status statusEntity = statusRepository.findByName(StatusName.valueOf(propertyRequest.getStatus()))
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Status", "name", StatusName.NOT_RENTED.name()));
-            property.setStatus(statusEntity);
-        }
-
-        if (propertyRequest.getAmenities() != null) {
-            List<PropertyAmenity> existingAmenities = propertyAmenityRepository.findByProperty(property);
-            propertyAmenityRepository.deleteAll(existingAmenities);
-
-            List<String> amenitiesToAdd = propertyRequest.getAmenities().stream()
-                    .limit(4)
-                    .collect(Collectors.toList());
-
-            for (String amenityName : amenitiesToAdd) {
-                try {
-                    AmenityName amenityNameEnum = AmenityName.valueOf(amenityName.toUpperCase());
-                    Amenity amenity = amenityRepository.findByName(amenityNameEnum)
-                            .orElseGet(() -> {
-                                Amenity newAmenity = new Amenity();
-                                newAmenity.setName(amenityNameEnum);
-                                return amenityRepository.save(newAmenity);
-                            });
-
-                    PropertyAmenity propertyAmenity = new PropertyAmenity(property, amenity);
-                    propertyAmenityRepository.save(propertyAmenity);
-                } catch (IllegalArgumentException e) {
-                    // Skip invalid amenity names
-                }
-            }
         }
 
         property.setUpdatedAt(Instant.now());
@@ -309,7 +228,9 @@ public class PropertyServiceImpl implements PropertyService {
         Property property = propertyRepository.findById(propertyId)
                 .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
 
-        propertyRepository.delete(property);
+        if (property != null) {
+            propertyRepository.delete(property);
+        }
     }
 
     @Override
@@ -433,5 +354,124 @@ public class PropertyServiceImpl implements PropertyService {
                 : String.format("%s %s", streetNum, street);
 
         return String.format("%s, %s, %s, %s, Vietnam", streetPart, w, d, c);
+    }
+
+    @Override
+    @Transactional
+    public PropertyResponse addAmenity(UUID propertyId, String amenityName, UUID currentUserId) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
+
+        // Check authorization
+        if (!property.getLandlordID().equals(currentUserId) &&
+                (property.getManagerID() == null || !property.getManagerID().equals(currentUserId))) {
+            throw new IllegalStateException("Only the landlord or manager can add amenities for this property.");
+        }
+
+        // Check if property already has maximum 4 amenities
+        long currentAmenityCount = propertyAmenityRepository.countByProperty(property);
+        if (currentAmenityCount >= 4) {
+            throw new IllegalStateException("Property already has maximum 4 amenities. Please remove an amenity first.");
+        }
+
+        // Validate and convert amenity name
+        AmenityName amenityNameEnum;
+        try {
+            amenityNameEnum = AmenityName.valueOf(amenityName.toUpperCase().trim());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Invalid amenity name: " + amenityName + 
+                    ". Available amenities: WIFI, AIR_CONDITIONING, PARKING, GYM, POOL, ELEVATOR, SECURITY, FURNISHED, PET_FRIENDLY, BALCONY");
+        }
+
+        // Get or create amenity entity
+        Amenity amenity = amenityRepository.findByName(amenityNameEnum)
+                .orElseGet(() -> {
+                    Amenity newAmenity = new Amenity();
+                    newAmenity.setName(amenityNameEnum);
+                    return amenityRepository.save(newAmenity);
+                });
+
+        // Check if amenity already exists for this property
+        Optional<PropertyAmenity> existingPropertyAmenity = propertyAmenityRepository
+                .findByPropertyAndAmenity(property, amenity);
+        
+        if (existingPropertyAmenity.isPresent()) {
+            throw new IllegalStateException("Amenity '" + amenityName + "' already exists for this property.");
+        }
+
+        // Add the amenity
+        PropertyAmenity propertyAmenity = new PropertyAmenity(property, amenity);
+        propertyAmenityRepository.save(propertyAmenity);
+
+        return PropertyResponse.fromProperty(propertyRepository.findById(propertyId).orElse(property));
+    }
+
+    @Override
+    @Transactional
+    public PropertyResponse removeAmenity(UUID propertyId, String amenityName, UUID currentUserId) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
+
+        // Check authorization
+        if (!property.getLandlordID().equals(currentUserId) &&
+                (property.getManagerID() == null || !property.getManagerID().equals(currentUserId))) {
+            throw new IllegalStateException("Only the landlord or manager can remove amenities for this property.");
+        }
+
+        // Validate and convert amenity name
+        AmenityName amenityNameEnum;
+        try {
+            amenityNameEnum = AmenityName.valueOf(amenityName.toUpperCase().trim());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Invalid amenity name: " + amenityName);
+        }
+
+        // Get amenity entity
+        Amenity amenity = amenityRepository.findByName(amenityNameEnum)
+                .orElseThrow(() -> new IllegalStateException("Amenity '" + amenityName + "' not found."));
+
+        // Force load amenities collection to ensure it's initialized
+        property.getAmenities().size();
+        
+        // Find the property amenity
+        PropertyAmenity propertyAmenity = propertyAmenityRepository
+                .findByPropertyAndAmenity(property, amenity)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Amenity '" + amenityName + "' does not exist for this property."));
+
+        // Remove from property's collection first (important for bidirectional relationship)
+        property.getAmenities().remove(propertyAmenity);
+        propertyAmenity.setProperty(null);
+        
+        // Delete the property amenity
+        propertyAmenityRepository.delete(propertyAmenity);
+        
+        // Save the property to ensure changes are persisted
+        propertyRepository.save(property);
+
+        // Fetch fresh property with updated amenities list
+        Property updatedProperty = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
+        
+        // Force load amenities to ensure they're refreshed from database
+        updatedProperty.getAmenities().size();
+        
+        return PropertyResponse.fromProperty(updatedProperty);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> getAllPropertiesByLandlordId(UUID landlordId) {
+        // Verify user is a landlord
+        boolean isLandlord = profileService.userHasRole(landlordId, "ROLE_LANDLORD");
+        if (!isLandlord) {
+            throw new IllegalStateException("User is not a landlord.");
+        }
+
+        List<Property> properties = propertyRepository.findByLandlordID(landlordId);
+
+        return properties.stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
     }
 }
