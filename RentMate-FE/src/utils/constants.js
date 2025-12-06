@@ -123,7 +123,10 @@ export const API_ENDPOINTS = {
   PUBLIC_PROFILE: '/api/profile/',
   PROFILE: '/api/profile',
   PROPERTY: '/api/property',
-  AMENITIES: '/api/amenities'
+  AMENITIES: '/api/amenities',
+  CREATE_LEASE: '/api/lease',
+  LANDLORD_LEASE: '/api/lease/all-landlord-leases',
+  TENANT_LEASE: 'api/lease/all-tenant-leases'
 };
 
 export const STORAGE_KEYS = {
