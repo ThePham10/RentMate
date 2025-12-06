@@ -5,7 +5,7 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import profileService from '../../services/profileService'
 import propertyService from '../../services/propertyService';
-import { createLease as createLeaseService } from '../../services/leaseService';
+import leaseService from '../../services/leaseService';
 import PropertyDetailPage from '../PropertyDetailPage';
 
 function CreateLease() {
@@ -117,16 +117,16 @@ function CreateLease() {
 
     try {
       setIsSubmitting(true);
-      await createLeaseService({
-        propertyId,
-        title,
+      await leaseService.createLease({
+        property,
         tenantEmail,
-        startDate,
-        endDate,
-        months,
-        rentPerMonth: Number(rentPerMonth),
-        deposit: Number(deposit) || 0,
-        totalRent,
+        title,
+        startDate: new Date(startDate).toISOString(),
+        endDate: new Date(endDate).toISOString(),
+        // months,
+        // rentPerMonth: Number(rentPerMonth),
+        // deposit: Number(deposit) || 0,
+        // totalRent,
       });
 
       // For now, navigate to property leases page
