@@ -3,54 +3,20 @@ import { useParams, useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import propertyService from '../../services/propertyService';
-import { getStatusColor, getStatusLabel } from '../../utils/constants';
-
-// Mock lease data – you will replace with API calls filtered by propertyId
-const mockLeases = [
-  {
-    id: 1,
-    tenantName: 'John Smith',
-    tenantEmail: 'john.tenant@example.com',
-    status: 'ACTIVE',
-    startDate: 'Jan 01, 2025',
-    endDate: 'Dec 31, 2025',
-    rentPerMonth: 1800,
-    nextPaymentDate: 'Mar 01, 2025',
-  },
-  {
-    id: 2,
-    tenantName: 'Mike Chen',
-    tenantEmail: 'mike.tenant@example.com',
-    status: 'PENDING',
-    startDate: 'Apr 01, 2025',
-    endDate: 'Mar 31, 2026',
-    rentPerMonth: 1500,
-    nextPaymentDate: 'On approval',
-  },
-  {
-    id: 3,
-    tenantName: 'Emily Davis',
-    tenantEmail: 'emily.tenant@example.com',
-    status: 'ENDED',
-    startDate: 'Jan 01, 2024',
-    endDate: 'Dec 31, 2024',
-    rentPerMonth: 2000,
-    nextPaymentDate: '—',
-  },
-];
+import leaseService from '../../services/leaseService';
 
 const leaseStatusConfig = {
   ACTIVE: {
     label: 'Active',
     classes: 'bg-emerald-50 text-emerald-700 border-emerald-100',
   },
-  PENDING: {
-    label: 'Pending tenant',
-    classes: 'bg-amber-50 text-amber-700 border-amber-100',
+  INACTIVE: {
+    label: 'Inactive',
+    classes: 'bg-slate-50 text-slate-700 border-slate-200',
   },
   ENDED: {
     label: 'Ended',
-    classes: 'bg-slate-50 text-slate-600 border-slate-200',
+    classes: 'bg-slate-50 text-slate-700 border-slate-200',
   },
 };
 
@@ -60,6 +26,9 @@ function PropertyLeases() {
 
   const [property, setProperty] = useState(null);
   const [loadingProperty, setLoadingProperty] = useState(true);
+  const [leases, setLeases] = useState([]);
+  const [loadingLeases, setLoadingLeases] = useState(true);
+  const [leasesError, setLeasesError] = useState(null);
 
   useEffect(() => {
     const fetchProperty = async () => {
@@ -77,9 +46,28 @@ function PropertyLeases() {
     fetchProperty();
   }, [propertyId]);
 
-  const totalActive = mockLeases.filter((l) => l.status === 'ACTIVE').length;
-  const totalPending = mockLeases.filter((l) => l.status === 'PENDING').length;
-  const totalPast = mockLeases.filter((l) => l.status === 'ENDED').length;
+  useEffect(() => {
+    const fetchLeases = async () => {
+      try {
+        setLoadingLeases(true);
+        setLeasesError(null);
+        const response = await leaseService.getPropertyLeases(propertyId);
+        setLeases(Array.isArray(response) ? response : []);
+      } catch (error) { 
+        console.error('Failed to fetch leases for property:', error);
+        setLeasesError('Unable to load leases right now.');
+        setLeases([]);
+      } finally {
+        setLoadingLeases(false);
+      }
+    };
+
+    fetchLeases();
+  }, [propertyId]);
+  
+  const totalActive = leases.filter((l) => l?.status === 'ACTIVE').length;
+  const totalPending = leases.filter((l) => l?.status === 'INACTIVE').length;
+  const totalPast = leases.filter((l) => l?.status === 'ENDED').length;
 
   return (
     <AppLayout>
@@ -144,28 +132,24 @@ function PropertyLeases() {
                 <th className="px-4 py-2 text-left">Email</th>
                 <th className="px-4 py-2 text-left">Period</th>
                 <th className="px-4 py-2 text-right">Rent /mo</th>
-                <th className="px-4 py-2 text-left">Next payment</th>
                 <th className="px-4 py-2 text-left">Status</th>
                 <th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {mockLeases.map((lease) => (
-                <tr key={lease.id}>
+              {leases.map((lease) => (
+                <tr key={lease.id || lease.leaseId}>
                   <td className="px-4 py-3 text-gray-900 font-medium">
-                    {lease.tenantName}
+                    { lease.tenantProfile?.fullName || 'Unknown tenant'}
                   </td>
                   <td className="px-4 py-3 text-gray-700">
-                    {lease.tenantEmail}
+                    { lease.tenantProfile?.email || '—'}
                   </td>
                   <td className="px-4 py-3 text-gray-700">
-                    {lease.startDate} – {lease.endDate}
+                    {lease.startDate || 'N/A'} – {lease.endDate || 'N/A'}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-900">
-                    ${lease.rentPerMonth.toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 text-gray-700">
-                    {lease.nextPaymentDate}
+                    {property.price ? `$${Number(property.price).toLocaleString()}` : '—'}
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={lease.status} />
@@ -176,7 +160,8 @@ function PropertyLeases() {
                       size="sm"
                       onClick={() =>
                         navigate(
-                          `/landlord/properties/${propertyId}/leases/${lease.id}`
+                          `/landlord/properties/${propertyId}/leases/${lease.id || lease.leaseId}`,
+                          { state: { lease, property } }
                         )
                       }
                     >
@@ -185,7 +170,21 @@ function PropertyLeases() {
                   </td>
                 </tr>
               ))}
-              {mockLeases.length === 0 && (
+              {loadingLeases && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-6 text-sm text-gray-500 text-center">
+                    Loading leases…
+                  </td>
+                </tr>
+              )}
+              {leasesError && !loadingLeases && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-6 text-sm text-rose-600 text-center">
+                    {leasesError}
+                  </td>
+                </tr>
+              )}
+              {!loadingLeases && leases.length === 0 && !leasesError && (
                 <tr>
                   <td
                     colSpan={7}
@@ -213,7 +212,7 @@ function SummaryCard({ label, value }) {
 }
 
 function StatusBadge({ status }) {
-  const cfg = leaseStatusConfig[status] || leaseStatusConfig.ACTIVE;
+  const cfg = leaseStatusConfig[status];
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${cfg.classes}`}
