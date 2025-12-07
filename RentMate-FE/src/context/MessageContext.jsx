@@ -42,10 +42,10 @@ export const MessageProvider = ({ children }) => {
    */
   const connect = useCallback(() => {
 
-    // Debugging------------------------------------------------
-    console.log('[ChatContext.connect] called. connected =', connected);
-    console.log('[ChatContext.connect] isConnecting =', isConnecting);
-    console.log('[ChatContext.connect] stompClientRef.current =', !!stompClientRef.current);
+    // // Debugging------------------------------------------------
+    // console.log('[ChatContext.connect] called. connected =', connected);
+    // console.log('[ChatContext.connect] isConnecting =', isConnecting);
+    // console.log('[ChatContext.connect] stompClientRef.current =', !!stompClientRef.current);
     
     // Prevent if already connected or currently connecting
     if (connected || isConnecting) {
@@ -75,11 +75,11 @@ export const MessageProvider = ({ children }) => {
 
     const token = getToken(); // raw token from storage
 
-    // Debugging------------------------------------------------
-    console.log(
-      '[ChatContext.connect] getToken() =',
-      token ? token.slice(0, 25) + '...' : token
-    );
+    // // Debugging------------------------------------------------
+    // console.log(
+    //   '[ChatContext.connect] getToken() =',
+    //   token ? token.slice(0, 25) + '...' : token
+    // );
 
     if (!token) {
       setError('No auth token found. Please log in first.');
@@ -102,8 +102,8 @@ export const MessageProvider = ({ children }) => {
         setMessages((prev) => [...prev, messageWithId]);
       },
       onConnect: (frame) => {
-        // Debugging------------------------------------------------
-        console.log('[ChatContext.onConnect] frame =', frame);
+        // // Debugging------------------------------------------------
+        // console.log('[ChatContext.onConnect] frame =', frame);
 
         stompClientRef.current = client;
         setConnected(true);
@@ -172,11 +172,11 @@ export const MessageProvider = ({ children }) => {
    */
   const disconnect = useCallback(() => {
 
-    // Debugging------------------------------------------------
-    console.log(
-      '[ChatContext.disconnect] called. hasClient =',
-      !!stompClientRef.current
-    );
+    // // Debugging------------------------------------------------
+    // console.log(
+    //   '[ChatContext.disconnect] called. hasClient =',
+    //   !!stompClientRef.current
+    // );
 
     if (!stompClientRef.current) return;
 
