@@ -309,7 +309,7 @@ function CreateLease() {
                     </p>
                   )}
                 </div>
-                <div>
+                {/* <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Deposit (optional)
                   </label>
@@ -320,7 +320,7 @@ function CreateLease() {
                     onChange={(e) => setDeposit(e.target.value)}
                     className="input-field w-full"
                   />
-                </div>
+                </div> */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Duration (months)
@@ -337,7 +337,7 @@ function CreateLease() {
             </div>
 
             {/* Document upload */}
-            <div className="bg-white rounded-lg shadow-sm p-5">
+            {/* <div className="bg-white rounded-lg shadow-sm p-5">
               <h2 className="text-sm font-semibold text-gray-900 mb-2">
                 Lease documents
               </h2>
@@ -361,7 +361,7 @@ function CreateLease() {
                   PDF or image files up to 10MB.
                 </p>
               </div>
-            </div>
+            </div> */}
           </div>
 
           {/* Right: Summary + actions */}
@@ -374,7 +374,7 @@ function CreateLease() {
                 <SummaryRow label="Rent per month" value={formatCurrency(rentPerMonth)} />
                 <SummaryRow label="Duration" value={months ? `${months} months` : '—'} />
                 <SummaryRow label="Total rent" value={totalRent ? formatCurrency(totalRent) : '—'} />
-                <SummaryRow label="Deposit" value={deposit ? formatCurrency(deposit) : '$0'} />
+                {/* <SummaryRow label="Deposit" value={deposit ? formatCurrency(deposit) : '$0'} /> */}
                 <div className="border-t border-gray-100 pt-2 mt-2">
                   <SummaryRow
                     label="First payment amount"
