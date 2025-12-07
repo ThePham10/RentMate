@@ -6,7 +6,7 @@ import propertyService from "./propertyService";
 // Lease API helpers
 const leaseService = {
 
-  formatLease: async (leases) => {
+  formatLease: async (leases, { source } = {}) => {
     if (!Array.isArray(leases)) return [];
 
     const formatDate = (value) => {
@@ -23,17 +23,41 @@ const leaseService = {
     };
 
     const formatted = [];
+    // simple cache to avoid refetching the same property when formatting tenant leases
+    const propertyCache = new Map();
+
     for (const lease of leases) {
-      const tenantId = lease.tenantID;
-      let tenantProfile = null;
-      try {
-        tenantProfile = tenantId ? await profileService.getPublicProfile(tenantId) : null;
-      } catch (err) {
-        console.log("[LEASE SERVICE WARN] Unable to fetch tenant profile", tenantId, err?.message || err);
+      let extra = {};
+
+      if (source === "property") {
+        const tenantId = lease.tenantID ?? lease.tenantId ?? lease.tenant?.id;
+        try {
+          extra.tenantProfile = tenantId ? await profileService.getPublicProfile(tenantId) : null;
+        } catch (err) {
+          console.log("[LEASE SERVICE WARN] Unable to fetch tenant profile", tenantId, err?.message || err);
+        }
       }
+
+      if (source === "tenant") {
+        const propertyId = lease.propertyID ?? lease.propertyId;
+        if (propertyId) {
+          if (propertyCache.has(propertyId)) {
+            extra.property = propertyCache.get(propertyId);
+          } else {
+            try {
+              const prop = await propertyService.getPropertyById(propertyId);
+              propertyCache.set(propertyId, prop);
+              extra.property = prop;
+            } catch (err) {
+              console.log("[LEASE SERVICE WARN] Unable to fetch property", propertyId, err?.message || err);
+            }
+          }
+        }
+      }
+
       formatted.push({
         ...lease,
-        tenantProfile,
+        ...extra,
         startDate: formatDate(lease.startDate),
         endDate: formatDate(lease.endDate),
       });
@@ -77,10 +101,12 @@ const leaseService = {
   },
 
 
-  getTenantLeases: async (tenantId) => {
-    
+  getTenantLeases: async (user) => {
+    const tenant = await profileService.searchUserByEmail(user.email);
+    const tenantId = tenant.userId;
     try {
-      return await httpClient.get(`${API_ENDPOINTS.TENANT_LEASE}/${tenantId}`);
+      const response = await httpClient.get(`${API_ENDPOINTS.TENANT_LEASE}/${tenantId}`);
+      return await leaseService.formatLease(response, { source: "tenant" });
     } catch (error) {
       console.log("[LEASE SERVICE ERROR] Get tenant lease: " + error?.message || error);
     }
@@ -96,13 +122,12 @@ const leaseService = {
     }
     try {
       const response = await httpClient.get(`${API_ENDPOINTS.LANDLORD_LEASE}/${landlordId}`);
-      // return response.filter((lease) => lease.propertyID == propertyId); 
 
       const curPropertyLeases = Array.isArray(response)
         ? response.filter((lease) => String(lease.propertyID ?? lease.propertyId) === String(propertyId))
         : [];
 
-      return await leaseService.formatLease(curPropertyLeases); 
+      return await leaseService.formatLease(curPropertyLeases, { source: "property" }); 
 
 
     } catch (error) {
