@@ -2,7 +2,7 @@ name: Backend CI/CD
 
 on:
   push:
-    branches: [ dev ]
+    branches: [ dev, main ]
     paths:
       - 'RentMate-BE/**'
       - '.github/workflows/backend-cicd.yml'
@@ -36,7 +36,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: backend-test-report
-          path: target/surefire-reports
+          path: RentMate-BE/target/surefire-reports/**/* 
 
 
   docker-build-push:
