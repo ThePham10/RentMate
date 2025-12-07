@@ -399,7 +399,7 @@ const PropertyDetailPage = () => {
                     </Button>
                     <Button 
                       variant="outline"
-                      onClick={() => navigate(`/view-leases`)}
+                      onClick={() => navigate(`/landlord/properties/${id}/leases`)}
                       className="w-full"
                     >
                       View Leases
