@@ -4,21 +4,7 @@ import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
-
-const leaseStatusConfig = {
-  ACTIVE: {
-    label: 'Active',
-    classes: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-  },
-  INACTIVE: {
-    label: 'Inactive',
-    classes: 'bg-slate-50 text-slate-700 border-slate-200',
-  },
-  ENDED: {
-    label: 'Ended',
-    classes: 'bg-slate-50 text-slate-700 border-slate-200',
-  },
-};
+import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
 
 function PropertyLeases() {
   const { propertyId } = useParams();
@@ -152,7 +138,7 @@ function PropertyLeases() {
                     {property.price ? `$${Number(property.price).toLocaleString()}` : '—'}
                   </td>
                   <td className="px-4 py-3">
-                    <StatusBadge status={lease.status} />
+                    <LeaseStatusBadge status={lease.status} />
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Button
@@ -208,18 +194,6 @@ function SummaryCard({ label, value }) {
       <p className="text-xs text-gray-500 uppercase tracking-wide">{label}</p>
       <p className="mt-1 text-2xl font-bold text-gray-900">{value}</p>
     </div>
-  );
-}
-
-function StatusBadge({ status }) {
-  const cfg = leaseStatusConfig[status];
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${cfg.classes}`}
-    >
-      <span className="h-2 w-2 rounded-full bg-current" />
-      {cfg.label}
-    </span>
   );
 }
 

@@ -2,18 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
+import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
 import leaseService from '../../services/leaseService';
 
 const invoiceStatusStyles = {
   PAID: 'bg-emerald-50 text-emerald-700 border-emerald-100',
   DUE: 'bg-amber-50 text-amber-700 border-amber-100',
   FAILED: 'bg-rose-50 text-rose-700 border-rose-100',
-};
-
-const leaseStatusStyles = {
-  ACTIVE: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-  INACTIVE: 'bg-amber-50 text-amber-700 border-amber-100',
-  ENDED: 'bg-slate-50 text-slate-600 border-slate-200',
 };
 
 function LandlordLeaseDetail() {
@@ -68,6 +63,14 @@ function LandlordLeaseDetail() {
     );
   }
 
+  const docUrl = lease.documentURL || lease.documentUrl || null;
+  const tenantEmail = lease.tenantProfile?.email || null;
+
+  const handleMessageTenant = () => {
+    if (!tenantEmail) return;
+    navigate('/message', { state: { targetEmail: tenantEmail } });
+  };
+
   return (
     <AppLayout>
       <div className="mx-auto max-w-5xl px-4 py-8">
@@ -95,14 +98,7 @@ function LandlordLeaseDetail() {
                 <h1 className="text-2xl font-bold text-gray-900 leading-snug">
                   Lease with {lease.tenantProfile?.fullName || lease.tenantName || 'Tenant'}
                 </h1>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
-                    leaseStatusStyles[lease.status] || leaseStatusStyles.ACTIVE
-                  }`}
-                >
-                  <span className="h-2 w-2 rounded-full bg-current" />
-                  {lease.status}
-                </span>
+                <LeaseStatusBadge status={lease.status} className="shadow-sm" />
               </div>
               <p className="text-sm text-gray-600 leading-relaxed">
                 {property?.title || lease.property?.title || lease.propertyTitle || 'Property'} · {property?.address || lease.property?.address || lease.propertyAddress || ''}{property?.city ? `, ${property.city}` : lease.city ? `, ${lease.city}` : ''}
@@ -119,7 +115,8 @@ function LandlordLeaseDetail() {
               <Button
                 className="w-full !py-2 rounded-full text-sm"
                 variant="outline"
-                onClick={() => navigate(`/messages`)}
+                onClick={handleMessageTenant}
+                disabled={!tenantEmail}
               >
                 Message tenant
               </Button>
@@ -170,22 +167,22 @@ function LandlordLeaseDetail() {
                 <h2 className="text-sm font-semibold text-gray-900">
                   Lease document
                 </h2>
-                {lease.documentURL && (
+                {docUrl && (
                   <Button
                     variant="outline"
                     size="sm"
                     className="rounded-full !py-2 text-xs"
-                    onClick={() => window.open(lease.documentURL, '_blank', 'noopener')}
+                    onClick={() => window.open(docUrl, '_blank', 'noopener')}
                   >
                     Open in new tab
                   </Button>
                 )}
               </div>
-              {lease.documentUrl ? (
+              {docUrl ? (
                 <div className="border border-gray-200 rounded-xl overflow-hidden h-[520px]">
                   <iframe
                     title="Lease document"
-                    src={lease.documentUrl}
+                    src={docUrl}
                     className="w-full h-full"
                   />
                 </div>
