@@ -21,6 +21,7 @@ public class PropertyResponse {
     private Long price;
     private String status;
     private List<String> imageUrls;
+    private List<PropertyImageResponse> images;
     private List<String> amenities;
     private Double latitude;
     private Double longitude;
@@ -40,14 +41,21 @@ public class PropertyResponse {
         dto.setLatitude(property.getLatitude());
         dto.setLongitude(property.getLongitude());
         
-        if (property.getImages() != null) {
-            dto.setImageUrls(property.getImages().stream()
+        if (property.getImages() != null && !property.getImages().isEmpty()) {
+            List<PropertyImage> sortedImages = property.getImages().stream()
                 .sorted((i1, i2) -> {
                     if (i1.getDisplayOrder() == null) return 1;
                     if (i2.getDisplayOrder() == null) return -1;
                     return i1.getDisplayOrder().compareTo(i2.getDisplayOrder());
                 })
+                .collect(Collectors.toList());
+
+            dto.setImageUrls(sortedImages.stream()
                 .map(PropertyImage::getImageUrl)
+                .collect(Collectors.toList()));
+
+            dto.setImages(sortedImages.stream()
+                .map(PropertyImageResponse::fromEntity)
                 .collect(Collectors.toList()));
         }
         
