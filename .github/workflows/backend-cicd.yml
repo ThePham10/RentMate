@@ -87,7 +87,6 @@ jobs:
   deploy-to-elastic-beanstalk:
     needs: docker-build-push-ecr
     runs-on: ubuntu-latest
-    # ✅ THAY ĐỔI: Cho phép deploy trên cả dev và main để test
     if: github.repository == 'Tonytai2611/team-project-group-13' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
 
     steps:
@@ -129,7 +128,7 @@ jobs:
       - name: Create deployment package
         run: |
           zip -r deploy.zip Dockerrun.aws.json
-          echo "📦 Created deployment package"
+          echo "📦 Created deployment package:"
           ls -lh deploy.zip
 
       - name: Deploy to Elastic Beanstalk
@@ -137,8 +136,8 @@ jobs:
         with:
           aws_access_key: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws_secret_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          application_name: rentmate-backend
-          environment_name: rentmate-be-env
+          application_name: RentMate-BE
+          environment_name: RentMate-BE-env
           version_label: backend-${{ github.sha }}
           region: ${{ secrets.AWS_REGION }}
           deployment_package: RentMate-BE/deploy.zip
