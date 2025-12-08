@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useMessage } from '../../context/MessageContext';
-import AppLayout from '../../components/common/AppLayout';
-import Button from '../../components/common/Button';
-import { profileService } from '../../services/profileService';
-import { getUser } from '../../utils/storage';
+import { useLocation } from 'react-router-dom';
+import { useMessage } from '../context/MessageContext';
+import AppLayout from '../components/common/AppLayout';
+import Button from '../components/common/Button';
+import { PaperclipIcon, SearchIcon } from '../components/common/GeneralIcon';
+import { profileService } from '../services/profileService';
+import { getUser } from '../utils/storage';
+
 
 const Message = () => {
   const {
@@ -23,6 +26,10 @@ const Message = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [incomingEmail, setIncomingEmail] = useState(null);
+
+  const location = useLocation();
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -48,21 +55,73 @@ const Message = () => {
     setReceiverEmail(user.email);
     setSearchResults([]);
     setSearchQuery('');
-    
-    // Load chat history when user is selected (works regardless of WebSocket connection)
-    try {
-      await loadChatHistory(user.email);
-    } catch (error) {
-      console.error('Failed to load chat history:', error);
-    }
+    setIsLoading(true);
   };
+
+  // Capture navigation intent (state or query param) for pre-selecting a user
+  useEffect(() => {
+    const emailFromState = location.state?.targetEmail;
+    const emailFromQuery = new URLSearchParams(location.search || '').get('email');
+    const target = emailFromState || emailFromQuery;
+    if (target) {
+      setIncomingEmail(target);
+    }
+  }, [location.state, location.search]);
+
+  // Auto-select user when an incoming email is provided
+  useEffect(() => {
+    if (!incomingEmail) return;
+
+    let cancelled = false;
+
+    const selectUserByEmail = async () => {
+      const existing = conversationPartners.find((p) => p.email === incomingEmail);
+
+      if (existing) {
+        handleSelectUser(existing);
+        if (!cancelled) setIncomingEmail(null);
+        return;
+      }
+
+      try {
+        const result = await profileService.searchUserByEmail(incomingEmail);
+        const user = Array.isArray(result) ? result[0] : result;
+        if (user && !cancelled) {
+          handleSelectUser(user);
+        }
+      } catch (err) {
+        console.error('Failed to preselect user by email:', err);
+      } finally {
+        if (!cancelled) setIncomingEmail(null);
+      }
+    };
+
+    selectUserByEmail();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [incomingEmail, conversationPartners]);
 
   // Automatically load chat history when selectedUser changes
   useEffect(() => {
     if (selectedUser?.email) {
-      loadChatHistory(selectedUser.email).catch((error) => {
-        console.error('Failed to load chat history:', error);
-      });
+      let isActive = true;
+      
+      setIsLoading(true);
+      loadChatHistory(selectedUser.email)
+        .catch((error) => {
+          console.error('Failed to load chat history:', error);
+        })
+        .finally(() => {
+          if (isActive) {
+            setIsLoading(false);
+          }
+        });
+
+      return () => {
+        isActive = false;
+      };
     }
   }, [selectedUser?.email, loadChatHistory]);
 
@@ -90,32 +149,32 @@ const Message = () => {
     <AppLayout>
       {/* full width, full height (viewport minus navbar). Adjust 80px if navbar height differs */}
       <div className="w-full h-[calc(100vh-80px)] px-6 py-4">
-        {/* main card */}
-        <div className="w-full h-full bg-white rounded-2xl shadow-lg flex overflow-hidden">
+        {/* two-card layout: left list, right conversation */}
+        <div className="w-full h-full flex gap-5">
           {/* LEFT COLUMN – Conversations + dev tools */}
-          <div className="w-1/3 border-r border-gray-200 flex flex-col bg-gray-50">
+          <div className="min-w-[320px] w-[360px] max-w-[420px] flex flex-col bg-white rounded-3xl shadow-md border border-gray-200 overflow-hidden">
             {/* Header + dev tools */}
-            <div className="px-4 py-3 border-b border-gray-200 space-y-2 bg-white">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-semibold text-gray-900">
+            <div className="px-5 py-4 border-b border-gray-200 bg-white">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-xl font-semibold text-gray-900 leading-tight">
                     Messages
                   </h2>
-                  <span
-                    className={`inline-flex h-2 w-2 rounded-full ${connectionColor}`}
-                  />
-                  <span className="text-[11px] font-medium text-gray-500">
-                    {connectionLabel}
-                  </span>
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <span
+                      className={`inline-flex h-2.5 w-2.5 rounded-full ${connectionColor}`}
+                    />
+                    <span className="text-xs font-medium text-gray-500">
+                      {connectionLabel}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* Connection control */}
-              <div className="flex items-center gap-2">
+                {/* Connection Control */}
                 <Button
                   type="button"
                   variant="secondary"
-                  className="px-3 py-1 text-xs"
+                  className="px-4 py-2 text-xs rounded-full shadow-sm"
                   onClick={connected ? disconnect : connect}
                 >
                   {connected ? 'Disconnect' : 'Connect'}
@@ -127,7 +186,7 @@ const Message = () => {
             <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
               <form onSubmit={handleSearch} className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 text-xs">
-                  🔍
+                  <SearchIcon className="h-4 w-4" />
                 </span>
                 <input
                   type="text"
@@ -145,8 +204,16 @@ const Message = () => {
                         onClick={() => handleSelectUser(user)}
                         className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-100 focus:outline-none"
                       >
-                        <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white">
-                          {user.fullName ? user.fullName.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase()}
+                        <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white overflow-hidden">
+                          {user.avatarUrl ? (
+                            <img
+                              src={user.avatarUrl}
+                              alt={user.fullName || user.email}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            (user.fullName ? user.fullName.charAt(0) : user.email.charAt(0)).toUpperCase()
+                          )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-gray-900 truncate">
@@ -201,22 +268,36 @@ const Message = () => {
           </div>
 
           {/* RIGHT COLUMN – Active chat */}
-          <div className="flex-1 flex flex-col bg-white">
-            {/* Chat header */}
-            {selectedUser ? (
-              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white">
-                    {selectedUser.fullName ? selectedUser.fullName.charAt(0).toUpperCase() : selectedUser.email.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">
-                      {selectedUser.fullName || 'No name'}
-                    </p>
-                    <p className="text-xs text-gray-500">{selectedUser.email}</p>
-                  </div>
+          <div className="flex-1 min-w-0 flex flex-col bg-white rounded-3xl shadow-md border border-gray-200 overflow-hidden">
+            {/* Chat header (consistent height whether a user is selected or not) */}
+            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-white min-h-[80px]">
+              <div className="flex items-center gap-3">
+                <div className={`h-10 w-10 rounded-full flex items-center justify-center text-sm font-medium overflow-hidden ${selectedUser ? 'bg-primary-500 text-white' : 'bg-gray-200 text-gray-500'}`}>
+                  {selectedUser ? (
+                    selectedUser.avatarUrl ? (
+                      <img
+                        src={selectedUser.avatarUrl}
+                        alt={selectedUser.fullName || selectedUser.email}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      (selectedUser.fullName ? selectedUser.fullName.charAt(0) : selectedUser.email.charAt(0)).toUpperCase()
+                    )
+                  ) : (
+                    '—'
+                  )}
                 </div>
-                <button 
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">
+                    {selectedUser ? selectedUser.fullName || 'No name' : " "}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {selectedUser ? selectedUser.email : " "}
+                  </p>
+                </div>
+              </div>
+              {selectedUser ? (
+                <button
                   onClick={() => {
                     setSelectedUser(null);
                     setReceiverEmail('');
@@ -225,12 +306,10 @@ const Message = () => {
                 >
                   <span className="text-lg leading-none">✕</span>
                 </button>
-              </div>
-            ) : (
-              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-center bg-white">
-                <p className="text-sm text-gray-400">Select a user to start chatting</p>
-              </div>
-            )}
+              ) : (
+                <div className="w-8 h-8" aria-hidden="true" />
+              )}
+            </div>
 
             {/* Error banner */}
             {error && (
@@ -244,6 +323,10 @@ const Message = () => {
               {!selectedUser ? (
                 <p className="text-sm text-gray-400 text-center mt-16">
                   Search for a user to start chatting
+                </p>
+              ) : isLoading ? (
+                <p className="text-sm text-gray-400 text-center mt-16">
+                  Loading chat history...
                 </p>
               ) : (() => {
                 const currentUser = getUser();
@@ -299,12 +382,12 @@ const Message = () => {
               onSubmit={handleSend}
               className="border-t border-gray-200 px-4 py-3 bg-white flex items-center gap-3"
             >
-              <button
+              {/* <button
                 type="button"
                 className="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100"
               >
-                📎
-              </button>
+                <PaperclipIcon className="h-5 w-5" />
+              </button> */}
               <input
                 type="text"
                 value={messageInput}

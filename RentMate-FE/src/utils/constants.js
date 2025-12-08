@@ -1,5 +1,10 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9090';
 
+// Property constants
+export const MAX_AMENITIES = 4;
+export const MAX_PROPERTY_IMAGES = 5;
+export const MIN_PROPERTY_PRICE = 1000000; // 1,000,000 VND
+
 export const VALIDATION_RULES = {
   email: {
     required: 'Email is required',
@@ -38,6 +43,53 @@ export const VALIDATION_RULES = {
       value: /^[0-9+\-() ]*$/,
       message: 'Invalid phone number format'
     }
+  },
+  property: {
+    title: {
+      required: 'Property title is required',
+      minLength: {
+        value: 3,
+        message: 'Title must be at least 3 characters'
+      },
+      maxLength: {
+        value: 200,
+        message: 'Title must not exceed 200 characters'
+      }
+    },
+    description: {
+      maxLength: {
+        value: 2000,
+        message: 'Description must not exceed 2000 characters'
+      }
+    },
+    type: {
+      required: 'Property type is required'
+    },
+    streetName: {
+      required: 'Street name is required'
+    },
+    ward: {
+      required: 'Ward is required'
+    },
+    district: {
+      required: 'District is required'
+    },
+    city: {
+      required: 'City is required'
+    },
+    price: {
+      required: 'Price is required',
+      min: {
+        value: MIN_PROPERTY_PRICE,
+        message: `Price must be at least ${MIN_PROPERTY_PRICE.toLocaleString('vi-VN')} VND`
+      }
+    },
+    amenities: {
+      max: {
+        value: MAX_AMENITIES,
+        message: `Maximum ${MAX_AMENITIES} amenities allowed`
+      }
+    }
   }
 };
 
@@ -70,7 +122,11 @@ export const API_ENDPOINTS = {
   UPLOAD_AVATAR: '/api/profile/my-profile/upload-avatar',
   PUBLIC_PROFILE: '/api/profile/',
   PROFILE: '/api/profile',
-  PROPERTY: '/api/property'
+  PROPERTY: '/api/property',
+  AMENITIES: '/api/amenities',
+  CREATE_LEASE: '/api/lease',
+  LANDLORD_LEASE: '/api/lease/all-landlord-leases',
+  TENANT_LEASE: '/api/lease/all-tenant-leases'
 };
 
 export const STORAGE_KEYS = {
@@ -99,6 +155,31 @@ export const PROPERTY_TYPE_OPTIONS = [
   { value: 'APARTMENT', label: 'Apartment', icon: '🏢' }
 ];
 
+export const PROPERTY_AMENITIES = {
+  WIFI: 'WIFI',
+  AIR_CONDITIONING: 'AIR_CONDITIONING',
+  PARKING: 'PARKING',
+  GYM: 'GYM',
+  POOL: 'POOL',
+  ELEVATOR: 'ELEVATOR',
+  SECURITY: 'SECURITY',
+  FURNISHED: 'FURNISHED',
+  PET_FRIENDLY: 'PET_FRIENDLY',
+  BALCONY: 'BALCONY'
+};
+
+export const PROPERTY_AMENITY_OPTIONS = [
+  { value: 'WIFI', label: 'WiFi', icon: '📶', description: 'High-speed wireless internet available across the home.' },
+  { value: 'AIR_CONDITIONING', label: 'Air Conditioning', icon: '❄️', description: 'Efficient cooling keeps every room comfortable.' },
+  { value: 'PARKING', label: 'Parking', icon: '🅿️', description: 'Reserved on-site parking space for residents or guests.' },
+  { value: 'GYM', label: 'Gym', icon: '💪', description: 'Access to a fully equipped fitness center.' },
+  { value: 'POOL', label: 'Pool', icon: '🏊', description: 'Shared swimming pool maintained year-round.' },
+  { value: 'ELEVATOR', label: 'Elevator', icon: '🛗', description: 'Elevator access to every floor for easy mobility.' },
+  { value: 'SECURITY', label: 'Security', icon: '🔒', description: '24/7 building security and controlled entry.' },
+  { value: 'FURNISHED', label: 'Furnished', icon: '🛋️', description: 'Home comes with essential furniture and decor.' },
+  { value: 'PET_FRIENDLY', label: 'Pet Friendly', icon: '🐾', description: 'Pets are welcome with dedicated amenities.' },
+  { value: 'BALCONY', label: 'Balcony', icon: '🌆', description: 'Private balcony space with outdoor views.' }
+];
 
 export const PROPERTY_STATUS = {
   NOT_RENTED: 'NOT_RENTED',
@@ -125,4 +206,43 @@ export const getStatusColor = (status) => {
 export const getStatusLabel = (status) => {
   const option = PROPERTY_STATUS_OPTIONS.find(opt => opt.value === status);
   return option ? option.label : status;
+};
+
+// Property helper functions
+export const formatPrice = (price) => {
+  if (!price) return 'N/A';
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND'
+  }).format(price);
+};
+
+export const formatAddress = (property) => {
+  if (!property) return '';
+  if (property.address) return property.address;
+  
+  // Construct address from components if address is not available
+  const parts = [];
+  if (property.streetNumber) parts.push(property.streetNumber);
+  if (property.streetName) parts.push(property.streetName);
+  if (property.ward) parts.push(property.ward);
+  if (property.district) parts.push(property.district);
+  if (property.city) parts.push(property.city);
+  
+  return parts.length > 0 ? parts.join(', ') + ', Vietnam' : '';
+};
+
+export const getAmenityLabel = (amenityName) => {
+  const amenity = PROPERTY_AMENITY_OPTIONS.find(opt => opt.value === amenityName);
+  return amenity ? amenity.label : amenityName;
+};
+
+export const getAmenityDescription = (amenityName) => {
+  const amenity = PROPERTY_AMENITY_OPTIONS.find(opt => opt.value === amenityName);
+  return amenity ? amenity.description : '';
+};
+
+export const getTypeLabel = (typeName) => {
+  const type = PROPERTY_TYPE_OPTIONS.find(opt => opt.value === typeName);
+  return type ? type.label : typeName;
 };

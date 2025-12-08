@@ -43,10 +43,10 @@ export const MessageProvider = ({ children }) => {
    */
   const connect = useCallback(() => {
 
-    // Debugging------------------------------------------------
-    console.log('[ChatContext.connect] called. connected =', connected);
-    console.log('[ChatContext.connect] isConnecting =', isConnecting);
-    console.log('[ChatContext.connect] stompClientRef.current =', !!stompClientRef.current);
+    // // Debugging------------------------------------------------
+    // console.log('[ChatContext.connect] called. connected =', connected);
+    // console.log('[ChatContext.connect] isConnecting =', isConnecting);
+    // console.log('[ChatContext.connect] stompClientRef.current =', !!stompClientRef.current);
     
     // Prevent if already connected or currently connecting
     if (connected || isConnecting) {
@@ -76,11 +76,11 @@ export const MessageProvider = ({ children }) => {
 
     const token = getToken(); // raw token from storage
 
-    // Debugging------------------------------------------------
-    console.log(
-      '[ChatContext.connect] getToken() =',
-      token ? token.slice(0, 25) + '...' : token
-    );
+    // // Debugging------------------------------------------------
+    // console.log(
+    //   '[ChatContext.connect] getToken() =',
+    //   token ? token.slice(0, 25) + '...' : token
+    // );
 
     if (!token) {
       setError('No auth token found. Please log in first.');
@@ -103,8 +103,8 @@ export const MessageProvider = ({ children }) => {
         setMessages((prev) => [...prev, messageWithId]);
       },
       onConnect: (frame) => {
-        // Debugging------------------------------------------------
-        console.log('[ChatContext.onConnect] frame =', frame);
+        // // Debugging------------------------------------------------
+        // console.log('[ChatContext.onConnect] frame =', frame);
 
         stompClientRef.current = client;
         setConnected(true);
@@ -157,13 +157,14 @@ export const MessageProvider = ({ children }) => {
     // 4. Not currently connecting
     // 5. No existing client reference
     // 6. Haven't already attempted connection (prevent infinite loops)
-    if (!connected && !isConnecting && !stompClientRef.current && !hasAttemptedConnectionRef.current) {
-      const token = getToken();
-      if (token) {
-        hasAttemptedConnectionRef.current = true;
-        connect();
-      }
-    }
+
+    // if (!connected && !isConnecting && !stompClientRef.current && !hasAttemptedConnectionRef.current) {
+    //   const token = getToken();
+    //   if (token) {
+    //     hasAttemptedConnectionRef.current = true;
+    //     connect();
+    //   }
+    // }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, authLoading, user, connected, isConnecting]);
 
@@ -172,11 +173,11 @@ export const MessageProvider = ({ children }) => {
    */
   const disconnect = useCallback(() => {
 
-    // Debugging------------------------------------------------
-    console.log(
-      '[ChatContext.disconnect] called. hasClient =',
-      !!stompClientRef.current
-    );
+    // // Debugging------------------------------------------------
+    // console.log(
+    //   '[ChatContext.disconnect] called. hasClient =',
+    //   !!stompClientRef.current
+    // );
 
     if (!stompClientRef.current) return;
 

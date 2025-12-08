@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
 import propertyService from '../services/propertyService';
-import { getStatusColor, getStatusLabel } from '../utils/constants';
+import { getStatusColor, getStatusLabel, getTypeLabel } from '../utils/constants';
 import PropertyFilters from '../components/common/PropertyFilters';
 
 const BrowseProperties = () => {
@@ -29,13 +29,31 @@ const BrowseProperties = () => {
   // Apply filters
   useEffect(() => {
     applyFilters();
-  }, [applyFilters]);
+  }, [properties, filters]);
 
   const fetchProperties = async () => {
     try {
       setLoading(true);
-      const data = await propertyService.getAllProperties();
-      setProperties(data);
+      let data;
+
+      // Use backend filters for optimal performance
+      if (filters.propertyType !== 'ALL') {
+        data = await propertyService.getPropertiesByType(filters.propertyType);
+        data = data || [];
+      } else if (filters.searchTerm.trim()) {
+        // For city search, use backend city filter
+        const cityKeyword = filters.searchTerm.toLowerCase();
+        const allData = await propertyService.getAllProperties();
+        data = allData.filter(prop =>
+          prop.city?.toLowerCase().includes(cityKeyword) ||
+          prop.title?.toLowerCase().includes(cityKeyword) ||
+          prop.address?.toLowerCase().includes(cityKeyword)
+        );
+      } else {
+        data = await propertyService.getAllProperties();
+      }
+
+      setProperties(data || []);
     } catch (error) {
       console.error('Failed to fetch properties:', error);
       setProperties([]);
@@ -44,34 +62,22 @@ const BrowseProperties = () => {
     }
   };
 
-
-  const applyFilters = useCallback(() => {
+  const applyFilters = () => {
     let filtered = [...properties];
 
-
+    // Filter for NOT_RENTED status (always show available properties)
     filtered = filtered.filter(prop => prop.status === 'NOT_RENTED');
 
-    if (filters.propertyType !== 'ALL') {
-      filtered = filtered.filter(prop =>
-        (prop.type || '').toUpperCase() === filters.propertyType.toUpperCase()
-      );
-    }
+    // Apply price range filters (client-side only)
     if (filters.minPrice) {
       filtered = filtered.filter(prop => prop.price >= parseInt(filters.minPrice));
     }
     if (filters.maxPrice) {
       filtered = filtered.filter(prop => prop.price <= parseInt(filters.maxPrice));
     }
-    if (filters.searchTerm.trim()) {
-      const term = filters.searchTerm.toLowerCase();
-      filtered = filtered.filter(prop => 
-        prop.title?.toLowerCase().includes(term) ||
-        prop.address?.toLowerCase().includes(term) ||
-        prop.city?.toLowerCase().includes(term)
-      );
-    }
+
     setFilteredProperties(filtered);
-  }, [filters, properties]);
+  };
 
   // Handle filter change from PropertyFilters
   const handleFilterChange = (name, value) => {
@@ -175,29 +181,53 @@ const BrowseProperties = () => {
           </div>
         ) : (
           <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
-            {filteredProperties.map((property) => (
-              <div 
-                key={property.id} 
-                className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:scale-[1.02] cursor-pointer"
-                onClick={() => navigate(`/properties/${property.id}`)}
-              >
-                {/* Property Image Placeholder */}
-                <div className="relative h-48 bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center">
-                  <span className="text-6xl">
-                    {property.type === 'HOUSE' ? '🏠' : '🏢'}
-                  </span>
-                  <div className="absolute top-3 right-3">
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(property.status)}`}>
-                      {getStatusLabel(property.status)}
-                    </span>
+            {filteredProperties.map((property) => {
+              const coverImage = property.imageUrls?.[0] || property.images?.[0]?.url || null;
+              return (
+                <div 
+                  key={property.id} 
+                  className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:scale-[1.02] cursor-pointer"
+                  onClick={() => navigate(`/properties/${property.id}`)}
+                >
+                  {/* Property Image */}
+                  <div className="relative h-48 bg-gray-100 flex items-center justify-center overflow-hidden">
+                    {coverImage && (
+                      <img
+                        src={coverImage}
+                        alt={property.title || 'Property cover'}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.classList.add('hidden');
+                          const placeholder = e.currentTarget.parentElement?.querySelector('[data-image-placeholder]');
+                          if (placeholder) {
+                            placeholder.classList.remove('hidden');
+                          }
+                        }}
+                      />
+                    )}
+                    <div
+                      data-image-placeholder
+                      className={`flex flex-col items-center justify-center text-gray-400 ${coverImage ? 'hidden' : ''}`}
+                    >
+                      <svg className="w-12 h-12 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M3 14l4-4 3 3 4-4 7 7" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M14 7h.01" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      <span className="text-sm">No images yet</span>
+                    </div>
+                    <div className="absolute top-3 right-3">
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(property.status)}`}>
+                        {getStatusLabel(property.status)}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                {/* Property Details */}
-                <div className="p-5">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-1">
-                    {property.title}
-                  </h3>
+                  {/* Property Details */}
+                  <div className="p-5">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-1">
+                      {property.title}
+                    </h3>
                   
                   <div className="flex items-center text-sm text-gray-600 mb-3">
                     <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -207,31 +237,33 @@ const BrowseProperties = () => {
                     {property.city}
                   </div>
 
-                  <p className="text-sm text-gray-500 mb-3 line-clamp-2">
+                  <p className="text-sm text-gray-500 mb-1">
                     {property.description || 'No description available'}
                   </p>
+                  <p className="text-xs text-gray-500 mb-3">Type: {getTypeLabel(property.type)}</p>
 
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-2xl font-bold text-purple-600">
-                        ${property.price?.toLocaleString()}
-                      </span>
-                      <span className="text-gray-600 text-sm">/month</span>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-2xl font-bold text-purple-600">
+                          ${property.price?.toLocaleString()}
+                        </span>
+                        <span className="text-gray-600 text-sm">/month</span>
+                      </div>
+                      <Button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/properties/${property.id}`);
+                        }}
+                        variant="outline"
+                        size="sm"
+                      >
+                        View Details
+                      </Button>
                     </div>
-                    <Button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/properties/${property.id}`);
-                      }}
-                      variant="outline"
-                      size="sm"
-                    >
-                      View Details
-                    </Button>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

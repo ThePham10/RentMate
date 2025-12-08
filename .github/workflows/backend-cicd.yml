@@ -3,8 +3,8 @@ name: Backend CI/CD
 
 on:
   push:
+    branches: [ dev, main ]
 
-    branches: [ dev ]  
     paths:
       - 'RentMate-BE/**'
       - '.github/workflows/backend-cicd.yml'
@@ -19,7 +19,8 @@ jobs:
 
   build-and-test:
     runs-on: ubuntu-latest
-    
+
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -34,11 +35,16 @@ jobs:
       - name: Make mvnw executable
         run: chmod +x mvnw
 
-      - name: Build with Maven
-        run: ./mvnw clean install -DskipTests
 
-      - name: Run tests
-        run: ./mvnw test
+      - name: Build & Test
+        run: ./mvnw clean verify
+
+      - name: Upload test reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-report
+          path: RentMate-BE/target/surefire-reports/**/* 
+
 
 
   docker-build-push:
@@ -58,7 +64,9 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Build and push Docker image
+
+      - name: Build & Push Docker image
+
         uses: docker/build-push-action@v5
         with:
           context: ./RentMate-BE
@@ -72,6 +80,7 @@ jobs:
 
       - name: Image pushed successfully
         run: |
-          echo " Docker image pushed successfully!"
-          echo " tony26112004/sept:backend-latest"
-          echo " tony26112004/sept:backend-${{ github.sha }}"
+          echo "Backend Docker image pushed!"
+          echo "Image: tony26112004/sept:backend-latest"
+          echo "Commit tag: tony26112004/sept:backend-${{ github.sha }}"
+
