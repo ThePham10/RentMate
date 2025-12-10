@@ -13,4 +13,11 @@ public interface FileStorageService {
      */
     String uploadFile(MultipartFile file, String folderName) throws IOException;
     List<String> uploadFiles(List<MultipartFile> files, String folderName) throws IOException;
+    
+    /**
+     * Delete a file from cloud storage using its URL.
+     * @param fileUrl The public URL of the file to delete
+     * @throws IOException if deletion fails
+     */
+    void deleteFile(String fileUrl) throws IOException;
 }

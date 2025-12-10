@@ -19,4 +19,3 @@ public class Status {
     @Column(length = 30, unique = true, nullable = false)
     private StatusName name;
 }
-

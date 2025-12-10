@@ -23,14 +23,12 @@ const AppLayout = ({ children, showTabs = false }) => {
     { name: 'Payment', path: '/payment' },
     { name: 'Maintenance', path: '/maintenance' },
     { name: 'Message', path: '/message' },
-    { name: 'Document', path: '/document' }
   ] : [
     { name: 'My lease', path: '/my-lease' },
     { name: 'Browse Property', path: '/browse-properties' },
     { name: 'Payment', path: '/payment' },
     { name: 'Maintenance', path: '/maintenance' },
     { name: 'Message', path: '/message' },
-    { name: 'Document', path: '/document' }
   ];
 
   const handleLogout = () => {

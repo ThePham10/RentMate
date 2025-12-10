@@ -1,0 +1,79 @@
+name: Frontend CI/CD
+
+on:
+  push:
+    branches: [ dev, main ]
+    paths:
+      - 'RentMate-FE/**'
+      - '.github/workflows/frontend-cicd.yml'
+
+defaults:
+  run:
+    working-directory: RentMate-FE
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: RentMate-FE/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ secrets.API_URL }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: RentMate-FE/dist 
+
+
+  docker-build-push:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build & Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./RentMate-FE
+          file: ./RentMate-FE/Dockerfile
+          push: true
+          tags: |
+            tony26112004/sept:frontend-latest
+            tony26112004/sept:frontend-${{ github.sha }}
+          build-args: |
+            VITE_API_BASE_URL=${{ secrets.API_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image pushed successfully
+        run: |
+          echo "Frontend Docker image pushed!"
+          echo "Image: tony26112004/sept:frontend-latest"
+          echo "Commit tag: tony26112004/sept:frontend-${{ github.sha }}"

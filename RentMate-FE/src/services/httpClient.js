@@ -10,20 +10,22 @@ class HttpClient {
     const url = `${this.baseURL}${endpoint}`;
     const token = getToken();
     
-
     const isFormData = options.body instanceof FormData;
     
+    const headers = {
+      // Don't set Content-Type for FormData - browser will set it with boundary
+      ...(!isFormData && { 'Content-Type': 'application/json' }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers
+    };
+    
     const config = {
-      headers: {
-
-        ...(!isFormData && { 'Content-Type': 'application/json' }),
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers
-      },
-      ...options
+      ...options,
+      headers
     };
 
     console.log('Request:', options.method || 'GET', url);
+    console.log('Is FormData:', isFormData);
     if (token) console.log('Token:', token.substring(0, 20) + '...');
 
     try {
@@ -42,16 +44,15 @@ class HttpClient {
         throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
       }
 
-const contentType = response.headers.get("content-type");
-    if (contentType && contentType.indexOf("application/json") !== -1) {
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.indexOf("application/json") !== -1) {
         const data = await response.json();
         console.log('Response data:', data);
         return data;
-    } else {
-
+      } else {
         console.log('Response data: (Non-JSON)');
         return response.ok; 
-    }
+      }
     } catch (error) {
       console.error('HTTP request failed:', error);
       throw error;

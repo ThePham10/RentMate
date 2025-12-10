@@ -21,4 +21,12 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, UUID> 
             @Param("user1Id") UUID user1Id,
             @Param("user2Id") UUID user2Id
     );
+
+    @Query("SELECT DISTINCT CASE " +
+            "WHEN m.senderId = :userId THEN m.receiverId " +
+            "ELSE m.senderId " +
+            "END as partnerId " +
+            "FROM ChatMessage m " +
+            "WHERE m.senderId = :userId OR m.receiverId = :userId")
+    List<UUID> findConversationPartnerIds(@Param("userId") UUID userId);
 }

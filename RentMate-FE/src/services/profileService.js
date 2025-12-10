@@ -67,6 +67,16 @@ export const profileService = {
       console.error('Get public profile error:', error);
       throw error;
     }
+  },
+
+  searchUserByEmail: async (email) => {
+    try {
+      const response = await httpClient.get(`${API_ENDPOINTS.PROFILE}/search?email=${encodeURIComponent(email)}`);
+      return response.data || response;
+    } catch (error) {
+      console.error('Search user error:', error);
+      throw error;
+    }
   }
 };
 

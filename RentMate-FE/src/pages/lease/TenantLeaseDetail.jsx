@@ -1,0 +1,233 @@
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import AppLayout from '../../components/common/AppLayout';
+import Button from '../../components/common/Button';
+import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
+import profileService from '../../services/profileService';
+
+const invoiceStatusClasses = {
+  PAID: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+  DUE: 'bg-amber-50 text-amber-700 border-amber-100',
+  FAILED: 'bg-rose-50 text-rose-700 border-rose-100',
+};
+
+function TenantLeaseDetail() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [landlord, setLandlord] = useState(null);
+  const lease = location.state?.lease || null;
+
+  useEffect(() => {
+    if (!lease) return;
+    const landlordId = lease.landlordID || lease.landlordId;
+    if (!landlordId) return;
+    const fetchLandlordInfo = async () => {
+      try {
+        const respond = await profileService.getPublicProfile(landlordId);
+        setLandlord(respond || null);
+      } catch (err) {
+        console.error('Failed to load landlord profile', err);
+        setLandlord(null);
+      }
+    };
+    fetchLandlordInfo();
+  }, [lease]);
+
+
+
+  if (!lease) {
+    return (
+      <AppLayout>
+        <div className="mx-auto max-w-4xl px-4 py-8 space-y-4">
+          <p className="text-sm text-gray-600">Lease details not available. Please reopen from your leases list.</p>
+          <Button variant="outline" onClick={() => navigate('/my-leases')}>
+            Back to leases
+          </Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
+
+  const property = lease.property || {};
+  const docUrl = lease.documentURL || lease.documentUrl || null;
+  const rentPerMonth = property.price || lease.rentPerMonth;
+  const targetLandlordEmail = landlord?.email ||  null;
+
+  const handleContactLandlord = () => {
+    if (!targetLandlordEmail) return;
+    navigate('/message', { state: { targetEmail: targetLandlordEmail } });
+  };
+
+  return (
+    <AppLayout>
+      <div className="mx-auto max-w-5xl px-4 py-8">
+        {/* Back button */}
+        <button
+          onClick={() => navigate(-1)}
+          className="flex items-center text-gray-600 hover:text-gray-900 mb-6"
+        >
+          <svg
+            className="w-5 h-5 mr-2"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          Back
+        </button>
+
+        {/* Header card */}
+        <div className="bg-white rounded-2xl shadow-sm p-6 mb-6">
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <h1 className="text-2xl font-bold text-gray-900">
+                  {property.title || lease.propertyTitle || 'Lease detail'}
+                </h1>
+                <LeaseStatusBadge status={lease.status} />
+              </div>
+              <p className="text-sm text-gray-600">
+                {property.address || lease.propertyAddress || 'Address unavailable'}
+                {property.city || lease.city ? `, ${property.city || lease.city}` : ''}
+              </p>
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                <MetaBlock
+                  label="Lease period"
+                  value={`${lease.startDate || 'N/A'} – ${lease.endDate || 'N/A'}`}
+                />
+                <MetaBlock
+                  label="Rent"
+                  value={rentPerMonth ? `$${Number(rentPerMonth).toLocaleString()} /month` : '—'}
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 w-full md:w-44">
+              <Button className="w-full !py-2 rounded-full text-sm" onClick={() => navigate('/payment')}>
+                Pay now
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full !py-2 rounded-full text-sm"
+                onClick={handleContactLandlord}
+                disabled={!targetLandlordEmail}
+              >
+                Contact landlord
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Main content grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left: landlord + document */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Landlord info */}
+            <section className="bg-white rounded-2xl shadow-sm p-5">
+              <h2 className="text-sm font-semibold text-gray-900 mb-3">Landlord</h2>
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white overflow-hidden">
+                  {landlord?.avatarUrl ? (
+                    <img
+                      src={landlord.avatarUrl}
+                      alt={landlord.fullName || landlord.email}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    (landlord?.fullName || lease.landlordName || lease.landlordEmail || 'L')
+                      .charAt(0)
+                      .toUpperCase()
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-gray-900 leading-relaxed">
+                    {landlord?.fullName || lease.landlordName || 'Landlord'}
+                  </p>
+                  <p className="text-xs text-gray-500 leading-relaxed">
+                    {landlord?.email || lease.landlordEmail || '—'}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Lease document */}
+            <section className="bg-white rounded-2xl shadow-sm p-5">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-semibold text-gray-900">Lease document</h2>
+                {docUrl && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.open(docUrl, '_blank', 'noopener')}
+                  >
+                    Open in new tab
+                  </Button>
+                )}
+              </div>
+
+              {docUrl ? (
+                <div className="border border-gray-200 rounded-lg overflow-hidden h-[520px]">
+                  <iframe title="Lease document" src={docUrl} className="w-full h-full" />
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">No document uploaded for this lease.</p>
+              )}
+            </section>
+          </div>
+
+          {/* Right: invoices */}
+          <div className="lg:col-span-1 space-y-6">
+            <section className="bg-white rounded-2xl shadow-sm p-5">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-semibold text-gray-900">Invoices</h2>
+                <span className="text-xs text-gray-500">{lease.invoices?.length || 0} total</span>
+              </div>
+              {!lease.invoices || lease.invoices.length === 0 ? (
+                <p className="text-sm text-gray-500">No invoices yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {lease.invoices.map((inv) => (
+                    <div
+                      key={inv.id}
+                      className="border border-gray-100 rounded-lg px-3 py-2 flex items-center justify-between"
+                    >
+                      <div>
+                        <p className="text-xs font-medium text-gray-900">{inv.id}</p>
+                        <p className="text-xs text-gray-500">
+                          {inv.date} · {inv.description}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1">
+                        <p className="text-sm font-semibold text-gray-900">${inv.amount.toLocaleString()}</p>
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                            invoiceStatusClasses[inv.status] || invoiceStatusClasses.DUE
+                          }`}
+                        >
+                          {inv.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  );
+}
+
+function MetaBlock({ label, value, helper }) {
+  return (
+    <div>
+      <p className="text-xs text-gray-500">{label}</p>
+      <p className="text-sm font-medium text-gray-900">{value}</p>
+      {helper && <p className="text-xs text-gray-500">{helper}</p>}
+    </div>
+  );
+}
+
+export default TenantLeaseDetail;

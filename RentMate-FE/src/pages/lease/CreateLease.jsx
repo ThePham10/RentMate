@@ -1,0 +1,436 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import AppLayout from '../../components/common/AppLayout';
+import Button from '../../components/common/Button';
+import Input from '../../components/common/Input';
+import profileService from '../../services/profileService'
+import propertyService from '../../services/propertyService';
+import leaseService from '../../services/leaseService';
+import PropertyDetailPage from '../PropertyDetailPage';
+
+function CreateLease() {
+  const { propertyId } = useParams();
+  const navigate = useNavigate();
+    
+  const [property, setProperty] = useState(null);
+  const [loadingProperty, setLoadingProperty] = useState(true);
+
+  const [title, setTitle] = useState('');
+  const [tenantEmail, setTenantEmail] = useState('');
+  const [tenantSearchLoading, setTenantSearchLoading] = useState(false);
+  const [tenantResult, setTenantResult] = useState(null);
+
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [rentPerMonth, setRentPerMonth] = useState('');
+  const [deposit, setDeposit] = useState('');
+  const [sumError, setSumError] = useState('');
+
+  const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Load property details
+  useEffect(() => {
+    const fetchProperty = async () => {
+      try {
+        setLoadingProperty(true);
+        const data = await propertyService.getPropertyById(propertyId);
+        setProperty(data);
+        if (data?.price) {
+          setRentPerMonth(String(data.price));
+        }
+        if (data?.title) {
+          setTitle(`Lease for ${data.title}`);
+        }
+      } catch (error) {
+        console.error('Failed to fetch property:', error);
+        setProperty(null);
+      } finally {
+        setLoadingProperty(false);
+      }
+    };
+    fetchProperty();
+  }, [propertyId]);
+
+  // Derived: number of months between start & end
+  const months = useMemo(() => {
+    if (!startDate || !endDate) return 0;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
+      return 0;
+    }
+    const years = end.getFullYear() - start.getFullYear();
+    const monthsDiff = end.getMonth() - start.getMonth() + years * 12;
+    return Math.max(monthsDiff || 0, 1);
+  }, [startDate, endDate]);
+
+  const totalRent = useMemo(() => {
+    const rent = Number(rentPerMonth) || 0;
+    return rent * months;
+  }, [rentPerMonth, months]);
+
+  const firstPaymentAmount = useMemo(() => {
+    const rent = Number(rentPerMonth) || 0;
+    const dep = Number(deposit) || 0;
+    return rent + dep;
+  }, [rentPerMonth, deposit]);
+
+  const handleSearchTenant = async (e) => {
+    e.preventDefault();
+    if (!tenantEmail.trim()) {
+      setTenantResult(null);
+      return;
+    }
+    try {
+      setTenantSearchLoading(true);
+      const user = await profileService.searchUserByEmail(tenantEmail.trim());
+      setTenantResult(user);
+    } catch (error) {
+      console.error('Tenant search failed:', error);
+      setTenantResult(null);
+    } finally {
+      setTenantSearchLoading(false);
+    }
+  };
+
+  const validate = () => {
+    const nextErrors = {};
+    if (!title.trim()) nextErrors.title = 'Please enter a lease title';
+    if (!tenantEmail.trim()) nextErrors.tenantEmail = 'Please enter tenant email';
+    if (!startDate) nextErrors.startDate = 'Please select a start date';
+    if (!endDate) nextErrors.endDate = 'Please select an end date';
+    if (!rentPerMonth || Number(rentPerMonth) <= 0) {
+      nextErrors.rentPerMonth = 'Enter a valid monthly rent';
+    }
+    if (months <= 0) {
+      nextErrors.dateRange = 'End date must be after start date';
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSumError('');
+    if (!validate()) return;
+
+    try {
+      setIsSubmitting(true);
+      await leaseService.createLease({
+        property,
+        tenantEmail,
+        title,
+        startDate: new Date(startDate).toISOString(),
+        endDate: new Date(endDate).toISOString(),
+        // months,
+        // rentPerMonth: Number(rentPerMonth),
+        // deposit: Number(deposit) || 0,
+        // totalRent,
+      });
+
+      // For now, navigate to property leases page
+      navigate(`/landlord/properties/${propertyId}/leases`);
+    } catch (error) {
+      console.error('Failed to create lease:', error);
+      setSumError('Failed to create lease. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <AppLayout>
+      <div className="mx-auto max-w-5xl px-4 py-8">
+        {/* Back button */}
+        <button
+          onClick={() => navigate(-1)}
+          className="flex items-center text-gray-600 hover:text-gray-900 mb-4"
+        >
+          <svg
+            className="w-5 h-5 mr-2"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          Back
+        </button>
+
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-gray-900">Create new lease</h1>
+          {loadingProperty ? (
+            <p className="mt-1 text-sm text-gray-500">
+              Loading property details…
+            </p>
+          ) : property ? (
+            <p className="mt-1 text-sm text-gray-600">
+              For property:{' '}
+              <span className="font-medium text-gray-900">
+                {property.title}
+              </span>{' '}
+              · {property.address}, {property.city}
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-red-500">
+              Could not load property details.
+            </p>
+          )}
+        </div>
+
+        {/* Error banner */}
+        {sumError && (
+          <div className="mb-4 bg-red-50 border border-red-100 text-red-700 text-sm rounded-lg px-4 py-2">
+            {sumError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left: main fields */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="bg-white rounded-lg shadow-sm p-5 space-y-4">
+              <Input
+                label="Lease title"
+                name="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. 12-month lease for Unit 3B"
+                error={errors.title}
+              />
+
+              {/* Tenant email + search */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Tenant email
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    value={tenantEmail}
+                    onChange={(e) => setTenantEmail(e.target.value)}
+                    placeholder="tenant@example.com"
+                    className={`flex-1 input-field ${
+                      errors.tenantEmail ? 'input-error' : ''
+                    }`}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleSearchTenant}
+                    loading={tenantSearchLoading}
+                  >
+                    Search
+                  </Button>
+                </div>
+                {errors.tenantEmail && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {errors.tenantEmail}
+                  </p>
+                )}
+                {tenantResult && (
+                  <div className="mt-3 flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                    <div className="h-8 w-8 rounded-full bg-purple-500 text-white flex items-center justify-center text-xs font-semibold">
+                      {tenantResult.fullName
+                        ? tenantResult.fullName.charAt(0).toUpperCase()
+                        : tenantResult.email?.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {tenantResult.fullName || 'Found tenant'}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {tenantResult.email}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Start date
+                  </label>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className={`input-field w-full ${
+                      errors.startDate ? 'input-error' : ''
+                    }`}
+                  />
+                  {errors.startDate && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {errors.startDate}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    End date
+                  </label>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className={`input-field w-full ${
+                      errors.endDate || errors.dateRange ? 'input-error' : ''
+                    }`}
+                  />
+                  {(errors.endDate || errors.dateRange) && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {errors.endDate || errors.dateRange}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Rent & deposit */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Rent per month
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={rentPerMonth}
+                    onChange={(e) => setRentPerMonth(e.target.value)}
+                    className={`input-field w-full ${
+                      errors.rentPerMonth ? 'input-error' : ''
+                    }`}
+                  />
+                  {errors.rentPerMonth && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {errors.rentPerMonth}
+                    </p>
+                  )}
+                </div>
+                {/* <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Deposit (optional)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={deposit}
+                    onChange={(e) => setDeposit(e.target.value)}
+                    className="input-field w-full"
+                  />
+                </div> */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Duration (months)
+                  </label>
+                  <input
+                    type="text"
+                    value={months || ''}
+                    readOnly
+                    className="input-field w-full bg-gray-50"
+                    placeholder="Auto-calculated"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Document upload */}
+            {/* <div className="bg-white rounded-lg shadow-sm p-5">
+              <h2 className="text-sm font-semibold text-gray-900 mb-2">
+                Lease documents
+              </h2>
+              <p className="text-xs text-gray-500 mb-3">
+                Upload the signed lease agreement and any supporting documents. Tenants will
+                be able to download these from their &quot;My Leases&quot; page.
+              </p>
+              <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 flex flex-col items-center justify-center gap-2">
+                <p className="text-sm text-gray-600">
+                  Drag &amp; drop files here, or click to upload
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => console.log('Open file picker')}
+                >
+                  Upload files
+                </Button>
+                <p className="text-xs text-gray-400">
+                  PDF or image files up to 10MB.
+                </p>
+              </div>
+            </div> */}
+          </div>
+
+          {/* Right: Summary + actions */}
+          <div className="lg:col-span-1 space-y-4">
+            <div className="bg-white rounded-lg shadow-sm p-5">
+              <h2 className="text-sm font-semibold text-gray-900 mb-3">
+                Lease summary
+              </h2>
+              <div className="space-y-2 text-sm">
+                <SummaryRow label="Rent per month" value={formatCurrency(rentPerMonth)} />
+                <SummaryRow label="Duration" value={months ? `${months} months` : '—'} />
+                <SummaryRow label="Total rent" value={totalRent ? formatCurrency(totalRent) : '—'} />
+                {/* <SummaryRow label="Deposit" value={deposit ? formatCurrency(deposit) : '$0'} /> */}
+                <div className="border-t border-gray-100 pt-2 mt-2">
+                  <SummaryRow
+                    label="First payment amount"
+                    value={firstPaymentAmount ? formatCurrency(firstPaymentAmount) : '—'}
+                    highlight
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    Typically deposit + first month&apos;s rent.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow-sm p-5">
+              <div className="flex flex-col gap-2">
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  loading={isSubmitting}
+                >
+                  Create lease
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => navigate(`/landlord/properties/${propertyId}/leases`)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </AppLayout>
+  );
+}
+
+function SummaryRow({ label, value, highlight }) {
+  return (
+    <div className="flex items-center justify-between text-sm">
+      <span className="text-gray-500">{label}</span>
+      <span
+        className={
+          highlight ? 'font-semibold text-purple-600' : 'font-medium text-gray-900'
+        }
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function formatCurrency(value) {
+  const num = Number(value) || 0;
+  return `$${num.toLocaleString()}`;
+}
+
+export default CreateLease;
