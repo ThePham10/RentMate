@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
-          cache-dependency-path: RentMate-FE/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -45,12 +45,14 @@ jobs:
       - name: Check if Docker tag already exists
         run: |
           TAG=frontend-${{ github.sha }}
-          EXISTS=$(curl -s https://hub.docker.com/v2/repositories/tony26112004/sept/tags/${TAG}/ | grep -c "name")
-          if [ "$EXISTS" -eq 1 ]; then
-            echo "Tag $TAG already exists. Skipping build and push."
+          STATUS=$(curl -o /dev/null -s -w "%{http_code}" \
+            https://hub.docker.com/v2/repositories/tony26112004/sept/tags/${TAG}/)
+
+          if [ "$STATUS" -eq 200 ]; then
+            echo "Tag exists → skip"
             exit 0
           else
-            echo "Tag $TAG does not exist. Continuing..."
+            echo "Tag not found → continue"
           fi
 
       - name: Set up Docker Buildx
@@ -68,13 +70,12 @@ jobs:
           context: ./RentMate-FE
           file: ./RentMate-FE/Dockerfile
           push: true
+          no-cache: true
+          build-args: |
+            VITE_API_BASE_URL=${{ secrets.API_URL }}
           tags: |
             tony26112004/sept:frontend-latest
             tony26112004/sept:frontend-${{ github.sha }}
-          build-args: |
-            VITE_API_BASE_URL=${{ secrets.API_URL }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Image pushed successfully
         run: |

@@ -43,12 +43,14 @@ jobs:
       - name: Check if Docker tag already exists
         run: |
           TAG=backend-${{ github.sha }}
-          EXISTS=$(curl -s https://hub.docker.com/v2/repositories/tony26112004/sept/tags/${TAG}/ | grep -c "name")
-          if [ "$EXISTS" -eq 1 ]; then
-            echo "Tag $TAG already exists. Skipping build and push."
+          STATUS=$(curl -o /dev/null -s -w "%{http_code}" \
+            https://hub.docker.com/v2/repositories/tony26112004/sept/tags/${TAG}/)
+
+          if [ "$STATUS" -eq 200 ]; then
+            echo "Tag exists → skip"
             exit 0
           else
-            echo "Tag $TAG does not exist. Continuing..."
+            echo "Tag not found → continue"
           fi
 
       - name: Set up Docker Buildx
@@ -66,11 +68,10 @@ jobs:
           context: ./RentMate-BE
           file: ./RentMate-BE/Dockerfile
           push: true
+          no-cache: true
           tags: |
             tony26112004/sept:backend-latest
             tony26112004/sept:backend-${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Image pushed successfully
         run: |

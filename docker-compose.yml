@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+
+  rentmate-be:
+    build:
+      context: ./RentMate-BE
+      dockerfile: Dockerfile
+    image: rentmate-be:latest
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  rentmate-fe:
+    build:
+      context: ./RentMate-FE
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:9090
+    image: rentmate-fe:latest
+    ports:
+      - "5173:80"
+    depends_on:
+      - rentmate-be
+    restart: unless-stopped
