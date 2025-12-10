@@ -2,7 +2,7 @@ name: Frontend CI/CD
 
 on:
   push:
-    branches: [ dev, main ]
+    branches: [ main ]
     paths:
       - 'RentMate-FE/**'
       - '.github/workflows/frontend-cicd.yml'

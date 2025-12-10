@@ -2,7 +2,7 @@ name: Backend CI/CD
 
 on:
   push:
-    branches: [ dev, main ]
+    branches: [ main ]
     paths:
       - 'RentMate-BE/**'
       - '.github/workflows/backend-cicd.yml'
