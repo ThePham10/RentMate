@@ -1,59 +1,109 @@
-Definition of Done (DoD) - RentMate Project
+# Definition of Done (DoD) – RentMate Project
 
-Applies to all Product Backlog Items (PBIs).
+**Applies to all Product Backlog Items (PBIs).**  
+A PBI is considered **“Done”** only when **all** of the following criteria are met.
 
-A PBI is considered "Done" only when all of the following criteria are met:
+---
 
-1. Code Quality & Architecture
+## 1. Code Quality & Architecture
 
-Backend: Written in Java (Spring Boot) following the Modular Monolith architecture.
+### Backend (Java – Spring Boot)
+- Follows **Modular Monolith** architecture.
+- Clear separation of layers: Controllers ↔ Services ↔ Domain.
+- No dead code, commented-out code, or TODOs.
 
-Frontend: Written in ReactJS with TailwindCSS, utilizing the defined Component -> Hook -> Service pattern.
+### Frontend (React + TailwindCSS)
+- Follows the **Component → Hook → Service** pattern.
+- UI logic extracted into hooks; data logic moved to services.
+- Adheres to project styling conventions.
 
-Clean Code: No "dead code," commented-out blocks, or TODOs left in the codebase.
+### General Code Quality
+- No unused imports or redundant logic.
+- Follows formatting standards:
+  - **Prettier** for JS/TS.
+  - **Google Java Style** for backend.
+- Code is **modular**, low coupling, high cohesion.
+- Business logic does not live in controllers or views.
 
-Formatting: Adheres to the project's standard styling (e.g., Prettier for JS, Google Java Style for Backend).
+---
 
-Refactoring: Code is modular, low-coupling, and efficient; strictly separates business logic from controllers/views.
+## 2. Testing
 
-2. Testing
+### Unit Testing
+- Backend: **JUnit 5** tests implemented or updated.
+- Frontend: **Jest + React Testing Library** tests for new components.
 
-Unit Tests: - Backend: JUnit 5 tests added/updated.
+### Integration Testing
+- Run against local/Dockerized **PostgreSQL** that mirrors Supabase schema.
+- All tests pass locally and on the CI pipeline.
 
-Frontend: Jest/React Testing Library tests for new components.
+### Coverage Requirements
+- Includes:
+  - Happy paths  
+  - Edge cases  
+  - Negative scenarios  
+- No critical path left untested.
 
-Integration Tests: Verified against a local or Dockerized PostgreSQL instance (mirroring Supabase schema).
+---
 
-Execution: All tests (Unit & Integration) pass locally and on the CI pipeline without failures.
+## 3. Security & Data
 
-Coverage: Happy paths, edge cases, and negative scenarios are covered.
+### Security
+- Input validation added and verified.
+- Authentication/Authorization applied to all new endpoints (Spring Security).
+- No unprotected or unintentionally public endpoints.
 
-3. Security & Data
+### Data Persistence
+- Schema changes include a migration script (versioned).
+- Data stored correctly in PostgreSQL and verified.
 
-Security: Input validation verified; Authentication/Authorization checks (Spring Security) applied to all new endpoints.
+### Secrets Management
+- No hardcoded secrets or API keys.
+- All sensitive data loaded via environment variables.
 
-Data Persistence: Database schema changes (migrations) are versioned and tested; data is stored correctly in PostgreSQL.
+---
 
-Secrets: No hardcoded secrets/API keys (e.g., Cloudinary, Mapbox keys) in the source code.
+## 4. User Interface (UI/UX)
 
-4. User Interface (UI/UX)
+### Responsiveness
+- UI displays correctly on **Desktop, Tablet, and Mobile**.
+- Tailwind breakpoints confirmed.
 
-Responsiveness: UI looks and functions correctly on Desktop, Tablet, and Mobile (Tailwind breakpoints verified).
+### Accessibility
+- Includes image `alt` text.
+- Proper tab indexing and focus states.
 
-Accessibility: Basic a11y standards met (alt text on images, correct tab indexing).
+### User Feedback
+- Clear success/error messages (no silent failures).
 
-Feedback: UI provides clear success/error messages to the user (no silent failures).
+---
 
-5. Documentation & Process
+## 5. Documentation & Process
 
-Docs: README, API documentation (Swagger/OpenAPI), and User Guide updated if the feature changes workflow.
+### Documentation
+- README updated when relevant.
+- Swagger/OpenAPI reflects any endpoint changes.
+- User Guide updated for workflow changes.
 
-Version Control: Work completed on a feature branch; PR is peer-reviewed and merged to main/develop with a clean history.
+### Version Control
+- Work done on a dedicated **feature branch**.
+- PR is peer-reviewed and merged cleanly.
+- No unnecessary commits or noise.
 
-Project Management: GitHub Projects card updated; sub-tasks checked off; evidence (screenshots, test execution logs) attached to the issue.
+### Project Management
+- GitHub Projects card updated.
+- All subtasks completed.
+- Evidence attached (screenshots, logs, test results).
 
-6. Shippability
+---
 
-Demoable: Feature functions as intended in a demo environment.
+## 6. Shippability
 
-Deployable: Build artifacts (JARs, static bundles) generate successfully via ./mvnw or npm build.
+### Demo-Ready
+- Feature functions correctly in a demo or staging environment.
+
+### Deployable
+- Backend builds successfully via `./mvnw package`.
+- Frontend builds successfully via `npm run build`.
+
+---
