@@ -107,7 +107,8 @@ public class SecurityConfig {
             "http://localhost:*",
             "https://*.amplifyapp.com",
             "https://rentmate.online",
-            "https://www.rentmate.online"
+            "https://www.rentmate.online",
+            "https://api.rentmate.online"
         ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
