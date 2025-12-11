@@ -104,7 +104,10 @@ public class SecurityConfig {
         // Use origin patterns for more flexibility (matches WebSocketConfig approach)
         configuration.setAllowedOriginPatterns(List.of(
             "http://127.0.0.1:*",
-            "http://localhost:*"
+            "http://localhost:*",
+            "https://*.amplifyapp.com",
+            "https://rentmate.online",
+            "https://www.rentmate.online"
         ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
