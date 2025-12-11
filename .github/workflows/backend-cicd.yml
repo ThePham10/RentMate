@@ -1,75 +1,44 @@
-name: Backend CI/CD
+name: Backend CI
 
 on:
-  push:
-    branches: [ dev, main ]
+  pull_request:
     paths:
-      - 'RentMate-BE/**'
-      - '.github/workflows/backend-cicd.yml'
+      - "RentMate-BE/src/**"
+      - "RentMate-BE/pom.xml"
+      - ".github/workflows/backend-ci.yml"
 
-defaults:
-  run:
-    working-directory: RentMate-BE
+  push:
+    branches: [ main ]
+    paths:
+      - "RentMate-BE/src/**"
+      - "RentMate-BE/pom.xml"
+      - ".github/workflows/backend-ci.yml"
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: RentMate-BE
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
-          distribution: 'temurin'
+          distribution: "temurin"
+          java-version: "21"
           cache: maven
 
       - name: Make mvnw executable
         run: chmod +x mvnw
 
-      - name: Build & Test
-        run: ./mvnw clean verify
-
-      - name: Upload test reports
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-test-report
-          path: RentMate-BE/target/surefire-reports/**/* 
-
-
-  docker-build-push:
-    needs: build-and-test
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Build & Push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./RentMate-BE
-          file: ./RentMate-BE/Dockerfile
-          push: true
-          tags: |
-            tony26112004/sept:backend-latest
-            tony26112004/sept:backend-${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Image pushed successfully
-        run: |
-          echo "Backend Docker image pushed!"
-          echo "Image: tony26112004/sept:backend-latest"
-          echo "Commit tag: tony26112004/sept:backend-${{ github.sha }}"
+      - name: Build and run tests
+        run: ./mvnw -B clean test
