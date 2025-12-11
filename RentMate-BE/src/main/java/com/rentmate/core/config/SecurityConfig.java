@@ -124,6 +124,7 @@ public class SecurityConfig {
         // Apply CORS to both API endpoints and WebSocket endpoints
         source.registerCorsConfiguration("/api/**", configuration);
         source.registerCorsConfiguration("/ws/**", configuration);
+        source.registerCorsConfiguration("/**", configuration);
 
         return source;
     }
