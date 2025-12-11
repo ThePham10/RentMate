@@ -6,7 +6,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.Instant;
+import java.time.Instant; // Required for timestamp fields
 import java.util.UUID; // Required for UUID type
 
 @MappedSuperclass
