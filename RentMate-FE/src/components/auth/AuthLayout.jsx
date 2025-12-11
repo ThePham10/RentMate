@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 // import PropTypes from 'prop-types';
+// Layout component for authentication pages (Login, Register, etc.)
 const AuthLayout = ({ children, title, subtitle, showLogo = true }) => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-accent-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
