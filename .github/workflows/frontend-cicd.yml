@@ -9,7 +9,9 @@ on:
       - ".github/workflows/frontend-ci.yml"
 
   push:
+
     branches: [ main, dev ]
+
     paths:
       - "RentMate-FE/src/**"
       - "RentMate-FE/package.json"
