@@ -19,7 +19,7 @@ import LandlordLeaseDetail from './pages/lease/LandlordLeaseDetail';
 import TenantLeaseDetail from './pages/lease/TenantLeaseDetail';
 import PropertyLeases from './pages/lease/PropertyLeases';
 
-  
+// Main application component with routing
 function App() {
   return (
     <AuthProvider>
