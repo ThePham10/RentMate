@@ -1,84 +1,46 @@
-name: Frontend CI/CD
+name: Frontend CI
 
 on:
-  push:
-    branches: [ main ]
+  pull_request:
     paths:
-      - 'RentMate-FE/**'
-      - '.github/workflows/frontend-cicd.yml'
+      - "RentMate-FE/src/**"
+      - "RentMate-FE/package.json"
+      - "RentMate-FE/package-lock.json"
+      - ".github/workflows/frontend-ci.yml"
 
-defaults:
-  run:
-    working-directory: RentMate-FE
+  push:
+    branches: [ main ,dev ]
+    paths:
+      - "RentMate-FE/src/**"
+      - "RentMate-FE/package.json"
+      - "RentMate-FE/package-lock.json"
+      - ".github/workflows/frontend-ci.yml"
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: RentMate-FE
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: RentMate-FE/package-lock.json
+          node-version: "18"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
       - name: Build application
         run: npm run build
-        env:
-          VITE_API_BASE_URL: ${{ secrets.API_URL }}
-
-  docker-build-push:
-    needs: build
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Check if Docker tag already exists
-        run: |
-          TAG=frontend-${{ github.sha }}
-          STATUS=$(curl -o /dev/null -s -w "%{http_code}" \
-            https://hub.docker.com/v2/repositories/tony26112004/sept/tags/${TAG}/)
-
-          if [ "$STATUS" -eq 200 ]; then
-            echo "Tag exists → skip"
-            exit 0
-          else
-            echo "Tag not found → continue"
-          fi
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Build & Push Docker Image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./RentMate-FE
-          file: ./RentMate-FE/Dockerfile
-          push: true
-          no-cache: true
-          build-args: |
-            VITE_API_BASE_URL=${{ secrets.API_URL }}
-          tags: |
-            tony26112004/sept:frontend-latest
-            tony26112004/sept:frontend-${{ github.sha }}
-
-      - name: Image pushed successfully
-        run: |
-          echo "Frontend Docker image pushed!"
-          echo "Image: tony26112004/sept:frontend-latest"
-          echo "Commit tag: tony26112004/sept:frontend-${{ github.sha }}"
