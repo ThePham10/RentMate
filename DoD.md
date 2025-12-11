@@ -11,7 +11,6 @@ A PBI is considered **“Done”** only when **all** of the following criteria a
 - Follows **Modular Monolith** architecture.
 - Clear separation of layers: Controllers ↔ Services ↔ Domain.
 - No dead code, commented-out code, or TODOs.
-- **Password Hashing**: Utilizes BCrypt library for hashing passwords securely.
 
 ### Frontend (React + TailwindCSS)
 - Follows the **Component → Hook → Service** pattern.
@@ -53,6 +52,7 @@ A PBI is considered **“Done”** only when **all** of the following criteria a
 - Input validation added and verified.
 - Authentication/Authorization applied to all new endpoints (Spring Security).
 - No unprotected or unintentionally public endpoints.
+- **Password Hashing**: Utilizes BCrypt library for hashing passwords securely.
 
 ### Data Persistence
 - Schema changes include a migration script (versioned).
