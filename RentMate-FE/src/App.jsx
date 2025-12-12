@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { MessageProvider } from './context/MessageContext';
+import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
@@ -23,7 +24,8 @@ import PropertyLeases from './pages/lease/PropertyLeases';
 function App() {
   return (
     <AuthProvider>
-      <MessageProvider>
+      <ToastProvider position="top-right">
+        <MessageProvider>
         <Router>
           <Routes>
             <Route path="/" element={<LandingPage />} />
@@ -45,7 +47,8 @@ function App() {
 
           </Routes>
         </Router>
-      </MessageProvider>
+        </MessageProvider>
+      </ToastProvider>
     </AuthProvider>
   );
 }

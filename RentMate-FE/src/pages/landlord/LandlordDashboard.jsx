@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
 import profileService from '../../services/profileService';
@@ -31,6 +32,7 @@ import {
 const LandlordDashboard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const toast = useToast();
 
   // State for fetched data
   const [properties, setProperties] = useState([]);
@@ -38,6 +40,7 @@ const LandlordDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [landlordProfile, setLandlordProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
 
   // Fetch landlord's properties
   const fetchProperties = useCallback(async () => {
@@ -47,8 +50,9 @@ const LandlordDashboard = () => {
     } catch (err) {
       console.error('Failed to fetch properties:', err);
       setError('Unable to load properties.');
+      toast.error('Unable to load properties.');
     }
-  }, []);
+  }, [toast]);
 
   // Fetch all leases for landlord's properties
   const fetchLeases = useCallback(async (propertyList) => {
@@ -83,11 +87,14 @@ const LandlordDashboard = () => {
   // Fetch landlord profile for greeting
   useEffect(() => {
     const fetchProfile = async () => {
+      setProfileLoading(true);
       try {
         const profile = await profileService.getProfile();
         setLandlordProfile(profile);
       } catch (err) {
         console.warn('Could not fetch profile:', err);
+      } finally {
+        setProfileLoading(false);
       }
     };
     fetchProfile();
@@ -129,6 +136,9 @@ const LandlordDashboard = () => {
   }, []);
 
   const displayName = landlordProfile?.fullName || user?.email?.split('@')[0] || 'Landlord';
+  
+  // Combined loading state - wait for both properties and profile
+  const isLoading = loading || profileLoading;
 
   // Navigation handlers
   const handleViewProperty = (id) => navigate(`/properties/${id}`);
@@ -158,7 +168,7 @@ const LandlordDashboard = () => {
         )}
 
         {/* Loading state */}
-        {loading ? (
+        {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-600"></div>
             <span className="ml-3 text-gray-600">Loading dashboard...</span>

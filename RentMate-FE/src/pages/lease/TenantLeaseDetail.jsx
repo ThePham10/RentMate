@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useToast } from '../../context/ToastContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
@@ -16,6 +17,7 @@ const invoiceStatusClasses = {
 function TenantLeaseDetail() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const [landlord, setLandlord] = useState(null);
   const lease = location.state?.lease || null;
 
@@ -29,11 +31,12 @@ function TenantLeaseDetail() {
         setLandlord(respond || null);
       } catch (err) {
         console.error('Failed to load landlord profile', err);
+        toast.error('Failed to load landlord information.');
         setLandlord(null);
       }
     };
     fetchLandlordInfo();
-  }, [lease]);
+  }, [lease, toast]);
 
 
 

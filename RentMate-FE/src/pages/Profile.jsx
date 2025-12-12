@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { profileService } from '../services/profileService';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
@@ -9,6 +10,7 @@ import Input from '../components/common/Input';
 const Profile = () => {
   const navigate = useNavigate();
   const { user, logout, updateUser } = useAuth(); 
+  const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -64,7 +66,7 @@ const Profile = () => {
       updateUser(profile);
     } catch (error) {
       console.error('Error fetching profile:', error);
-      setMessage({ type: 'error', text: 'Failed to load profile' });
+      toast.error('Failed to load profile');
     } finally {
       setLoading(false);
     }
@@ -75,12 +77,12 @@ const Profile = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setMessage({ type: 'error', text: 'Please select an image file' });
+      toast.error('Please select an image file');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setMessage({ type: 'error', text: 'Image size must be less than 5MB' });
+      toast.error('Image size must be less than 5MB');
       return;
     }
 
@@ -96,10 +98,10 @@ const Profile = () => {
         avatarFile: file
       }));
 
-      setMessage({ type: 'success', text: 'Image selected. Click "Save Changes" to upload.' });
+      toast.info('Image selected. Click "Save Changes" to upload.');
     } catch (error) {
       console.error('Error selecting image:', error);
-      setMessage({ type: 'error', text: 'Failed to select image' });
+      toast.error('Failed to select image');
     } finally {
       setUploading(false);
     }
@@ -138,17 +140,16 @@ const handleProfileUpdate = async (e) => {
     editData.phoneNumber &&
     (editData.phoneNumber.length < 6 || editData.phoneNumber.length > 11)
   ) {
-    setMessage({ type: 'error', text: 'Phone number must be between 6 and 11 digits.' });
+    toast.error('Phone number must be between 6 and 11 digits.');
     return;
   }
   try {
     setLoading(true);
-    setMessage({ type: '', text: '' });
 
     let newAvatarUrl = editData.avatarUrl;
     if (editData.avatarFile) {
       try {
-        setMessage({ type: 'info', text: 'Uploading avatar...' });
+        toast.info('Uploading avatar...');
         const uploadResponse = await profileService.uploadAvatar(editData.avatarFile);
         newAvatarUrl = uploadResponse.avatarUrl;
         updateUser({ avatarUrl: newAvatarUrl });
@@ -157,10 +158,7 @@ const handleProfileUpdate = async (e) => {
         }
       } catch (uploadError) {
         console.error('Avatar upload failed:', uploadError);
-        setMessage({ 
-          type: 'error', 
-          text: 'Failed to upload avatar: ' + (uploadError.message || 'Unknown error')
-        });
+        toast.error('Failed to upload avatar: ' + (uploadError.message || 'Unknown error'));
         setLoading(false);
         return;
       }
@@ -186,14 +184,11 @@ const handleProfileUpdate = async (e) => {
     updateUser(updatedFullProfile);     
     setProfileData(updatedFullProfile); 
 
-    setMessage({ type: 'success', text: 'Profile updated successfully!' });
+    toast.success('Profile updated successfully!');
     setIsEditing(false);
   } catch (error) {
     console.error('Error updating profile:', error);
-    setMessage({ 
-      type: 'error', 
-      text: error.message || 'Failed to update profile' 
-    });
+    toast.error(error.message || 'Failed to update profile');
   } finally {
     setLoading(false);
   }
@@ -203,21 +198,20 @@ const handleProfileUpdate = async (e) => {
     e.preventDefault();
 
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setMessage({ type: 'error', text: 'New passwords do not match' });
+      toast.error('New passwords do not match');
       return;
     }
 
     if (passwordData.newPassword.length < 8) {
-      setMessage({ type: 'error', text: 'Password must be at least 8 characters' });
+      toast.error('Password must be at least 8 characters');
       return;
     }
 
     try {
       setLoading(true);
-      setMessage({ type: '', text: '' });
 
 
-      setMessage({ type: 'success', text: 'Password updated successfully!' });
+      toast.success('Password updated successfully!');
       setPasswordData({
         currentPassword: '',
         newPassword: '',
@@ -226,10 +220,7 @@ const handleProfileUpdate = async (e) => {
       setShowPasswordForm(false);
     } catch (error) {
       console.error('Error updating password:', error);
-      setMessage({ 
-        type: 'error', 
-        text: error.message || 'Failed to update password' 
-      });
+      toast.error(error.message || 'Failed to update password');
     } finally {
       setLoading(false);
     }
@@ -243,16 +234,13 @@ const handleProfileUpdate = async (e) => {
     try {
       setLoading(true);
       await profileService.deleteAccount();
-      setMessage({ type: 'success', text: 'Account deleted successfully' });
+      toast.success('Account deleted successfully');
       setTimeout(() => {
         logout();
       }, 2000);
     } catch (error) {
       console.error('Error deleting account:', error);
-      setMessage({ 
-        type: 'error', 
-        text: error.message || 'Failed to delete account' 
-      });
+      toast.error(error.message || 'Failed to delete account');
       setLoading(false);
     }
   };

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/common/AppLayout';
 import LeaseCard from '../components/lease/LeaseCard';
@@ -7,6 +8,7 @@ import leaseService from '../services/leaseService';
 
 const MyLease = () => {
   const { user } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
 
   const [leases, setLeases] = useState([]);
@@ -28,7 +30,7 @@ const MyLease = () => {
         setLeases(Array.isArray(response) ? response : []);
       } catch (err) {
         console.error('Failed to fetch tenant leases', err);
-        setError('Unable to load your leases right now.');
+        toast.error('Unable to load your leases right now.');
         setLeases([]);
       } finally {
         setLoading(false);

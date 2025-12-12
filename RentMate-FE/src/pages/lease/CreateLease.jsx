@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useToast } from '../../context/ToastContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
@@ -12,6 +13,7 @@ import { formatPrice } from '../../utils/constants';
 function CreateLease() {
   const { propertyId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
     
   const [property, setProperty] = useState(null);
   const [loadingProperty, setLoadingProperty] = useState(true);
@@ -133,11 +135,12 @@ function CreateLease() {
         // totalRent,
       });
 
+      toast.success('Lease created successfully!');
       // For now, navigate to property leases page
       navigate(`/landlord/properties/${propertyId}/leases`);
     } catch (error) {
       console.error('Failed to create lease:', error);
-      setSumError('Failed to create lease. Please try again.');
+      toast.error('Failed to create lease. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
