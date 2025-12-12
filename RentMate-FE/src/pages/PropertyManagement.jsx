@@ -7,6 +7,7 @@ import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import propertyService from '../services/propertyService';
 import amenityService from '../services/amenityService';
+import { formatPrice } from '../utils/constants';
 import { 
   PROPERTY_TYPE_OPTIONS, 
   PROPERTY_AMENITY_OPTIONS,
@@ -670,13 +671,13 @@ const PropertyManagement = () => {
             )}
             {filters.minPrice && (
               <span className="bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-sm flex items-center gap-1">
-                Min: ${parseInt(filters.minPrice).toLocaleString('vi-VN')}
+                Min: {formatPrice(parseInt(filters.minPrice))}
                 <button onClick={() => handleFilterChange('minPrice', '')} className="ml-1 text-purple-400 hover:text-purple-700">×</button>
               </span>
             )}
             {filters.maxPrice && (
               <span className="bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-sm flex items-center gap-1">
-                Max: ${parseInt(filters.maxPrice).toLocaleString('vi-VN')}
+                Max: {formatPrice(parseInt(filters.maxPrice))}
                 <button onClick={() => handleFilterChange('maxPrice', '')} className="ml-1 text-purple-400 hover:text-purple-700">×</button>
               </span>
             )}
@@ -798,7 +799,7 @@ const PropertyManagement = () => {
                   </p>
 
                   <p className="text-xl font-bold text-purple-600 mb-4">
-                    ${property.price?.toLocaleString()}/month
+                    {formatPrice(property.price)}/month
                   </p>
 
                   {/* Actions row removed; management icons now float over card */}

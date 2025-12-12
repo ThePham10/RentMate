@@ -5,6 +5,7 @@ import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
 import LeaseStatusBadge from '../components/lease/LeaseStatusBadge';
 import leaseService from '../services/leaseService';
+import { formatPrice } from '../utils/constants';
 
 const MyLease = () => {
   const { user } = useAuth();
@@ -130,7 +131,7 @@ const LeaseCard = ({ lease, onNavigate }) => {
 
           <div className="flex items-center justify-between">
             <div className="text-sm text-gray-700">
-              Rent: {property.price ? `$${Number(property.price).toLocaleString()}` : '—'}
+              Rent: {property.price ? formatPrice(property.price) : '—'}
             </div>
             <Button
               variant="outline"

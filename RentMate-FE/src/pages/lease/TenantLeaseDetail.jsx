@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
+import { ExternalLinkIcon } from '../../components/common/GeneralIcon';
 import profileService from '../../services/profileService';
 
 const invoiceStatusClasses = {
@@ -155,21 +156,23 @@ function TenantLeaseDetail() {
             <section className="bg-white rounded-2xl shadow-sm p-5">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-gray-900">Lease document</h2>
-                {docUrl && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => window.open(docUrl, '_blank', 'noopener')}
-                  >
-                    Open in new tab
-                  </Button>
-                )}
               </div>
-
               {docUrl ? (
-                <div className="border border-gray-200 rounded-lg overflow-hidden h-[520px]">
-                  <iframe title="Lease document" src={docUrl} className="w-full h-full" />
-                </div>
+                <ul className="divide-y divide-gray-100">
+                  <li className="py-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">Lease document</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-primary-600 hover:text-primary-700"
+                      onClick={() => window.open(docUrl, '_blank', 'noopener')}
+                      aria-label="Open document in new tab"
+                    >
+                      <ExternalLinkIcon className="h-6 w-6" />
+                    </button>
+                  </li>
+                </ul>
               ) : (
                 <p className="text-sm text-gray-500">No document uploaded for this lease.</p>
               )}

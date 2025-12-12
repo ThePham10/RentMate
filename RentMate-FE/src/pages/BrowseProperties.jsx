@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
 import propertyService from '../services/propertyService';
-import { getStatusColor, getStatusLabel, getTypeLabel } from '../utils/constants';
+import { getStatusColor, getStatusLabel, getTypeLabel, formatPrice } from '../utils/constants';
 import PropertyFilters from '../components/common/PropertyFilters';
 
 const BrowseProperties = () => {
@@ -130,13 +130,13 @@ const BrowseProperties = () => {
             )}
             {filters.minPrice && (
               <span className="bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-sm flex items-center gap-1">
-                Min: ${parseInt(filters.minPrice).toLocaleString('vi-VN')}
+                Min: {formatPrice(parseInt(filters.minPrice))}
                 <button onClick={() => handleFilterChange('minPrice', '')} className="ml-1 text-purple-400 hover:text-purple-700">×</button>
               </span>
             )}
             {filters.maxPrice && (
               <span className="bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-sm flex items-center gap-1">
-                Max: ${parseInt(filters.maxPrice).toLocaleString('vi-VN')}
+                Max: {formatPrice(parseInt(filters.maxPrice))}
                 <button onClick={() => handleFilterChange('maxPrice', '')} className="ml-1 text-purple-400 hover:text-purple-700">×</button>
               </span>
             )}
@@ -245,7 +245,7 @@ const BrowseProperties = () => {
                     <div className="flex items-center justify-between">
                       <div>
                         <span className="text-2xl font-bold text-purple-600">
-                          ${property.price?.toLocaleString()}
+                          {formatPrice(property.price)}
                         </span>
                         <span className="text-gray-600 text-sm">/month</span>
                       </div>

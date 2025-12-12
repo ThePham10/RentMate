@@ -5,6 +5,7 @@ import Button from '../../components/common/Button';
 import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
+import { formatPrice } from '../../utils/constants';
 
 function PropertyLeases() {
   const { propertyId } = useParams();
@@ -135,7 +136,7 @@ function PropertyLeases() {
                     {lease.startDate || 'N/A'} – {lease.endDate || 'N/A'}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-900">
-                    {property.price ? `$${Number(property.price).toLocaleString()}` : '—'}
+                    {property?.price ? formatPrice(property.price) : '—'}
                   </td>
                   <td className="px-4 py-3">
                     <LeaseStatusBadge status={lease.status} />

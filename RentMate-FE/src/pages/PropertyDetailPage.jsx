@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import propertyService from '../services/propertyService';
-import { getStatusColor, getStatusLabel, getAmenityLabel, getAmenityDescription, PROPERTY_TYPE_OPTIONS, PROPERTY_AMENITY_OPTIONS } from '../utils/constants';
+import { getStatusColor, getStatusLabel, getAmenityLabel, getAmenityDescription, formatPrice, PROPERTY_TYPE_OPTIONS, PROPERTY_AMENITY_OPTIONS } from '../utils/constants';
 import profileService from '../services/profileService';
 import PropertyMap from '../components/property/PropertyMap';
 
@@ -382,7 +382,7 @@ const PropertyDetailPage = () => {
             <div className="bg-white rounded-lg shadow-sm p-6 sticky top-4">
               <div className="mb-6">
                 <p className="text-3xl font-bold text-purple-600 mb-1">
-                  ${property.price?.toLocaleString()}
+                  {formatPrice(property.price)}
                   <span className="text-lg text-gray-500">/month</span>
                 </p>
                 <p className="text-sm text-gray-500">{property.city}</p>
