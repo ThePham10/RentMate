@@ -8,7 +8,7 @@ on:
       - ".github/workflows/backend-ci.yml"
 
   push:
-    branches: [ main, dev ]
+    branches: [ main]
     paths:
       - "RentMate-BE/src/**"
       - "RentMate-BE/pom.xml"
