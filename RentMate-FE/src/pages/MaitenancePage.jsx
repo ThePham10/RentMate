@@ -71,6 +71,7 @@ function MaintenancePage() {
   
   // Determine user role for conditional rendering
   // Uses strict equality for type-safe comparison
+  console.log("Role: ", primaryRole);
   const isLandlord = primaryRole === 'Landlord';
   const isTenant = !isLandlord;
   const [requests, setRequests] = useState(MOCK_REQUESTS);

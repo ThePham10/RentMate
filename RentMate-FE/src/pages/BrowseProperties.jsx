@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '../context/ToastContext';
 import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
 import propertyService from '../services/propertyService';
@@ -9,7 +10,9 @@ import PropertyFilters from '../components/common/PropertyFilters';
 
 const BrowseProperties = () => {
   const navigate = useNavigate();
+
   const { user } = useAuth();
+  const toast = useToast();
   const [properties, setProperties] = useState([]);
   const [filteredProperties, setFilteredProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +43,7 @@ const BrowseProperties = () => {
       setProperties(allData || []);
     } catch (error) {
       console.error('Failed to fetch properties:', error);
+      toast.error('Failed to load properties. Please try again.');
       setProperties([]);
     } finally {
       setLoading(false);

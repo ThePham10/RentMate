@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useToast } from '../../context/ToastContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import propertyService from '../../services/propertyService';
@@ -11,6 +12,7 @@ import { formatPrice } from '../../utils/constants';
 function PropertyLeases() {
   const { propertyId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [property, setProperty] = useState(null);
   const [loadingProperty, setLoadingProperty] = useState(true);
@@ -43,7 +45,7 @@ function PropertyLeases() {
         setLeases(Array.isArray(response) ? response : []);
       } catch (error) { 
         console.error('Failed to fetch leases for property:', error);
-        setLeasesError('Unable to load leases right now.');
+        toast.error('Unable to load leases right now.');
         setLeases([]);
       } finally {
         setLoadingLeases(false);

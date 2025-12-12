@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import propertyService from '../services/propertyService';
@@ -13,6 +14,7 @@ const PropertyDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const toast = useToast();
   
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -42,6 +44,7 @@ const PropertyDetailPage = () => {
       setProperty(data);
     } catch (error) {
       console.error('Failed to fetch property:', error);
+      toast.error('Failed to load property details.');
     } finally {
       setLoading(false);
     }
