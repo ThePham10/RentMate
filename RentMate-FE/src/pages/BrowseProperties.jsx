@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
@@ -8,6 +9,7 @@ import PropertyFilters from '../components/common/PropertyFilters';
 
 const BrowseProperties = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [properties, setProperties] = useState([]);
   const [filteredProperties, setFilteredProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,26 +36,8 @@ const BrowseProperties = () => {
   const fetchProperties = async () => {
     try {
       setLoading(true);
-      let data;
-
-      // Use backend filters for optimal performance
-      if (filters.propertyType !== 'ALL') {
-        data = await propertyService.getPropertiesByType(filters.propertyType);
-        data = data || [];
-      } else if (filters.searchTerm.trim()) {
-        // For city search, use backend city filter
-        const cityKeyword = filters.searchTerm.toLowerCase();
-        const allData = await propertyService.getAllProperties();
-        data = allData.filter(prop =>
-          prop.city?.toLowerCase().includes(cityKeyword) ||
-          prop.title?.toLowerCase().includes(cityKeyword) ||
-          prop.address?.toLowerCase().includes(cityKeyword)
-        );
-      } else {
-        data = await propertyService.getAllProperties();
-      }
-
-      setProperties(data || []);
+      const allData = await propertyService.getAllProperties();
+      setProperties(allData || []);
     } catch (error) {
       console.error('Failed to fetch properties:', error);
       setProperties([]);
@@ -65,17 +49,32 @@ const BrowseProperties = () => {
   const applyFilters = () => {
     let filtered = [...properties];
 
-    // Filter for NOT_RENTED status (always show available properties)
-    filtered = filtered.filter(prop => prop.status === 'NOT_RENTED');
-
-    // Apply price range filters (client-side only)
+    const isTenant = user && user.roles && user.roles.includes('ROLE_TENANT');
+    if (isTenant) {
+      filtered = filtered.filter(prop => prop.status === 'NOT_RENTED');
+    }
+    // Type
+    if (filters.propertyType !== 'ALL') {
+      filtered = filtered.filter(prop =>
+        (prop.type || '').toUpperCase() === filters.propertyType.toUpperCase()
+      );
+    }
+    // Price Range
     if (filters.minPrice) {
       filtered = filtered.filter(prop => prop.price >= parseInt(filters.minPrice));
     }
     if (filters.maxPrice) {
       filtered = filtered.filter(prop => prop.price <= parseInt(filters.maxPrice));
     }
-
+    // Search (title, address, city)
+    if (filters.searchTerm.trim()) {
+      const term = filters.searchTerm.toLowerCase();
+      filtered = filtered.filter(prop =>
+        prop.title?.toLowerCase().includes(term) ||
+        prop.address?.toLowerCase().includes(term) ||
+        prop.city?.toLowerCase().includes(term)
+      );
+    }
     setFilteredProperties(filtered);
   };
 
