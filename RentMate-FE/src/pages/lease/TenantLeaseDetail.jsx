@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
+import MetaBlock from '../../components/lease/MetaBlock';
 import { ExternalLinkIcon } from '../../components/common/GeneralIcon';
 import profileService from '../../services/profileService';
 
@@ -220,16 +221,6 @@ function TenantLeaseDetail() {
         </div>
       </div>
     </AppLayout>
-  );
-}
-
-function MetaBlock({ label, value, helper }) {
-  return (
-    <div>
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-sm font-medium text-gray-900">{value}</p>
-      {helper && <p className="text-xs text-gray-500">{helper}</p>}
-    </div>
   );
 }
 

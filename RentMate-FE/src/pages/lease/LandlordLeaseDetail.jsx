@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
+import Meta from '../../components/lease/Meta';
 import { ExternalLinkIcon } from '../../components/common/GeneralIcon';
 import leaseService from '../../services/leaseService';
 import { formatPrice } from '../../utils/constants';
@@ -236,15 +237,6 @@ function LandlordLeaseDetail() {
         </div>
       </div>
     </AppLayout>
-  );
-}
-
-function Meta({ label, value }) {
-  return (
-    <div>
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-sm font-medium text-gray-900">{value}</p>
-    </div>
   );
 }
 

@@ -5,6 +5,7 @@ import Button from '../../components/common/Button';
 import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
+import SummaryCard from '../../components/lease/SummaryCard';
 import { formatPrice } from '../../utils/constants';
 
 function PropertyLeases() {
@@ -186,15 +187,6 @@ function PropertyLeases() {
         </div>
       </div>
     </AppLayout>
-  );
-}
-
-function SummaryCard({ label, value }) {
-  return (
-    <div className="bg-white rounded-lg shadow-sm p-4">
-      <p className="text-xs text-gray-500 uppercase tracking-wide">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-gray-900">{value}</p>
-    </div>
   );
 }
 
