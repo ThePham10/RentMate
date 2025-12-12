@@ -220,6 +220,24 @@ class AuthServiceImplTest {
         verify(tokenProvider, never()).generateToken(any());
     }
 
+    @Test
+    void loginUser_EmptyPasswordBoundary_StillDelegatesToAuthenticationManager() {
+        // Arrange
+        Authentication authentication = mock(Authentication.class);
+        loginRequest.setPassword("");
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(authentication);
+        when(tokenProvider.generateToken(authentication)).thenReturn("token");
+
+        // Act
+        JwtAuthResponse result = authService.loginUser(loginRequest);
+
+        // Assert
+        assertNotNull(result);
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+        verify(tokenProvider).generateToken(authentication);
+    }
+
     // Feature 3: updatePassword
     @Test
     void updatePassword_HappyPath_UpdatesPassword() {

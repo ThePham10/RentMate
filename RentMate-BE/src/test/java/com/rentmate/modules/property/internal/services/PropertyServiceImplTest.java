@@ -157,6 +157,29 @@ class PropertyServiceImplTest {
         assertThrows(ResourceNotFoundException.class, () -> propertyService.createProperty(createRequest, landlordId));
     }
 
+    @Test
+    void createProperty_MinimumPriceBoundary_Succeeds() {
+        // Arrange
+        createRequest.setPrice(1_000_000L); // exactly minimum
+        Map<String, Object> mapboxResult = new HashMap<>();
+        mapboxResult.put("address", "123 Test St, Ward 1, District 1, Ho Chi Minh City, Vietnam");
+        mapboxResult.put("city", "Ho Chi Minh City");
+
+        when(profileService.userHasRole(landlordId, "ROLE_LANDLORD")).thenReturn(true);
+        when(typeRepository.findByName(TypeName.APARTMENT)).thenReturn(Optional.of(type));
+        when(statusRepository.findByName(StatusName.NOT_RENTED)).thenReturn(Optional.of(status));
+        when(mapboxService.validateAndGeocodeAddress(anyString(), eq(true))).thenReturn(mapboxResult);
+        when(propertyRepository.save(any(Property.class))).thenReturn(property);
+        when(propertyRepository.findById(propertyId)).thenReturn(Optional.of(property));
+
+        // Act
+        PropertyResponse result = propertyService.createProperty(createRequest, landlordId);
+
+        // Assert
+        assertNotNull(result);
+        verify(propertyRepository).save(any(Property.class));
+    }
+
     // Feature 2: getPropertyById
     @Test
     void getPropertyById_HappyPath_ReturnsPropertyResponse() {
@@ -419,6 +442,25 @@ class PropertyServiceImplTest {
     }
 
     @Test
+    void uploadPropertyImages_OneSlotLeft_UploadsOnlyRemainingSlots() throws IOException {
+        // Arrange
+        MultipartFile file1 = mock(MultipartFile.class);
+        MultipartFile file2 = mock(MultipartFile.class);
+        List<MultipartFile> files = Arrays.asList(file1, file2);
+        when(propertyRepository.findById(propertyId)).thenReturn(Optional.of(property));
+        when(propertyImageRepository.countByProperty(property)).thenReturn(4L); // one slot left
+        when(fileStorageService.uploadFiles(anyList(), anyString())).thenReturn(List.of("url-only-one"));
+        when(propertyRepository.findById(propertyId)).thenReturn(Optional.of(property));
+
+        // Act
+        PropertyResponse result = propertyService.uploadPropertyImages(propertyId, files, landlordId);
+
+        // Assert
+        assertNotNull(result);
+        verify(fileStorageService).uploadFiles(argThat(list -> list.size() == 1), anyString());
+    }
+
+    @Test
     void uploadPropertyImages_MaxImagesReached_ThrowsIllegalStateException() {
         // Arrange
         List<MultipartFile> files = Arrays.asList(mock(MultipartFile.class));
@@ -544,6 +586,26 @@ class PropertyServiceImplTest {
         // Act & Assert
         assertThrows(IllegalStateException.class, 
                 () -> propertyService.addAmenity(propertyId, "INVALID", landlordId));
+    }
+
+    @Test
+    void addAmenity_AtAmenityLimitMinusOne_AllowsLastAmenity() {
+        // Arrange
+        Amenity amenity = new Amenity();
+        amenity.setName(AmenityName.WIFI);
+
+        when(propertyRepository.findById(propertyId)).thenReturn(Optional.of(property));
+        when(propertyAmenityRepository.countByProperty(property)).thenReturn(3L); // boundary just below max
+        when(amenityRepository.findByName(AmenityName.WIFI)).thenReturn(Optional.of(amenity));
+        when(propertyAmenityRepository.findByPropertyAndAmenity(property, amenity)).thenReturn(Optional.empty());
+        when(propertyRepository.findById(propertyId)).thenReturn(Optional.of(property));
+
+        // Act
+        PropertyResponse result = propertyService.addAmenity(propertyId, "WIFI", landlordId);
+
+        // Assert
+        assertNotNull(result);
+        verify(propertyAmenityRepository).save(any(PropertyAmenity.class));
     }
 
     @Test

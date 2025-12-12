@@ -316,6 +316,22 @@ class LeaseServiceImplTest {
                 () -> leaseService.getAllActiveLeasesByLandlordIdAndStatus(landlordId, "ACTIVE"));
     }
 
+    @Test
+    void getAllActiveLeasesByLandlordIdAndStatus_EmptyResult_ReturnsEmptyList() {
+        // Arrange
+        when(profileService.userHasRole(landlordId, "ROLE_LANDLORD")).thenReturn(true);
+        when(leaseStatusRepository.findByName(LeaseStatusName.ACTIVE)).thenReturn(Optional.of(activeStatus));
+        when(leaseRepository.findAllActiveLeasesByLandlordIdAndStatus(landlordId, activeStatus))
+                .thenReturn(List.of());
+
+        // Act
+        List<LeaseResponse> result = leaseService.getAllActiveLeasesByLandlordIdAndStatus(landlordId, "ACTIVE");
+
+        // Assert
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
     // Feature 6: getAllLeasesByTenantId
     @Test
     void getAllLeasesByTenantId_HappyPath_ReturnsList() {
