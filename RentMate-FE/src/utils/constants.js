@@ -99,7 +99,7 @@ export const USER_ROLES = [
   { value: 'ROLE_PROPERTY_MANAGER', label: 'Property Manager' }
 ];
 
-// Helper function to get user role label
+// Helper function to get user role labelý 
 export const getUserRoleLabel = (user) => {
   if (!user || !user.roles || user.roles.length === 0) {
     return 'User';
