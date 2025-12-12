@@ -203,7 +203,12 @@ class PaymentServiceImplTest {
         when(leaseService.getLeaseInfoForPayment(leaseId)).thenReturn(Optional.of(leaseInfo));
         when(profileService.findUserById(tenantId)).thenReturn(Optional.of(tenantDto));
         when(profileService.findUserById(landlordId)).thenReturn(Optional.of(landlordDto));
-        when(paymentTransactionRepository.save(any(PaymentTransaction.class))).thenReturn(transaction);
+        // Return the actual transaction passed to save (which will have amount 0L)
+        when(paymentTransactionRepository.save(any(PaymentTransaction.class))).thenAnswer(invocation -> {
+            PaymentTransaction savedTransaction = invocation.getArgument(0);
+            savedTransaction.setId(transactionId); // Set ID for the response
+            return savedTransaction;
+        });
         when(invoicePdfService.generateInvoicePdf(any(), anyString(), anyString(), anyLong(), anyString()))
                 .thenReturn(pdfBytes);
         when(fileStorageService.uploadFile(any(), anyString())).thenReturn(invoiceUrl);
