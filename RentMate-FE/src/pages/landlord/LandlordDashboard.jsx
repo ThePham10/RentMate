@@ -52,7 +52,8 @@ const LandlordDashboard = () => {
       setError('Unable to load properties.');
       toast.error('Unable to load properties.');
     }
-  }, [toast]);
+    
+  }, []);
 
   // Fetch all leases for landlord's properties
   const fetchLeases = useCallback(async (propertyList) => {
