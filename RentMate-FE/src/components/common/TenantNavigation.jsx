@@ -18,23 +18,32 @@ const TenantNavigation = () => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm mb-6">
-      <div className="flex border-b overflow-x-auto">
-        {tabs.map((tab) => (
-          <button
-            key={tab.path}
-            onClick={() => navigate(tab.path)}
-            className={`px-6 py-4 text-sm font-medium whitespace-nowrap ${
-              isActive(tab.path)
-                ? 'text-white bg-purple-600 border-b-2 border-purple-600'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-            }`}
-          >
-            {tab.name}
-          </button>
-        ))}
+    <nav 
+      className="bg-white rounded-lg shadow-sm mb-6"
+      aria-label="Tenant navigation"
+    >
+      <div className="flex border-b overflow-x-auto" role="tablist">
+        {tabs.map((tab) => {
+          const active = isActive(tab.path);
+          return (
+            <button
+              key={tab.path}
+              onClick={() => navigate(tab.path)}
+              role="tab"
+              aria-selected={active}
+              aria-current={active ? 'page' : undefined}
+              className={`px-6 py-4 text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-inset ${
+                active
+                  ? 'text-white bg-purple-600 border-b-2 border-purple-600'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+              }`}
+            >
+              {tab.name}
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </nav>
   );
 };
 
