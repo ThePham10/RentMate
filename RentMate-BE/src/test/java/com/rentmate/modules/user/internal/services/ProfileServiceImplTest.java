@@ -219,6 +219,24 @@ class ProfileServiceImplTest {
         assertThrows(ResourceNotFoundException.class, () -> profileService.updateMyProfile(userEmail, request));
     }
 
+    @Test
+    void updateMyProfile_NoFieldsProvided_KeepsExistingData() {
+        // Arrange
+        UpdateProfileRequest request = new UpdateProfileRequest(); // all nulls
+        when(userRepository.findByEmail(userEmail)).thenReturn(Optional.of(user));
+        when(profileRepository.findById(userId)).thenReturn(Optional.of(userProfile));
+        when(profileRepository.save(any(UserProfile.class))).thenReturn(userProfile);
+
+        // Act
+        ProfileResponse result = profileService.updateMyProfile(userEmail, request);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals("Test User", result.getFullName());
+        assertEquals("1234567890", result.getPhoneNumber());
+        verify(profileRepository).save(userProfile);
+    }
+
     // Feature 4: deleteMyAccount
     @Test
     void deleteMyAccount_HappyPath_DeletesUser() {

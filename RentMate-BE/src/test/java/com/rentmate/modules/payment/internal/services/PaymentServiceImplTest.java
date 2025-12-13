@@ -185,6 +185,45 @@ class PaymentServiceImplTest {
         verify(paymentTransactionRepository).delete(transaction);
     }
 
+    @Test
+    void createPayment_ZeroAmountBoundary_PersistsAndReturnsResponse() throws IOException {
+        // Arrange
+        leaseInfo.setAmount(0L);
+        UserApiDto tenantDto = new UserApiDto();
+        tenantDto.setUserId(tenantId);
+        tenantDto.setFullName("Test Tenant");
+
+        UserApiDto landlordDto = new UserApiDto();
+        landlordDto.setUserId(landlordId);
+        landlordDto.setFullName("Test Landlord");
+
+        byte[] pdfBytes = new byte[]{1, 2, 3};
+        String invoiceUrl = "http://example.com/invoice.pdf";
+
+        when(leaseService.getLeaseInfoForPayment(leaseId)).thenReturn(Optional.of(leaseInfo));
+        when(profileService.findUserById(tenantId)).thenReturn(Optional.of(tenantDto));
+        when(profileService.findUserById(landlordId)).thenReturn(Optional.of(landlordDto));
+        // Return the actual transaction passed to save (which will have amount 0L)
+        when(paymentTransactionRepository.save(any(PaymentTransaction.class))).thenAnswer(invocation -> {
+            PaymentTransaction savedTransaction = invocation.getArgument(0);
+            savedTransaction.setId(transactionId); // Set ID for the response
+            return savedTransaction;
+        });
+        when(invoicePdfService.generateInvoicePdf(any(), anyString(), anyString(), anyLong(), anyString()))
+                .thenReturn(pdfBytes);
+        when(fileStorageService.uploadFile(any(), anyString())).thenReturn(invoiceUrl);
+        when(leaseService.updateLeaseTransactionId(any(), any())).thenReturn(new LeaseResponse());
+        doNothing().when(leaseEventProducer).publishLeaseStatusChange(any(LeaseStatusChangeEvent.class));
+
+        // Act
+        PaymentResponse result = paymentService.createPayment(createRequest);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(0L, result.getAmount());
+        verify(paymentTransactionRepository, atLeastOnce()).save(any(PaymentTransaction.class));
+    }
+
     // Feature 2: getPaymentById
     @Test
     void getPaymentById_HappyPath_ReturnsPaymentResponse() {
