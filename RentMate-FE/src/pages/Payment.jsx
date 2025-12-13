@@ -1,187 +1,199 @@
-// TenantPaymentPage.jsx
-import React from 'react';
+// PaymentPage.jsx - Role-based payment tracking for Tenant, Landlord, and Property Manager
+import React, { useState, useEffect, useCallback } from 'react';
 import AppLayout from '../components/common/AppLayout';
-import Button from '../components/common/Button';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import paymentService from '../services/paymentService';
 import {
-  OverviewStat,
-  StatusBadge,
-  BadgeChip,
-  PaymentMethod,
-  PlusIcon,
-  formatCurrency,
-  formatDateShort,
+  MakePaymentModal,
+  TenantPaymentView,
+  LandlordPaymentView,
 } from '../components/payment';
 
-const payments = [
-  {
-    id: 1,
-    date: 'Mar 01, 2025',
-    description: 'March Rent',
-    methodType: 'card',
-    methodLabel: 'Visa •• 4242',
-    amount: 1950,
-    status: 'due',
-  },
-  {
-    id: 2,
-    date: 'Feb 20, 2025',
-    description: 'Partial Payment',
-    methodType: 'bank',
-    methodLabel: 'Bank transfer',
-    amount: 450,
-    status: 'paid',
-  },
-  {
-    id: 3,
-    date: 'Feb 01, 2025',
-    description: 'February Rent',
-    methodType: 'ach',
-    methodLabel: 'ACH •• 1180',
-    amount: 1900,
-    status: 'paid',
-  },
-  {
-    id: 4,
-    date: 'Jan 01, 2025',
-    description: 'January Rent',
-    methodType: 'card',
-    methodLabel: 'Visa •• 4242',
-    amount: 1900,
-    status: 'failed',
-  },
-  {
-    id: 5,
-    date: 'Dec 01, 2024',
-    description: 'December Rent',
-    methodType: 'wallet',
-    methodLabel: 'Wallet',
-    amount: 1900,
-    status: 'paid',
-  },
-];
-
+// -----------------------------------------------------------------------------
+// Main Payment Page Component
+// -----------------------------------------------------------------------------
 function PaymentPage() {
-  const totalPaid = payments
-    .filter((p) => p.status === 'paid')
-    .reduce((sum, p) => sum + p.amount, 0);
+  const { user } = useAuth();
+  const toast = useToast();
+  
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const overdue = payments
-    .filter((p) => p.status === 'due')
-    .reduce((sum, p) => sum + p.amount, 0);
+  // Determine user role
+  const isTenant = user?.roles?.includes('ROLE_TENANT');
+  const isLandlord = user?.roles?.includes('ROLE_LANDLORD');
+  const isPropertyManager = user?.roles?.includes('ROLE_PROPERTY_MANAGER');
 
-  const nextDue = payments.find((p) => p.status === 'due')?.date ?? '—';
+  // Fetch payments based on role
+  const fetchPayments = useCallback(async () => {
+    setLoading(true);
+    try {
+      let data;
+      if (isTenant) {
+        data = await paymentService.getPaymentsByTenant();
+      } else if (isLandlord || isPropertyManager) {
+        data = await paymentService.getPaymentsByLandlord();
+      }
+      setPayments(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Failed to fetch payments:', error);
+      toast.error('Failed to load payment data');
+      // Use mock data for demo if API not available
+      setPayments(getMockPayments(isTenant));
+    } finally {
+      setLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTenant, isLandlord, isPropertyManager]);
 
-  const handleAddPayment = () => {
-    // TODO: open add-payment modal / navigate to add-payment flow
-    // For now this is just a placeholder.
-    console.log('Add payment clicked');
+  useEffect(() => {
+    fetchPayments();
+  }, [fetchPayments]);
+
+  // Handle making a payment (Tenant only)
+  const handleMakePayment = async (paymentData) => {
+    setIsSubmitting(true);
+    try {
+      await paymentService.createPayment({
+        ...paymentData,
+        amount: parseFloat(paymentData.amount),
+      });
+      toast.success('Payment submitted successfully!');
+      setIsPaymentModalOpen(false);
+      fetchPayments(); // Refresh payments
+    } catch (error) {
+      console.error('Payment failed:', error);
+      toast.error('Payment failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-6xl space-y-6 px-4 pb-10 pt-6 md:px-6">
-        {/* Header */}
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">
-              Rent Payment Tracking
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Track rent status and view upcoming due dates with clear charts and history
-            </p>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <BadgeChip>Lease: Jan–Dec 2025</BadgeChip>
-              <BadgeChip variant="subtle">Autopay: Off</BadgeChip>
-            </div>
-          </div>
-
-          <Button
-            variant="primary"
-            size="md"
-            icon={PlusIcon}
-            onClick={handleAddPayment}
-          >
-            Add payment
-          </Button>
-        </div>
-
-        {/* Overview */}
-        <section className="card border border-slate-200 bg-white p-5 md:p-6">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <h2 className="text-sm font-semibold text-slate-900">Overview</h2>
-            <span className="text-xs font-medium text-slate-500">This year</span>
-          </div>
-
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
-            <OverviewStat
-              label="Total paid"
-              value={formatCurrency(totalPaid)}
-            />
-            <OverviewStat
-              label="Overdue"
-              value={formatCurrency(overdue)}
-            />
-            <OverviewStat
-              label="Next due"
-              value={formatDateShort(nextDue)}
-              isEmphasis
-            />
-          </div>
-        </section>
-
-        {/* Transaction history */}
-        <section className="card border border-slate-200 bg-white p-5 md:p-6">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <h2 className="text-sm font-semibold text-slate-900">
-              Transaction History
-            </h2>
-            <span className="text-xs font-medium text-slate-500">
-              Last 6 months
-            </span>
-          </div>
-
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-xs font-medium uppercase tracking-wide text-slate-500">
-                  <th className="py-2 pr-4 text-left">Date</th>
-                  <th className="py-2 pr-4 text-left">Description</th>
-                  <th className="py-2 pr-4 text-left">Method</th>
-                  <th className="py-2 pr-4 text-right">Amount</th>
-                  <th className="py-2 pl-4 text-left">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {payments.map((payment) => (
-                  <tr key={payment.id} className="align-middle">
-                    <td className="whitespace-nowrap py-3 pr-4 text-sm font-medium text-slate-900">
-                      {payment.date}
-                    </td>
-                    <td className="py-3 pr-4 text-sm text-slate-900">
-                      {payment.description}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <PaymentMethod
-                        type={payment.methodType}
-                        label={payment.methodLabel}
-                      />
-                    </td>
-                    <td className="whitespace-nowrap py-3 pr-4 text-right text-sm font-semibold text-slate-900">
-                      {formatCurrency(payment.amount)}
-                    </td>
-                    <td className="py-3 pl-4">
-                      <StatusBadge status={payment.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+      <div className="mx-auto max-w-6xl px-4 pb-10 pt-6 md:px-6">
+        {isTenant ? (
+          <TenantPaymentView
+            payments={payments}
+            loading={loading}
+            onMakePayment={() => setIsPaymentModalOpen(true)}
+          />
+        ) : (
+          <LandlordPaymentView
+            payments={payments}
+            loading={loading}
+          />
+        )}
       </div>
+
+      {/* Make Payment Modal - Tenant Only */}
+      {isTenant && (
+        <MakePaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          onSubmit={handleMakePayment}
+          isSubmitting={isSubmitting}
+        />
+      )}
     </AppLayout>
   );
 }
+
+// -----------------------------------------------------------------------------
+// Mock data for demo (when API is not available)
+// -----------------------------------------------------------------------------
+const getMockPayments = (isTenant) => {
+  const basePayments = [
+    {
+      id: 1,
+      date: 'Dec 01, 2025',
+      description: 'December Rent',
+      methodType: 'card',
+      methodLabel: 'Visa •• 4242',
+      amount: 15000000,
+      status: 'due',
+      propertyTitle: 'Modern Apartment D1',
+      tenantName: 'John Doe',
+    },
+    {
+      id: 2,
+      date: 'Nov 15, 2025',
+      description: 'Late Fee',
+      methodType: 'bank',
+      methodLabel: 'Bank transfer',
+      amount: 500000,
+      status: 'paid',
+      propertyTitle: 'Modern Apartment D1',
+      tenantName: 'John Doe',
+    },
+    {
+      id: 3,
+      date: 'Nov 01, 2025',
+      description: 'November Rent',
+      methodType: 'card',
+      methodLabel: 'Visa •• 4242',
+      amount: 15000000,
+      status: 'paid',
+      propertyTitle: 'Modern Apartment D1',
+      tenantName: 'John Doe',
+    },
+    {
+      id: 4,
+      date: 'Oct 01, 2025',
+      description: 'October Rent',
+      methodType: 'wallet',
+      methodLabel: 'MoMo Wallet',
+      amount: 15000000,
+      status: 'paid',
+      propertyTitle: 'Modern Apartment D1',
+      tenantName: 'John Doe',
+    },
+    {
+      id: 5,
+      date: 'Sep 01, 2025',
+      description: 'September Rent',
+      methodType: 'card',
+      methodLabel: 'Visa •• 4242',
+      amount: 15000000,
+      status: 'failed',
+      propertyTitle: 'Cozy Studio Q3',
+      tenantName: 'Jane Smith',
+    },
+  ];
+
+  // For landlord view, add more variety
+  if (!isTenant) {
+    return [
+      ...basePayments,
+      {
+        id: 6,
+        date: 'Dec 01, 2025',
+        description: 'December Rent',
+        methodType: 'bank',
+        methodLabel: 'Bank transfer',
+        amount: 12000000,
+        status: 'due',
+        propertyTitle: 'Cozy Studio Q3',
+        tenantName: 'Jane Smith',
+      },
+      {
+        id: 7,
+        date: 'Nov 01, 2025',
+        description: 'November Rent',
+        methodType: 'bank',
+        methodLabel: 'Bank transfer',
+        amount: 12000000,
+        status: 'paid',
+        propertyTitle: 'Cozy Studio Q3',
+        tenantName: 'Jane Smith',
+      },
+    ];
+  }
+
+  return basePayments;
+};
 
 export default PaymentPage;

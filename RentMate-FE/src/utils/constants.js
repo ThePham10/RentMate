@@ -126,7 +126,10 @@ export const API_ENDPOINTS = {
   AMENITIES: '/api/amenities',
   CREATE_LEASE: '/api/lease',
   LANDLORD_LEASE: '/api/lease/all-landlord-leases',
-  TENANT_LEASE: '/api/lease/all-tenant-leases'
+  TENANT_LEASE: '/api/lease/all-tenant-leases',
+  PAYMENT: '/api/payment',
+  LANDLORD_PAYMENT: '/api/payment/landlord',
+  TENANT_PAYMENT: 'api/payment/tenant'
 };
 
 export const STORAGE_KEYS = {
