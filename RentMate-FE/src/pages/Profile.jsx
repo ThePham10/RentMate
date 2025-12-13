@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -11,6 +11,7 @@ const Profile = () => {
   const navigate = useNavigate();
   const { user, logout, updateUser } = useAuth(); 
   const toast = useToast();
+  const hasFetchedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -22,7 +23,7 @@ const Profile = () => {
     newPassword: '',
     confirmPassword: ''
   });
-  
+
   const [profileData, setProfileData] = useState({
     fullName: '',
     email: '',
@@ -37,11 +38,7 @@ const Profile = () => {
     avatarUrl: ''
   });
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       setLoading(true);
       const data = await profileService.getProfile();
@@ -63,14 +60,20 @@ const Profile = () => {
         avatarUrl: profile.avatarUrl 
       });
       
-      updateUser(profile);
     } catch (error) {
       console.error('Error fetching profile:', error);
       toast.error('Failed to load profile');
     } finally {
       setLoading(false);
     }
-  };
+  }, [updateUser]);
+
+useEffect(() => {
+  if (hasFetchedRef.current) return;
+  hasFetchedRef.current = true;
+  fetchProfile();
+}, [fetchProfile]);
+
 
   const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
@@ -181,8 +184,16 @@ const handleProfileUpdate = async (e) => {
       email: profileData.email 
     };
 
-    updateUser(updatedFullProfile);     
-    setProfileData(updatedFullProfile); 
+    updateUser({
+      fullName: updatedFullProfile.fullName,
+      avatarUrl: updatedFullProfile.avatarUrl
+    });
+    setProfileData(prev => ({
+    ...prev,
+    fullName: updatedFullProfile.fullName,
+    avatarUrl: updatedFullProfile.avatarUrl
+ }));
+
 
     toast.success('Profile updated successfully!');
     setIsEditing(false);
@@ -193,6 +204,7 @@ const handleProfileUpdate = async (e) => {
     setLoading(false);
   }
 };
+
 
   const handlePasswordUpdate = async (e) => {
     e.preventDefault();
@@ -226,24 +238,23 @@ const handleProfileUpdate = async (e) => {
     }
   };
 
-  const handleDeleteAccount = async () => {
-    if (!window.confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
-      return;
-    }
 
-    try {
-      setLoading(true);
-      await profileService.deleteAccount();
-      toast.success('Account deleted successfully');
-      setTimeout(() => {
-        logout();
-      }, 2000);
-    } catch (error) {
-      console.error('Error deleting account:', error);
-      toast.error(error.message || 'Failed to delete account');
-      setLoading(false);
-    }
-  };
+const handleDeleteAccount = async () => {
+  if (!window.confirm('Are you sure you want to delete your account?')) return;
+
+  try {
+    setLoading(true);
+    await profileService.deleteAccount();
+
+    logout(); 
+    navigate('/login', { replace: true });
+
+  } catch (error) {
+    toast.error(error.message || 'Failed to delete account');
+    setLoading(false);
+  }
+};
+
 
   if (loading && !profileData.email) {
     return (
