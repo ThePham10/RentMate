@@ -1,46 +1,48 @@
-name: Backend CI/CD
+name: Backend CI
 
 on:
-  push:
-    branches: [ dev, main ]
+  pull_request:
     paths:
-      - 'RentMate-BE/**'
-      - '.github/workflows/backend-cicd.yml'
-  workflow_dispatch:
+      - "RentMate-BE/src/**"
+      - "RentMate-BE/pom.xml"
+      - ".github/workflows/backend-ci.yml"
 
-defaults:
-  run:
-    working-directory: RentMate-BE
+  push:
+    branches: [ main]
+    paths:
+      - "RentMate-BE/src/**"
+      - "RentMate-BE/pom.xml"
+      - ".github/workflows/backend-ci.yml"
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-
   build-and-test:
     runs-on: ubuntu-latest
-    if: github.repository == 'Tonytai2611/team-project-group-13'
-    
+
+    defaults:
+      run:
+        working-directory: RentMate-BE
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
-          distribution: 'temurin'
+          distribution: "temurin"
+          java-version: "21"
           cache: maven
 
       - name: Make mvnw executable
         run: chmod +x mvnw
 
-      - name: Build & Test
-        run: ./mvnw clean verify
+      - name: Build and run tests
+        run: ./mvnw -B clean test
 
-      - name: Upload test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-test-report
-          path: RentMate-BE/target/surefire-reports/**/*
 
   docker-build-push-ecr:
     needs: build-and-test
