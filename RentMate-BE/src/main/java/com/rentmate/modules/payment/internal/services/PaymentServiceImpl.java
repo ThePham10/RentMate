@@ -21,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -116,6 +118,22 @@ public class PaymentServiceImpl implements PaymentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Payment Transaction", "id", paymentId.toString()));
 
         return PaymentResponse.fromPaymentTransaction(transaction);
+    }
+
+    @Override
+    public List<PaymentResponse> getListPaymentByTenantId(UUID tenantId) {
+        List<PaymentTransaction> transactions = paymentTransactionRepository.findBySenderId(tenantId);
+        return transactions.stream()
+                .map(PaymentResponse::fromPaymentTransaction)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<PaymentResponse> getListPaymentByLandlordId(UUID landlordId) {
+        List<PaymentTransaction> transactions = paymentTransactionRepository.findByReceiverId(landlordId);
+        return transactions.stream()
+                .map(PaymentResponse::fromPaymentTransaction)
+                .collect(Collectors.toList());
     }
 
     @Transactional

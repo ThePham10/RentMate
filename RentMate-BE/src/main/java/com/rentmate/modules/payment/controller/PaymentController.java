@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -40,6 +41,24 @@ public class PaymentController {
             @PathVariable UUID paymentId) {
         PaymentResponse payment = paymentService.getPaymentById(paymentId);
         return ResponseEntity.ok(payment);
+    }
+
+    @Operation(summary = "Get list of payment transactions by tenant ID (sender_id)")
+    @GetMapping("/tenant/{tenantId}")
+    public ResponseEntity<List<PaymentResponse>> getListPaymentByTenantId(
+            @Parameter(description = "Tenant ID (sender_id)", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID tenantId) {
+        List<PaymentResponse> payments = paymentService.getListPaymentByTenantId(tenantId);
+        return ResponseEntity.ok(payments);
+    }
+
+    @Operation(summary = "Get list of payment transactions by landlord ID (receiver_id)")
+    @GetMapping("/landlord/{landlordId}")
+    public ResponseEntity<List<PaymentResponse>> getListPaymentByLandlordId(
+            @Parameter(description = "Landlord ID (receiver_id)", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID landlordId) {
+        List<PaymentResponse> payments = paymentService.getListPaymentByLandlordId(landlordId);
+        return ResponseEntity.ok(payments);
     }
 }
 
