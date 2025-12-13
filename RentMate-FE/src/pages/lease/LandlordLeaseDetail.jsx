@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useToast } from '../../context/ToastContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
+import Meta from '../../components/lease/Meta';
+import { ExternalLinkIcon } from '../../components/common/GeneralIcon';
 import leaseService from '../../services/leaseService';
+import { formatPrice } from '../../utils/constants';
 
 const invoiceStatusStyles = {
   PAID: 'bg-emerald-50 text-emerald-700 border-emerald-100',
@@ -107,7 +111,7 @@ function LandlordLeaseDetail() {
                 <Meta label="Lease period" value={`${lease.startDate || 'N/A'} – ${lease.endDate || 'N/A'}`} />
                 <Meta
                   label="Rent per month"
-                  value={property?.price ? `$${Number(property.price).toLocaleString()}`  : '—'}
+                  value={property?.price ? formatPrice(property.price) : '—'}
                 />
               </div>
             </div>
@@ -141,15 +145,16 @@ function LandlordLeaseDetail() {
                 Tenant information
               </h2>
               <div className="flex items-center gap-4">
+                {/* Avatar with fallback to initials if no image */}
                 <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-sm font-medium text-white overflow-hidden">
-                  {lease.tenantProfile.avatarUrl ? (
+                  {lease.tenantProfile?.avatarUrl ? (
                     <img
                       src={lease.tenantProfile.avatarUrl}
-                      alt={lease.tenantProfile.fullName || lease.tenantProfile.email}
+                      alt={lease.tenantProfile?.fullName || lease.tenantProfile?.email || 'Tenant'}
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    (lease.tenantProfile.fullName ? lease.tenantProfile.fullName.charAt(0) : lease.tenantProfile.email.charAt(0)).toUpperCase()
+                    (lease.tenantProfile?.fullName?.charAt(0) || lease.tenantProfile?.email?.charAt(0) || 'T').toUpperCase()
                   )}
                 </div>
                 <div className="space-y-1">
@@ -167,25 +172,23 @@ function LandlordLeaseDetail() {
                 <h2 className="text-sm font-semibold text-gray-900">
                   Lease document
                 </h2>
-                {docUrl && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-full !py-2 text-xs"
-                    onClick={() => window.open(docUrl, '_blank', 'noopener')}
-                  >
-                    Open in new tab
-                  </Button>
-                )}
               </div>
               {docUrl ? (
-                <div className="border border-gray-200 rounded-xl overflow-hidden h-[520px]">
-                  <iframe
-                    title="Lease document"
-                    src={docUrl}
-                    className="w-full h-full"
-                  />
-                </div>
+                <ul className="divide-y divide-gray-100">
+                  <li className="py-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">Lease document</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-primary-600 hover:text-primary-700"
+                      onClick={() => window.open(docUrl, '_blank', 'noopener')}
+                      aria-label="Open document in new tab"
+                    >
+                      <ExternalLinkIcon className="h-6 w-6" />
+                    </button>
+                  </li>
+                </ul>
               ) : (
                 <p className="text-sm text-gray-500">No document uploaded for this lease.</p>
               )}
@@ -235,15 +238,6 @@ function LandlordLeaseDetail() {
         </div>
       </div>
     </AppLayout>
-  );
-}
-
-function Meta({ label, value }) {
-  return (
-    <div>
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-sm font-medium text-gray-900">{value}</p>
-    </div>
   );
 }
 

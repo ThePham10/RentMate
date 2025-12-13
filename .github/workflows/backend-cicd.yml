@@ -43,7 +43,6 @@ jobs:
       - name: Build and run tests
         run: ./mvnw -B clean test
 
-
   docker-build-push-ecr:
     needs: build-and-test
     runs-on: ubuntu-latest
@@ -152,3 +151,4 @@ jobs:
           echo "🌿 Branch: ${{ github.ref_name }}"
           echo "🔗 Backend URL: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com"
           echo "🏥 Health: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com/actuator/health"
+

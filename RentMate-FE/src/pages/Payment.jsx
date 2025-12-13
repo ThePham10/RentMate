@@ -2,6 +2,15 @@
 import React from 'react';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
+import {
+  OverviewStat,
+  StatusBadge,
+  BadgeChip,
+  PaymentMethod,
+  PlusIcon,
+  formatCurrency,
+  formatDateShort,
+} from '../components/payment';
 
 const payments = [
   {
@@ -50,21 +59,6 @@ const payments = [
     status: 'paid',
   },
 ];
-
-const statusConfig = {
-  paid: {
-    label: 'Paid',
-    badgeClasses: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-  },
-  due: {
-    label: 'Due',
-    badgeClasses: 'bg-amber-50 text-amber-700 border-amber-100',
-  },
-  failed: {
-    label: 'Failed',
-    badgeClasses: 'bg-rose-50 text-rose-700 border-rose-100',
-  },
-};
 
 function PaymentPage() {
   const totalPaid = payments
@@ -188,231 +182,6 @@ function PaymentPage() {
       </div>
     </AppLayout>
   );
-}
-
-/* Helper components */
-
-function OverviewStat({ label, value, isEmphasis }) {
-  return (
-    <div className="flex flex-col justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 md:px-5 md:py-4">
-      <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
-        {label}
-      </span>
-      <span
-        className={
-          'mt-2 text-lg font-semibold text-slate-900 md:text-xl' +
-          (isEmphasis ? ' tracking-tight' : '')
-        }
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function StatusBadge({ status }) {
-  const cfg = statusConfig[status] ?? statusConfig.paid;
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${cfg.badgeClasses}`}
-    >
-      <StatusDot status={status} />
-      {cfg.label}
-    </span>
-  );
-}
-
-function StatusDot({ status }) {
-  const base = 'h-2 w-2 rounded-full';
-  if (status === 'paid') {
-    return <span className={`${base} bg-emerald-500`} />;
-  }
-  if (status === 'due') {
-    return <span className={`${base} bg-amber-400`} />;
-  }
-  if (status === 'failed') {
-    return <span className={`${base} bg-rose-500`} />;
-  }
-  return <span className={`${base} bg-slate-400`} />;
-}
-
-function PaymentMethod({ type, label }) {
-  const Icon =
-    type === 'bank'
-      ? BankIcon
-      : type === 'ach'
-      ? AchIcon
-      : type === 'wallet'
-      ? WalletIcon
-      : CardIcon;
-
-  return (
-    <div className="flex items-center gap-2 text-sm text-slate-700">
-      <Icon className="h-4 w-4" />
-      <span className="font-medium">{label}</span>
-    </div>
-  );
-}
-
-function BadgeChip({ children, variant = 'solid' }) {
-  const base =
-    'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium';
-  const styles =
-    variant === 'subtle'
-      ? 'border-slate-200 bg-slate-50 text-slate-600'
-      : 'border-slate-200 bg-slate-100 text-slate-800';
-  return <span className={`${base} ${styles}`}>{children}</span>;
-}
-
-/* Icons */
-
-function PlusIcon(props) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 20 20"
-      fill="none"
-      className={`h-4 w-4 ${props.className ?? ''}`}
-    >
-      <path
-        d="M10 4.167v11.666M4.167 10h11.666"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function CardIcon(props) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 20 20"
-      fill="none"
-      className={`h-4 w-4 ${props.className ?? ''}`}
-    >
-      <rect
-        x="2.5"
-        y="4.5"
-        width="15"
-        height="11"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M2.5 8h15"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M6 12h3"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function BankIcon(props) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 20 20"
-      fill="none"
-      className={`h-4 w-4 ${props.className ?? ''}`}
-    >
-      <path
-        d="M3 8.5h14M4.5 8.5v6M7.5 8.5v6M10.5 8.5v6M13.5 8.5v6M16.5 8.5v6M3 15h14M3 8l7-4 7 4"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function AchIcon(props) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 20 20"
-      fill="none"
-      className={`h-4 w-4 ${props.className ?? ''}`}
-    >
-      <rect
-        x="3"
-        y="4"
-        width="14"
-        height="12"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M6 8h8M6 11h5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function WalletIcon(props) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 20 20"
-      fill="none"
-      className={`h-4 w-4 ${props.className ?? ''}`}
-    >
-      <rect
-        x="3"
-        y="5"
-        width="14"
-        height="10"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M13.5 10.5h2"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M3 7.5h11a2 2 0 0 0 2-2V5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/* Formatting helpers */
-
-function formatCurrency(amount) {
-  if (typeof amount === 'string') return amount;
-  return `$${amount.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function formatDateShort(dateString) {
-  // Already formatted in the mock data ("Mar 01, 2025"), just strip the year.
-  if (!dateString || dateString === '—') return dateString;
-  const parts = dateString.split(',');
-  return parts[0] ?? dateString;
 }
 
 export default PaymentPage;

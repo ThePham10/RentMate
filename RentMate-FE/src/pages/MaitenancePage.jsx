@@ -66,16 +66,14 @@ const MOCK_REQUESTS = [
 // -----------------------------------------------------------------------------
 
 function MaintenancePage() {
-  const user  = getUser();
+  const user = getUser();
   const primaryRole = getUserRoleLabel(user);
-  console.log(primaryRole);
-  let isLandlord = false;
-  let isTenant = false;
-  if (primaryRole == 'Landlord') {
-    isLandlord = true;
-  } else {
-    isTenant =  true;
-  }
+  
+  // Determine user role for conditional rendering
+  // Uses strict equality for type-safe comparison
+  console.log("Role: ", primaryRole);
+  const isLandlord = primaryRole === 'Landlord';
+  const isTenant = !isLandlord;
   const [requests, setRequests] = useState(MOCK_REQUESTS);
   const [filter, setFilter] = useState('all');
   const [showNewModal, setShowNewModal] = useState(false);

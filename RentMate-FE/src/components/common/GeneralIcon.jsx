@@ -191,6 +191,32 @@ export function ClockIcon(props) {
   );
 }
 
+export function ExternalLinkIcon(props) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={`h-6 w-6 ${props.className || ''}`}
+      {...props}
+    >
+      <path
+        d="M14 5h5m0 0v5m0-5-6 6"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11 7H8a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function PendingIcon(props) {
   return (
     <svg

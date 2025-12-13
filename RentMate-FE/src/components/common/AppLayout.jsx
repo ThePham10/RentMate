@@ -15,7 +15,7 @@ const AppLayout = ({ children }) => {
   };
 
 
-  const isLandlord = user?.roles?.includes('ROLE_LANDLORD');
+  const isLandlord = !user?.roles?.includes('ROLE_TENANT')  ;
   
   const tabs = isLandlord ? [
     { name: 'Dashboard', path: '/landlord/dashboard' },

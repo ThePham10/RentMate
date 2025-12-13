@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useForm } from '../../hooks/useForm';
+import { useToast } from '../../context/ToastContext';
 import { VALIDATION_RULES } from '../../utils/constants';
 import AuthLayout from './AuthLayout';
 import Input from '../common/Input';
@@ -10,7 +10,7 @@ import Button from '../common/Button';
 const LoginForm = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [apiError, setApiError] = useState(''); 
+  const toast = useToast();
 
 
   const {
@@ -31,7 +31,6 @@ const LoginForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setApiError('');
 
     if (!validate()) return;
 
@@ -45,13 +44,16 @@ const LoginForm = () => {
       } catch {
         user = null;
       }
-      if (user && user.roles && user.roles.includes('ROLE_LANDLORD')) {
-        navigate('/landlord/dashboard');
-      } else {
+      toast.success('Welcome back!', 'Login Successful');
+      if (user && user.roles && user.roles.includes('ROLE_TENANT')) {
         navigate('/browse-properties');
+      } else {
+        navigate('/landlord/dashboard');
       }
     } catch (error) {
-      setApiError(error.message);
+      console.log('🔥 Login catch block, about to show toast:', error.message);
+      toast.error(error.message || 'Invalid email or password. Please try again.');
+      console.log('🔥 Toast.error called');
     } finally {
       setIsSubmitting(false);
     }
@@ -75,21 +77,6 @@ const LoginForm = () => {
       subtitle="Sign in to manage your properties"
     >
       <form className="space-y-6" onSubmit={handleSubmit}>
-        {apiError && (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
-            <div className="flex">
-              <div className="flex-shrink-0">
-                <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                </svg>
-              </div>
-              <div className="ml-3">
-                <p className="text-sm text-red-700">{apiError}</p>
-              </div>
-            </div>
-          </div>
-        )}
-
         <Input
           label="Email Address"
           type="email"
