@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/authServices';
 import { setUser as saveUserToStorage } from '../utils/storage';
@@ -119,21 +120,21 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
   };
 
-  const updateUser = (userData) => {
-    try {
-      if (!userData || typeof userData !== 'object') {
-        console.error('Invalid user data provided to updateUser:', userData);
-        return;
-      }
-      
-      const updatedUser = { ...user, ...userData };
-      saveUserToStorage(updatedUser);
-      setUser(updatedUser);
-      
-    } catch (error) {
-      console.error('Error updating user:', error);
+const updateUser = (userData) => {
+  if (!userData || typeof userData !== 'object') return;
+
+  setUser(prev => {
+    const updated = { ...prev, ...userData };
+
+
+    if (JSON.stringify(prev) === JSON.stringify(updated)) {
+      return prev;
     }
-  };
+
+    saveUserToStorage(updated);
+    return updated;
+  });
+};
 
   const value = {
     user,
