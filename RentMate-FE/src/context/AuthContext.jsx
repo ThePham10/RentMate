@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/authServices';
 import { setUser as saveUserToStorage } from '../utils/storage';
@@ -14,7 +15,8 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false); // For login/register operations
+  const [isInitializing, setIsInitializing] = useState(true); // For initial auth check only
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
         setIsAuthenticated(false);
       } finally {
-        setIsLoading(false);
+        setIsInitializing(false);
       }
     };
 
@@ -118,21 +120,21 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
   };
 
-  const updateUser = (userData) => {
-    try {
-      if (!userData || typeof userData !== 'object') {
-        console.error('Invalid user data provided to updateUser:', userData);
-        return;
-      }
-      
-      const updatedUser = { ...user, ...userData };
-      saveUserToStorage(updatedUser);
-      setUser(updatedUser);
-      
-    } catch (error) {
-      console.error('Error updating user:', error);
+const updateUser = (userData) => {
+  if (!userData || typeof userData !== 'object') return;
+
+  setUser(prev => {
+    const updated = { ...prev, ...userData };
+
+
+    if (JSON.stringify(prev) === JSON.stringify(updated)) {
+      return prev;
     }
-  };
+
+    saveUserToStorage(updated);
+    return updated;
+  });
+};
 
   const value = {
     user,
@@ -144,7 +146,8 @@ export const AuthProvider = ({ children }) => {
     updateUser
   };
 
-  if (isLoading) {
+  // Only block render during initial auth check, not during login/register
+  if (isInitializing) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>

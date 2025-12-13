@@ -36,7 +36,9 @@ class HttpClient {
         const errorData = await response.json().catch(() => ({}));
         console.error('Error response:', errorData);
 
-        if (response.status === 401) {
+        // Only redirect on 401 if NOT on auth endpoints (login/register) 
+        const isAuthEndpoint = endpoint.includes('/login') || endpoint.includes('/register');
+        if (response.status === 401 && !isAuthEndpoint) {
           removeToken();
           window.location.href = '/login';
         }

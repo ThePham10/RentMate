@@ -2,11 +2,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import propertyService from '../services/propertyService';
 import amenityService from '../services/amenityService';
+import { formatPrice } from '../utils/constants';
 import { 
   PROPERTY_TYPE_OPTIONS, 
   PROPERTY_AMENITY_OPTIONS,
@@ -50,6 +52,7 @@ const normalizePropertyImages = (propertyPayload = {}) => {
 const PropertyManagement = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
   
   const [properties, setProperties] = useState([]);
   const [filteredProperties, setFilteredProperties] = useState([]);
@@ -211,14 +214,14 @@ const PropertyManagement = () => {
     const remainingSlots = Math.max(MAX_PROPERTY_IMAGES - (effectiveExisting + selectedImages.length), 0);
 
     if (remainingSlots <= 0) {
-      alert(`Maximum of ${MAX_PROPERTY_IMAGES} images reached. Delete or replace existing images before adding more.`);
+      toast.warning(`Maximum of ${MAX_PROPERTY_IMAGES} images reached. Delete or replace existing images before adding more.`);
       e.target.value = '';
       return;
     }
 
     const allowableFiles = files.slice(0, remainingSlots);
     if (files.length > remainingSlots) {
-      alert(`Only ${remainingSlots} more image(s) can be added. Extra files were ignored.`);
+      toast.warning(`Only ${remainingSlots} more image(s) can be added. Extra files were ignored.`);
     }
 
     // Process each file
@@ -226,14 +229,14 @@ const PropertyManagement = () => {
     allowableFiles.forEach(file => {
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        alert(`File "${file.name}" is not an image. Skipping.`);
+        toast.error(`File "${file.name}" is not an image. Skipping.`);
         return;
       }
 
       // Validate file size (5MB max)
       const maxSize = 5 * 1024 * 1024; // 5MB
       if (file.size > maxSize) {
-        alert(`File "${file.name}" exceeds 5MB limit. Skipping.`);
+        toast.error(`File "${file.name}" exceeds 5MB limit. Skipping.`);
         return;
       }
 
@@ -289,13 +292,13 @@ const PropertyManagement = () => {
     }
 
     if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image file.');
+      toast.error('Please select a valid image file.');
       return;
     }
 
     const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
-      alert('Images must be smaller than 5MB.');
+      toast.error('Images must be smaller than 5MB.');
       return;
     }
 
@@ -549,7 +552,7 @@ const PropertyManagement = () => {
             await propertyService.updatePropertyImage(propertyId, replacement.targetId ?? imageId, replacement.file);
           } catch (error) {
             console.error(`Failed to replace image ${imageId}:`, error);
-            alert(`Failed to replace an image (${replacement.name || 'unknown file'}). Please try again.`);
+            toast.error(`Failed to replace an image (${replacement.name || 'unknown file'}). Please try again.`);
           }
         }
       } else {
@@ -563,10 +566,11 @@ const PropertyManagement = () => {
         } catch (error) {
           console.error('Failed to upload images:', error);
           const errorMsg = error?.message || error?.toString() || 'Unknown error';
-          alert(`Property saved successfully, but images failed to upload: ${errorMsg}`);
+          toast.warning(`Property saved successfully, but images failed to upload: ${errorMsg}`);
         }
       }
 
+      toast.success(modalMode === 'create' ? 'Property created successfully!' : 'Property updated successfully!');
       setIsModalOpen(false);
       setSelectedProperty(null);
       setSelectedImages([]);
@@ -576,7 +580,7 @@ const PropertyManagement = () => {
     } catch (error) {
       console.error('Failed to save property:', error);
       const errorMessage = error.message || 'Failed to save property. Please check your input and try again.';
-      alert(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -593,7 +597,7 @@ const PropertyManagement = () => {
       } else {
         // Add amenity (max 4)
         if (currentAmenities.length >= MAX_AMENITIES) {
-          alert(`Maximum ${MAX_AMENITIES} amenities allowed`);
+          toast.warning(`Maximum ${MAX_AMENITIES} amenities allowed`);
           return prev;
         }
         return { ...prev, amenities: [...currentAmenities, amenityName] };
@@ -609,10 +613,11 @@ const PropertyManagement = () => {
     try {
       await propertyService.deleteProperty(deleteConfirm.id);
       setDeleteConfirm(null);
+      toast.success('Property deleted successfully!');
       fetchProperties();
     } catch (error) {
       console.error('Failed to delete property:', error);
-      alert('Failed to delete property. Please try again.');
+      toast.error('Failed to delete property. Please try again.');
     }
   };
 
@@ -670,13 +675,13 @@ const PropertyManagement = () => {
             )}
             {filters.minPrice && (
               <span className="bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-sm flex items-center gap-1">
-                Min: ${parseInt(filters.minPrice).toLocaleString('vi-VN')}
+                Min: {formatPrice(parseInt(filters.minPrice))}
                 <button onClick={() => handleFilterChange('minPrice', '')} className="ml-1 text-purple-400 hover:text-purple-700">×</button>
               </span>
             )}
             {filters.maxPrice && (
               <span className="bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-sm flex items-center gap-1">
-                Max: ${parseInt(filters.maxPrice).toLocaleString('vi-VN')}
+                Max: {formatPrice(parseInt(filters.maxPrice))}
                 <button onClick={() => handleFilterChange('maxPrice', '')} className="ml-1 text-purple-400 hover:text-purple-700">×</button>
               </span>
             )}
@@ -798,7 +803,7 @@ const PropertyManagement = () => {
                   </p>
 
                   <p className="text-xl font-bold text-purple-600 mb-4">
-                    ${property.price?.toLocaleString()}/month
+                    {formatPrice(property.price)}/month
                   </p>
 
                   {/* Actions row removed; management icons now float over card */}

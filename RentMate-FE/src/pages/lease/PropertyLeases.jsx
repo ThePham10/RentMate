@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useToast } from '../../context/ToastContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
+import SummaryCard from '../../components/lease/SummaryCard';
+import { formatPrice } from '../../utils/constants';
 
 function PropertyLeases() {
   const { propertyId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [property, setProperty] = useState(null);
   const [loadingProperty, setLoadingProperty] = useState(true);
@@ -41,7 +45,7 @@ function PropertyLeases() {
         setLeases(Array.isArray(response) ? response : []);
       } catch (error) { 
         console.error('Failed to fetch leases for property:', error);
-        setLeasesError('Unable to load leases right now.');
+        toast.error('Unable to load leases right now.');
         setLeases([]);
       } finally {
         setLoadingLeases(false);
@@ -135,7 +139,7 @@ function PropertyLeases() {
                     {lease.startDate || 'N/A'} – {lease.endDate || 'N/A'}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-900">
-                    {property.price ? `$${Number(property.price).toLocaleString()}` : '—'}
+                    {property?.price ? formatPrice(property.price) : '—'}
                   </td>
                   <td className="px-4 py-3">
                     <LeaseStatusBadge status={lease.status} />
@@ -185,15 +189,6 @@ function PropertyLeases() {
         </div>
       </div>
     </AppLayout>
-  );
-}
-
-function SummaryCard({ label, value }) {
-  return (
-    <div className="bg-white rounded-lg shadow-sm p-4">
-      <p className="text-xs text-gray-500 uppercase tracking-wide">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-gray-900">{value}</p>
-    </div>
   );
 }
 

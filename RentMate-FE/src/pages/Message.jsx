@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useMessage } from '../context/MessageContext';
+import { useToast } from '../context/ToastContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import { PaperclipIcon, SearchIcon } from '../components/common/GeneralIcon';
@@ -9,6 +10,7 @@ import { getUser } from '../utils/storage';
 
 
 const Message = () => {
+  const toast = useToast();
   const {
     messages,
     connected,
@@ -46,6 +48,7 @@ const Message = () => {
       setSearchQuery('');
     } catch (error) {
       console.error('Search error:', error);
+      toast.error('User not found. Please check the email address.');
       setSearchResults([]);
     }
   };

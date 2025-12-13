@@ -1,3 +1,15 @@
+/**
+ * Reusable Button component with multiple variants, sizes, and loading states.
+ * @param {object} props - Component props
+ * @param {React.ReactNode} props.children - Button content
+ * @param {'primary'|'secondary'|'outline'|'ghost'|'danger'} props.variant - Visual style variant
+ * @param {'sm'|'md'|'lg'} props.size - Button size
+ * @param {boolean} props.loading - Shows loading spinner when true
+ * @param {boolean} props.disabled - Disables the button
+ * @param {React.ComponentType} props.icon - Optional icon component
+ * @param {'left'|'right'} props.iconPosition - Icon placement relative to text
+ * @param {string} props.className - Additional CSS classes
+ */
 const Button = ({ 
   children, 
   variant = 'primary', 
@@ -9,6 +21,7 @@ const Button = ({
   className = '',
   ...props 
 }) => {
+  // Base styles applied to all button variants
   const baseClasses = 'inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95';
   
   const variants = {
@@ -35,6 +48,8 @@ const Button = ({
         ${className}
       `}
       disabled={disabled || loading}
+      aria-busy={loading}
+      aria-disabled={disabled || loading}
       {...props}
     >
       {loading ? (

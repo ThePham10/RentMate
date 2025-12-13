@@ -96,10 +96,10 @@ export const VALIDATION_RULES = {
 export const USER_ROLES = [
   { value: 'ROLE_TENANT', label: 'Tenant' },
   { value: 'ROLE_LANDLORD', label: 'Landlord' },
-  { value: 'ROLE_MANAGER', label: 'Property Manager' }
+  { value: 'ROLE_PROPERTY_MANAGER', label: 'Property Manager' }
 ];
 
-// Helper function to get user role label
+// Helper function to get user role labelý 
 export const getUserRoleLabel = (user) => {
   if (!user || !user.roles || user.roles.length === 0) {
     return 'User';
@@ -126,7 +126,10 @@ export const API_ENDPOINTS = {
   AMENITIES: '/api/amenities',
   CREATE_LEASE: '/api/lease',
   LANDLORD_LEASE: '/api/lease/all-landlord-leases',
-  TENANT_LEASE: '/api/lease/all-tenant-leases'
+  TENANT_LEASE: '/api/lease/all-tenant-leases',
+  PAYMENT: '/api/payment',
+  LANDLORD_PAYMENT: '/api/payment/landlord',
+  TENANT_PAYMENT: 'api/payment/tenant'
 };
 
 export const STORAGE_KEYS = {

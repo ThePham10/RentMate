@@ -1,16 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useToast } from '../../context/ToastContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import profileService from '../../services/profileService'
 import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
-import PropertyDetailPage from '../PropertyDetailPage';
+import SummaryRow from '../../components/lease/SummaryRow';
+import { formatPrice } from '../../utils/constants';
 
 function CreateLease() {
   const { propertyId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
     
   const [property, setProperty] = useState(null);
   const [loadingProperty, setLoadingProperty] = useState(true);
@@ -23,11 +26,14 @@ function CreateLease() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [rentPerMonth, setRentPerMonth] = useState('');
-  const [deposit, setDeposit] = useState('');
+  const [deposit] = useState('');
   const [sumError, setSumError] = useState('');
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Lock rent input when the property already defines a price
+  const isRentLocked = property?.price != null;
 
   // Load property details
   useEffect(() => {
@@ -129,11 +135,12 @@ function CreateLease() {
         // totalRent,
       });
 
+      toast.success('Lease created successfully!');
       // For now, navigate to property leases page
       navigate(`/landlord/properties/${propertyId}/leases`);
     } catch (error) {
       console.error('Failed to create lease:', error);
-      setSumError('Failed to create lease. Please try again.');
+      toast.error('Failed to create lease. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -288,8 +295,8 @@ function CreateLease() {
                 </div>
               </div>
 
-              {/* Rent & deposit */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Rent & duration */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Rent per month
@@ -299,9 +306,11 @@ function CreateLease() {
                     min="0"
                     value={rentPerMonth}
                     onChange={(e) => setRentPerMonth(e.target.value)}
+                    readOnly={isRentLocked}
+                    aria-readonly={isRentLocked}
                     className={`input-field w-full ${
                       errors.rentPerMonth ? 'input-error' : ''
-                    }`}
+                    } ${isRentLocked ? 'bg-gray-50 cursor-not-allowed' : ''}`}
                   />
                   {errors.rentPerMonth && (
                     <p className="mt-1 text-xs text-red-600">
@@ -371,14 +380,14 @@ function CreateLease() {
                 Lease summary
               </h2>
               <div className="space-y-2 text-sm">
-                <SummaryRow label="Rent per month" value={formatCurrency(rentPerMonth)} />
+                <SummaryRow label="Rent per month" value={formatPrice(rentPerMonth)} />
                 <SummaryRow label="Duration" value={months ? `${months} months` : '—'} />
-                <SummaryRow label="Total rent" value={totalRent ? formatCurrency(totalRent) : '—'} />
-                {/* <SummaryRow label="Deposit" value={deposit ? formatCurrency(deposit) : '$0'} /> */}
+                <SummaryRow label="Total rent" value={totalRent ? formatPrice(totalRent) : '—'} />
+                {/* <SummaryRow label="Deposit" value={deposit ? formatLeaseCurrency(deposit) : '$0'} /> */}
                 <div className="border-t border-gray-100 pt-2 mt-2">
                   <SummaryRow
                     label="First payment amount"
-                    value={firstPaymentAmount ? formatCurrency(firstPaymentAmount) : '—'}
+                    value={firstPaymentAmount ? formatPrice(firstPaymentAmount) : '—'}
                     highlight
                   />
                   <p className="mt-1 text-xs text-gray-500">
@@ -411,26 +420,6 @@ function CreateLease() {
       </div>
     </AppLayout>
   );
-}
-
-function SummaryRow({ label, value, highlight }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-gray-500">{label}</span>
-      <span
-        className={
-          highlight ? 'font-semibold text-purple-600' : 'font-medium text-gray-900'
-        }
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function formatCurrency(value) {
-  const num = Number(value) || 0;
-  return `$${num.toLocaleString()}`;
 }
 
 export default CreateLease;
