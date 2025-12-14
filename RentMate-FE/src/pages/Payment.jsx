@@ -31,18 +31,18 @@ function PaymentPage() {
   const fetchPayments = useCallback(async () => {
     setLoading(true);
     try {
-      let data;
-      if (isTenant) {
-        data = await paymentService.getPaymentsByTenant();
-      } else if (isLandlord || isPropertyManager) {
-        data = await paymentService.getPaymentsByLandlord();
-      }
-      setPayments(Array.isArray(data) ? data : []);
+      // let data;
+      // if (isTenant) {
+      //   data = await paymentService.getPaymentsByTenant();
+      // } else if (isLandlord || isPropertyManager) {
+      //   data = await paymentService.getPaymentsByLandlord();
+      // }
+      // setPayments(Array.isArray(data) ? data : []);
+      setPayments(getMockPayments(isTenant));
     } catch (error) {
       console.error('Failed to fetch payments:', error);
       toast.error('Failed to load payment data');
       // Use mock data for demo if API not available
-      setPayments(getMockPayments(isTenant));
     } finally {
       setLoading(false);
     }

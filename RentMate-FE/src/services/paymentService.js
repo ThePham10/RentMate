@@ -1,7 +1,8 @@
 import httpClient from './httpClient';
 import { API_ENDPOINTS } from '../utils/constants';
+import { getUser } from '../utils/storage';
 import profileService from './profileService';
-import {user} from './authServices';
+
 /**
  * Payment Service - handles all payment-related API calls
  */
@@ -12,6 +13,10 @@ const paymentService = {
    */
     getPaymentsByTenant: async () => {
         try {
+            const user = getUser();
+            if (!user?.email) {
+                throw new Error('User not logged in');
+            }
             const tenant = await profileService.searchUserByEmail(user.email);
             const response = await httpClient.get(`${API_ENDPOINTS.TENANT_PAYMENT}/${tenant.userId}`);
             return response.data || response || [];
@@ -27,6 +32,10 @@ const paymentService = {
    */
     getPaymentsByLandlord: async () => {
         try {
+            const user = getUser();
+            if (!user?.email) {
+                throw new Error('User not logged in');
+            }
             const landlord = await profileService.searchUserByEmail(user.email);
             const response = await httpClient.get(`${API_ENDPOINTS.LANDLORD_PAYMENT}/${landlord.userId}`);
             return response.data || response || [];
