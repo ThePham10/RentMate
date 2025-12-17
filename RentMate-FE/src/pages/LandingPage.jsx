@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Button from '../components/common/Button';
+import Logo from '../components/common/Logo';
 
 const LandingPage = () => {
   const features = [
@@ -49,15 +50,7 @@ const LandingPage = () => {
         <div className="container-safe">
           <div className="flex justify-between items-center h-20">
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-primary-600 to-accent-600 rounded-2xl flex items-center justify-center shadow-lg shadow-primary-500/30">
-                <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gradient">RentMate</h1>
-                <p className="text-xs text-gray-500">Property Management</p>
-              </div>
+              <Logo size={48} showText={true} />
             </div>
             
             <div className="flex items-center space-x-4">
@@ -189,12 +182,7 @@ const LandingPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center space-x-2 mb-4">
-                <div className="w-10 h-10 bg-gradient-to-br from-primary-600 to-accent-600 rounded-xl flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                  </svg>
-                </div>
-                <span className="text-xl font-bold">RentMate</span>
+                <Logo size={40} showText={true} />
               </div>
               <p className="text-gray-400 text-sm">
                 Simplifying property management for everyone.
@@ -232,7 +220,7 @@ const LandingPage = () => {
           </div>
 
           <div className="border-t border-gray-800 mt-12 pt-8 text-center text-sm text-gray-400">
-            <p>&copy; 2025 RentMate. All rights reserved.</p>
+            <p className="flex items-center justify-center gap-2">&copy; 2025 <span className="inline-flex items-center"><img src="/logo.png" alt="RentMate" className="w-5 h-5"/> RentMate</span>. All rights reserved.</p>
           </div>
         </div>
       </footer>
