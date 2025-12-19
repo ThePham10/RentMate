@@ -17,6 +17,13 @@ const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+
   const [profileData, setProfileData] = useState({
     fullName: '',
     email: '',
@@ -166,26 +173,29 @@ const handleProfileUpdate = async (e) => {
       address: editData.address ? editData.address : null
     };
 
-    await profileService.updateProfile(profilePayload);
 
+    const updatedProfileResponse = await profileService.updateProfile(profilePayload);
+
+    const returned = (updatedProfileResponse && updatedProfileResponse.data) ? updatedProfileResponse.data : updatedProfileResponse || {};
 
     const updatedFullProfile = {
-      fullName: profilePayload.fullName,
-      phoneNumber: profilePayload.phoneNumber,
-      address: profilePayload.address,
-      avatarUrl: newAvatarUrl,
-      email: profileData.email 
+      fullName: returned.fullName ?? profilePayload.fullName,
+      phoneNumber: returned.phoneNumber ?? profilePayload.phoneNumber,
+      address: returned.address ?? profilePayload.address,
+      avatarUrl: newAvatarUrl ?? returned.avatarUrl ?? profileData.avatarUrl,
+      email: returned.email ?? profileData.email
     };
 
+    // Update auth context and local storage with the new values
     updateUser({
       fullName: updatedFullProfile.fullName,
-      avatarUrl: updatedFullProfile.avatarUrl
+      avatarUrl: updatedFullProfile.avatarUrl,
+      phoneNumber: updatedFullProfile.phoneNumber,
+      address: updatedFullProfile.address
     });
-    setProfileData(prev => ({
-    ...prev,
-    fullName: updatedFullProfile.fullName,
-    avatarUrl: updatedFullProfile.avatarUrl
- }));
+
+    // Update local profile state so the UI shows the new address/phone immediately
+    setProfileData(updatedFullProfile);
 
 
     toast.success('Profile updated successfully!');

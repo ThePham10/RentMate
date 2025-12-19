@@ -88,7 +88,7 @@ const PropertyManagement = () => {
   });
 
   const [formErrors, setFormErrors] = useState({});
-  const [availableAmenities, setAvailableAmenities] = useState([]);
+  const [setAvailableAmenities] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPropertyDetailsLoading, setIsPropertyDetailsLoading] = useState(false);
   

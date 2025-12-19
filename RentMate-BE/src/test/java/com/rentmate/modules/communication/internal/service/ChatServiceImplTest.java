@@ -142,6 +142,23 @@ class ChatServiceImplTest {
         // Should handle null sender gracefully
     }
 
+    @Test
+    void getChatHistory_MessageWithoutTimestamp_ReturnsNullCreatedAt() {
+        // Arrange
+        ChatMessage noTimestampMessage = new ChatMessage(senderId, receiverId, "No timestamp");
+        noTimestampMessage.setCreatedAt(null);
+        when(chatMessageRepository.findChatHistory(senderId, receiverId)).thenReturn(List.of(noTimestampMessage));
+        when(profileService.findUserById(senderId)).thenReturn(Optional.of(senderDto));
+        when(profileService.findUserById(receiverId)).thenReturn(Optional.of(receiverDto));
+
+        // Act
+        List<PrivateChatMessage> result = chatService.getChatHistory(senderId, receiverId);
+
+        // Assert
+        assertEquals(1, result.size());
+        assertNull(result.get(0).getCreatedAt());
+    }
+
     // Feature 3: getConversationPartners
     @Test
     void getConversationPartners_HappyPath_ReturnsPartners() {
