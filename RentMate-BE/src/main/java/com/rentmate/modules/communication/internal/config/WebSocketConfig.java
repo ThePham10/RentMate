@@ -44,7 +44,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     "https://api.rentmate.online",
                     "https://rentmate.online"
                 )
-                .addInterceptors(handshakeAuthInterceptor)
                 .withSockJS();
     }
 
