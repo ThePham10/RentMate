@@ -2,7 +2,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import httpClient from './httpClient';
 
-const WS_URL = 'wss://api.rentmate.online/ws';
+const WS_URL = 'https://api.rentmate.online/ws';
 const PRIVATE_QUEUE_DESTINATION = '/user/queue/private';
 const SEND_PRIVATE_DESTINATION = '/app/chat.sendPrivateMessage';
 
@@ -29,7 +29,7 @@ export const messageService = {
     }
 
     stompClient = new Client({
-      webSocketFactory: () => new SockJS('wss://api.rentmate.online/ws'),
+      webSocketFactory: () => new SockJS(WS_URL),
       connectHeaders: {
         Authorization: authHeader,
       },

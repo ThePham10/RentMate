@@ -6,10 +6,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173, 
-    hmr: {
-      protocol: 'wss', 
-      host: 'rentmate.online', 
-      port: 443, 
-    },
+    // hmr: {
+    //   protocol: 'wss', 
+    //   host: 'rentmate.online', 
+    //   port: 443, 
+    // },
   },
 })
