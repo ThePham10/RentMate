@@ -48,6 +48,11 @@ jobs:
   docker-build-push-ecr:
     needs: build-and-test
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: RentMate-BE
+      
     if: github.repository == 'Tonytai2611/team-project-group-13'
     outputs:
       image: ${{ steps.build-image.outputs.image }}
