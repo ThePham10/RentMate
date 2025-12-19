@@ -121,8 +121,7 @@ jobs:
             },
             "Ports": [
               {
-                "ContainerPort": 9090,
-                "HostPort": 80
+                "ContainerPort": 9090
               }
             ],
             "Logging": "/var/log/rentmate"
