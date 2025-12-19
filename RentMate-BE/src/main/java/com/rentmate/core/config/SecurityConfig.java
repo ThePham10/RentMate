@@ -66,8 +66,8 @@ public class SecurityConfig {
 
                         .anyRequest().authenticated()
                 )
-.headers(headers -> headers
-                        .frameOptions(frameOptions -> frameOptions.sameOrigin())
+                .headers(headers -> headers
+                        .frameOptions(frameOptions -> frameOptions.disable())
                 )
                 // ------------------------------------------------
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
