@@ -29,7 +29,7 @@ export const messageService = {
     }
 
     stompClient = new Client({
-      webSocketFactory: () => new SockJS(WS_URL),
+      webSocketFactory: () => new SockJS('wss://api.rentmate.online/ws'),
       connectHeaders: {
         Authorization: authHeader,
       },
