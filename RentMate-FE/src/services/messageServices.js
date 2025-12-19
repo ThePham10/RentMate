@@ -2,7 +2,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import httpClient from './httpClient';
 
-const WS_URL = 'http://localhost:9090/ws';
+const WS_URL = 'https://api.rentmate.online/ws';
 const PRIVATE_QUEUE_DESTINATION = '/user/queue/private';
 const SEND_PRIVATE_DESTINATION = '/app/chat.sendPrivateMessage';
 
