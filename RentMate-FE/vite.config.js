@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     port: 5173, 
     hmr: {
-      protocol: 'ws', 
+      protocol: 'wss', 
       host: 'rentmate.online', 
       port: 443, 
     },
