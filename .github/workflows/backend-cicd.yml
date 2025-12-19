@@ -6,14 +6,14 @@ on:
     paths:
       - "RentMate-BE/src/**"
       - "RentMate-BE/pom.xml"
-      - ".github/workflows/backend-ci.yml"
+      - ".github/workflows/backend-cicd.yml"
 
   push:
     branches: [main, dev]
     paths:
       - "RentMate-BE/src/**"
       - "RentMate-BE/pom.xml"
-      - ".github/workflows/backend-ci.yml"
+      - ".github/workflows/backend-cicd.yml"
 
 concurrency:
   group: backend-ci-${{ github.ref }}

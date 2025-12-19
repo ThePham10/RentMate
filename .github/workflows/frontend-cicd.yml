@@ -6,7 +6,7 @@ on:
       - "RentMate-FE/src/**"
       - "RentMate-FE/package.json"
       - "RentMate-FE/package-lock.json"
-      - ".github/workflows/frontend-ci.yml"
+      - ".github/workflows/frontend-cicd.yml"
 
   push:
 
@@ -16,7 +16,7 @@ on:
       - "RentMate-FE/src/**"
       - "RentMate-FE/package.json"
       - "RentMate-FE/package-lock.json"
-      - ".github/workflows/frontend-ci.yml"
+      - ".github/workflows/frontend-cicd.yml"
 
 concurrency:
   group: frontend-ci-${{ github.ref }}
