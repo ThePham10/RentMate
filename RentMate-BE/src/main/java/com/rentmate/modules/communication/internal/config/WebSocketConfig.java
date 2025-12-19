@@ -14,37 +14,37 @@ import org.springframework.messaging.simp.config.ChannelRegistration;
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final WebSocketAuthenticator webSocketAuthenticator;
-    // private final WebSocketHandshakeAuthInterceptor handshakeAuthInterceptor; // 1. Bỏ cái này đi
+    private final WebSocketHandshakeAuthInterceptor handshakeAuthInterceptor;
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        // 2. Dùng SimpleBroker (RAM) để test trước. Khi nào chạy ngon mới bật lại RabbitMQ sau.
-        registry.enableSimpleBroker("/topic", "/queue");
-
-        /* Code cũ (RabbitMQ) tạm thời tắt để debug:
         registry.enableStompBrokerRelay("/topic", "/queue")
                 .setRelayHost("cougar.rmq.cloudamqp.com")
                 .setRelayPort(61613)
-                .setClientLogin("xppxdbpr")
-                .setClientPasscode("lwUANQl213wdh-ZkG09xTG-U8nmgqdbV")
                 .setSystemLogin("xppxdbpr")
                 .setSystemPasscode("lwUANQl213wdh-ZkG09xTG-U8nmgqdbV")
-                .setVirtualHost("xppxdbpr");
-        */
+                .setClientLogin("xppxdbpr")
+                .setClientPasscode("lwUANQl213wdh-ZkG09xTG-U8nmgqdbV")
+                .setVirtualHost("xppxdbpr")
+                .setSystemHeartbeatSendInterval(5000)
+                .setSystemHeartbeatReceiveInterval(5000)
+                .setUserDestinationBroadcast("/topic/unresolved-user-destination")
+                .setUserRegistryBroadcast("/topic/simp-user-registry");
 
         registry.setApplicationDestinationPrefixes("/app");
-        registry.setUserDestinationPrefix("/user");
     }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                // 3. Cho phép tất cả nguồn (Fix lỗi CORS triệt để)
-                .setAllowedOriginPatterns("*") 
-                // 4. Tuyệt đối KHÔNG addInterceptors(handshakeAuthInterceptor) ở đây
-                .withSockJS()
-                // 5. Thêm dòng này để fix lỗi "đòi tải file iframe.html" trên điện thoại
-                .setClientLibraryUrl("https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"); 
+                .setAllowedOriginPatterns(
+                    "http://127.0.0.1:*",
+                    "http://localhost:*",
+                    "https://*.amplifyapp.com",
+                    "https://api.rentmate.online"
+                )
+                .addInterceptors(handshakeAuthInterceptor)
+                .withSockJS();
     }
 
     @Override
@@ -52,7 +52,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registration.taskExecutor().corePoolSize(4);
         registration.taskExecutor().maxPoolSize(8);
         registration.taskExecutor().keepAliveSeconds(60);
-        // Authenticate ở đây là chuẩn nhất (khi đã kết nối STOMP)
         registration.interceptors(webSocketAuthenticator);
     }
 }
