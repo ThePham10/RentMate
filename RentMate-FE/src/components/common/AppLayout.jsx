@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import Button from './Button';
 import { getUserRoleLabel } from '../../utils/constants';
 
-const AppLayout = ({ children, showTabs = false }) => {
+const AppLayout = ({ children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -15,7 +15,7 @@ const AppLayout = ({ children, showTabs = false }) => {
   };
 
 
-  const isLandlord = user?.roles?.includes('ROLE_LANDLORD');
+  const isLandlord = !user?.roles?.includes('ROLE_TENANT')  ;
   
   const tabs = isLandlord ? [
     { name: 'Dashboard', path: '/landlord/dashboard' },
@@ -23,14 +23,12 @@ const AppLayout = ({ children, showTabs = false }) => {
     { name: 'Payment', path: '/payment' },
     { name: 'Maintenance', path: '/maintenance' },
     { name: 'Message', path: '/message' },
-    { name: 'Document', path: '/document' }
   ] : [
     { name: 'My lease', path: '/my-lease' },
     { name: 'Browse Property', path: '/browse-properties' },
     { name: 'Payment', path: '/payment' },
     { name: 'Maintenance', path: '/maintenance' },
     { name: 'Message', path: '/message' },
-    { name: 'Document', path: '/document' }
   ];
 
   const handleLogout = () => {

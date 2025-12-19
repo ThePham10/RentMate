@@ -1,157 +1,156 @@
 
-name: Backend CI/CD
+name: Backend CI
 
 on:
-  push:
-    branches: [ main ]  
+  pull_request:
     paths:
-      - 'RentMate-BE/**'
-      - '.github/workflows/backend-cicd.yml'
-jobs:
+      - "RentMate-BE/src/**"
+      - "RentMate-BE/pom.xml"
+      - ".github/workflows/backend-ci.yml"
 
+  push:
+    branches: [main, dev]
+    paths:
+      - "RentMate-BE/src/**"
+      - "RentMate-BE/pom.xml"
+      - ".github/workflows/backend-ci.yml"
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    
+
+    defaults:
+      run:
+        working-directory: RentMate-BE
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
-          distribution: 'temurin'
+
+          distribution: "temurin"
+          java-version: "21"
           cache: maven
 
       - name: Make mvnw executable
-        working-directory: ./RentMate-BE  
         run: chmod +x mvnw
 
-      - name: Build with Maven
-        working-directory: ./RentMate-BE  
-        run: ./mvnw clean install -DskipTests
+      - name: Build and run tests
+        run: ./mvnw -B clean test
 
-      - name: Run tests
-        working-directory: ./RentMate-BE  
-        run: ./mvnw test
-
-
-  docker-build-push:
+  docker-build-push-ecr:
     needs: build-and-test
     runs-on: ubuntu-latest
+    if: github.repository == 'Tonytai2611/team-project-group-13'
+    outputs:
+      image: ${{ steps.build-image.outputs.image }}
 
-    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, tag, and push image to Amazon ECR
+        id: build-image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: rentmate-be
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          echo "🔨 Building Docker image..."
+          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+          docker tag $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          
+          echo "📦 Pushing to ECR..."
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          
+          echo "✅ Image pushed successfully!"
+          echo "📦 Image: $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          echo "🏷️  Latest: $ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+
+  deploy-to-elastic-beanstalk:
+    needs: docker-build-push-ecr
+    runs-on: ubuntu-latest
+    if: github.repository == 'Tonytai2611/team-project-group-13' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./RentMate-BE
-          file: ./RentMate-BE/Dockerfile
-          push: true
-          tags: |
-            tony26112004/sept:backend-latest
-            tony26112004/sept:backend-${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Image pushed successfully
+      - name: Generate Dockerrun.aws.json
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
         run: |
-          echo " Docker image pushed successfully!"
-          echo " tony26112004/sept:backend-latest"
-          echo " tony26112004/sept:backend-${{ github.sha }}"
+          cat > Dockerrun.aws.json <<EOF
+          {
+            "AWSEBDockerrunVersion": "1",
+            "Image": {
+              "Name": "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/rentmate-be:latest",
+              "Update": "true"
+            },
+            "Ports": [
+              {
+                "ContainerPort": 9090,
+                "HostPort": 80
+              }
+            ],
+            "Logging": "/var/log/rentmate"
+          }
+          EOF
+          
+          echo "📄 Generated Dockerrun.aws.json:"
+          cat Dockerrun.aws.json
 
-
-  deploy-to-ec2:
-    needs: docker-build-push
-    runs-on: ubuntu-latest
-    
-    steps:
-      - name: Deploy Backend to EC2
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_KEY }}
-          port: 22
-          script: |
-            set -e
-            
-            echo "════════════════════════════════════════"
-            echo " Deploying RentMate Backend"
-            echo "════════════════════════════════════════"
-            
-            # Login to Docker Hub
-            echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
-            
-            # Pull latest image
-            echo " Pulling latest backend image..."
-            docker pull tony26112004/sept:backend-latest
-            
-            # Stop old container
-            echo " Stopping old container..."
-            docker stop rentmate-backend 2>/dev/null || true
-            docker rm rentmate-backend 2>/dev/null || true
-            
-            # Run new container
-            echo "▶  Starting new container..."
-            docker run -d \
-              --name rentmate-backend \
-              --restart unless-stopped \
-              --network host \
-              -e SPRING_PROFILES_ACTIVE=prod \
-              -e SPRING_DATASOURCE_URL="${{ secrets.DB_URL }}" \
-              -e SPRING_DATASOURCE_USERNAME="${{ secrets.DB_USERNAME }}" \
-              -e SPRING_DATASOURCE_PASSWORD="${{ secrets.DB_PASSWORD }}" \
-              -e APP_JWT_SECRET="${{ secrets.JWT_SECRET }}" \
-              -e CORS_ALLOWED_ORIGINS="${{ secrets.CORS_ALLOWED_ORIGINS }}" \
-              tony26112004/sept:backend-latest
-            
-            # Wait and verify
-            echo "⏳ Waiting for backend to start..."
-            sleep 15
-            
-            if docker ps | grep -q rentmate-backend; then
-              echo " Backend container is running!"
-              docker ps | grep rentmate-backend
-            else
-              echo " Deployment failed!"
-              docker logs rentmate-backend
-              exit 1
-            fi
-            
-            # Cleanup
-            echo " Cleaning up old images..."
-            docker image prune -af --filter "until=72h"
-            
-            echo "════════════════════════════════════════"
-            echo " Backend Deployment Completed!"
-            echo "════════════════════════════════════════"
-
-      - name: Health Check
+      - name: Create deployment package
         run: |
-          echo "🏥 Checking backend health..."
-          sleep 10
-          for i in {1..5}; do
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://${{ secrets.EC2_HOST }}:9090/api/health || echo "000")
-            if [ "$HTTP_CODE" = "200" ]; then
-              echo " Health check PASSED!"
-              echo " API URL: http://${{ secrets.EC2_HOST }}:9090"
-              exit 0
-            fi
-            echo "  Attempt $i/5 failed (HTTP $HTTP_CODE), retrying..."
-            sleep 10
-          done
-          echo " Health check FAILED after 5 attempts"
-          exit 
+          zip -r deploy.zip Dockerrun.aws.json
+          echo "📦 Created deployment package:"
+          ls -lh deploy.zip
+
+      - name: Deploy to Elastic Beanstalk
+        uses: einaregilsson/beanstalk-deploy@v22
+        with:
+          aws_access_key: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws_secret_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          application_name: RentMate-BE
+          environment_name: RentMate-BE-env
+          version_label: backend-${{ github.sha }}
+          region: ${{ secrets.AWS_REGION }}
+          deployment_package: RentMate-BE/deploy.zip
+          wait_for_deployment: true
+          wait_for_environment_recovery: 300
+
+      - name: Deployment successful
+        run: |
+          echo "🎉 Deployment completed successfully!"
+          echo "🌿 Branch: ${{ github.ref_name }}"
+          echo "🔗 Backend URL: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com"
+          echo "🏥 Health: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com/actuator/health"
+
+

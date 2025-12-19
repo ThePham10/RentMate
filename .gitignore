@@ -1,1 +1,6 @@
 .vscode/settings.json
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.crash.log

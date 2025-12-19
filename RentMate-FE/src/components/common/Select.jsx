@@ -1,5 +1,15 @@
 import { forwardRef } from 'react';
 
+/**
+ * Accessible Select dropdown component with label and error states.
+ * @param {object} props - Component props
+ * @param {string} props.label - Label text displayed above select
+ * @param {string} props.error - Error message to display
+ * @param {Array<{value: string, label: string}>} props.options - Select options
+ * @param {string} props.placeholder - Placeholder text for empty state
+ * @param {React.ComponentType} props.icon - Optional leading icon
+ * @param {string} props.className - Additional CSS classes
+ */
 const Select = forwardRef(({ 
   label, 
   error, 
@@ -33,6 +43,8 @@ const Select = forwardRef(({
             ${error ? 'input-error' : ''}
             ${className}
           `}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${props.id || props.name}-error` : undefined}
           {...props}
         >
         <option value="" disabled key="placeholder">
@@ -52,8 +64,12 @@ const Select = forwardRef(({
         </div>
       </div>
       {error && (
-        <div className="flex items-center mt-2">
-          <svg className="h-4 w-4 text-red-500 mr-1" fill="currentColor" viewBox="0 0 20 20">
+        <div 
+          id={`${props.id || props.name}-error`}
+          className="flex items-center mt-2"
+          role="alert"
+        >
+          <svg className="h-4 w-4 text-red-500 mr-1" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
           <p className="text-sm text-red-600">{error}</p>

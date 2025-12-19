@@ -1,129 +1,278 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/common/AppLayout';
-import Button from '../../components/common/Button';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import propertyService from '../../services/propertyService';
+import leaseService from '../../services/leaseService';
+import {
+  StatCard,
+  LeaseRow,
+  BuildingIcon,
+  CheckBadgeIcon,
+  HomeIcon,
+  DocumentIcon,
+  PropertyStatusChart,
+  MonthlyIncomeChart,
+  TopPropertiesCard,
+  OccupancyGauge,
+} from '../../components/dashboard';
 
-// Dummy data for demonstration
-const summaryData = [
-  { label: 'Active Listings', value: 5, sub: '+1 this week', color: 'purple-600', bg: 'purple-100' },
-  { label: 'Pending Approvals', value: 2, sub: '85% rate', color: 'yellow-600', bg: 'yellow-100' },
-  { label: 'New Inquiries', value: 8, sub: '+3 today', color: 'pink-600', bg: 'pink-100' },
-];
+// -----------------------------------------------------------------------------
+// Main Dashboard Component
+// -----------------------------------------------------------------------------
 
-const revenueData = [0, 0, 0, 4, 5, 6, 7, 6, 5, 0, 0, 0];
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const topProperties = [
-  {
-    id: 1,
-    title: 'Luxury 3-Bedroom Duplex',
-    location: 'Lekki Phase 1, Lagos',
-    views: 256,
-    inquiries: 19,
-    status: '↑ Revenue',
-    image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80',
-    actions: ['Contact Tenant', 'View Performance'],
-  },
-  {
-    id: 2,
-    title: 'Cozy Studio Apartment',
-    location: 'Yaba, Lagos',
-    views: 110,
-    inquiries: 7,
-    status: 'Vacant',
-    image: 'https://images.unsplash.com/photo-1464983953574-0892a716854b?auto=format&fit=crop&w=400&q=80',
-    actions: ['Edit Listing', 'View Performance'],
-  },
-  {
-    id: 3,
-    title: 'Modern Shared Apartment',
-    location: 'Gwarinpa, Abuja',
-    views: 210,
-    inquiries: 18,
-    status: 'Rented',
-    image: 'https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=400&q=80',
-    actions: ['Contact Tenant', 'View Performance'],
-  },
-];
-
+/**
+ * Landlord Dashboard - displays property statistics, charts,
+ * and recent leases for property management overview.
+ */
 const LandlordDashboard = () => {
-  // Replace with real data fetching logic
-  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const toast = useToast();
+
+  // State for fetched data
+  const [properties, setProperties] = useState([]);
+  const [recentLeases, setRecentLeases] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
+
+  // TODO: Add state for income data when API is available
+  // const [incomeData, setIncomeData] = useState([]);
+  // const [incomeLoading, setIncomeLoading] = useState(true);
+
+  // Fetch landlord's properties
+  const fetchProperties = useCallback(async () => {
+    try {
+      const data = await propertyService.getMyProperties();
+      const propertyList = Array.isArray(data) ? data : [];
+      setProperties(propertyList);
+      return propertyList;
+    } catch (err) {
+      console.error('Failed to fetch properties:', err);
+      setError('Unable to load properties.');
+      toast.error('Unable to load properties.');
+      return [];
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch all leases for landlord's properties
+  const fetchLeases = useCallback(async (propertyList) => {
+    if (!propertyList.length) {
+      setRecentLeases([]);
+      return;
+    }
+
+    try {
+      const allLeases = [];
+      const propertiesToFetch = propertyList.slice(0, 5);
+      for (const prop of propertiesToFetch) {
+        try {
+          const leases = await leaseService.getPropertyLeases(prop.id);
+          if (Array.isArray(leases)) {
+            allLeases.push(...leases.map((l) => ({ ...l, property: prop })));
+          }
+        } catch (err) {
+          console.warn(`Could not fetch leases for property ${prop.id}`, err);
+        }
+      }
+      allLeases.sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
+      setRecentLeases(allLeases.slice(0, 5));
+    } catch (err) {
+      console.error('Failed to fetch leases:', err);
+    }
+  }, []);
+
+  // TODO: Fetch income data when API is available
+  // const fetchIncomeData = useCallback(async () => {
+  //   try {
+  //     setIncomeLoading(true);
+  //     const data = await incomeService.getMonthlyIncome();
+  //     setIncomeData(data);
+  //   } catch (err) {
+  //     console.error('Failed to fetch income data:', err);
+  //   } finally {
+  //     setIncomeLoading(false);
+  //   }
+  // }, []);
+
+  // Initial data load - fetch both properties and leases
+  useEffect(() => {
+    const loadData = async () => {
+      setLoading(true);
+      setError(null);
+      
+      // Fetch properties first
+      const propertyList = await fetchProperties();
+      
+      // Then fetch leases for those properties
+      await fetchLeases(propertyList);
+      
+      // TODO: Uncomment when income API is available
+      // await fetchIncomeData();
+      
+      setLoading(false);
+    };
+    loadData();
+  }, [fetchProperties, fetchLeases]);
+
+  // Computed statistics
+  const stats = useMemo(() => {
+    const total = properties.length;
+    const rented = properties.filter((p) => p.status === 'RENTED').length;
+    const available = properties.filter((p) => p.status === 'NOT_RENTED').length;
+    const activeLeases = recentLeases.filter((l) => l.status === 'ACTIVE').length;
+    return { total, rented, available, activeLeases };
+  }, [properties, recentLeases]);
+
+  // Greeting based on time of day
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
+  }, []);
+
+  // Use user.fullName from AuthContext first (available immediately), 
+  // then landlordProfile as backup, then email prefix as last resort
+  const displayName = user?.fullName || user?.email?.split('@')[0] || 'Landlord';
+  const isLoading = loading;
+
+  // Navigation handler for lease details
+  const handleViewLease = (lease) => {
+    const propertyId = lease.property?.id || lease.propertyID || lease.propertyId;
+    const leaseId = lease.id || lease.leaseId;
+    navigate(`/landlord/properties/${propertyId}/leases/${leaseId}`, { 
+      state: { lease, property: lease.property } 
+    });
+  };
+
 
   return (
     <AppLayout>
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Landlord Dashboard</h1>
-            <p className="text-gray-600 mt-1">Overview of your property performance</p>
-          </div>
+      <div className="container mx-auto px-4 py-8 max-w-7xl">
+        {/* Header with greeting */}
+        <div className="mb-8">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+            {greeting}, {displayName}! 👋
+          </h1>
+          <p className="text-gray-600 mt-1">Here's your rental portfolio overview</p>
         </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          {summaryData.map((item, idx) => (
-            <div key={idx} className="bg-white rounded-lg shadow-sm p-6 flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-xs text-gray-500">{item.label}</div>
-                  <div className="text-2xl font-bold text-gray-900">{item.value} <span className="text-base font-medium text-purple-600">{item.label === 'Active Listings' ? 'Listings' : item.label === 'Pending Approvals' ? 'Pending' : 'Inquiries'}</span></div>
+        {/* Error state */}
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl mb-6">
+            {error}
+          </div>
+        )}
+
+        {/* Loading state */}
+        {isLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-600"></div>
+            <span className="ml-3 text-gray-600">Loading dashboard...</span>
+          </div>
+        ) : (
+          <>
+            {/* Statistics Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <StatCard
+                icon={BuildingIcon}
+                iconBg="bg-purple-50"
+                iconColor="text-purple-600"
+                value={stats.total}
+                label="Total Properties"
+                onClick={() => navigate('/property-management')}
+              />
+              <StatCard
+                icon={CheckBadgeIcon}
+                iconBg="bg-emerald-50"
+                iconColor="text-emerald-600"
+                value={stats.rented}
+                label="Rented"
+                trend={stats.total > 0 ? `${Math.round((stats.rented / stats.total) * 100)}%` : null}
+              />
+              <StatCard
+                icon={HomeIcon}
+                iconBg="bg-amber-50"
+                iconColor="text-amber-600"
+                value={stats.available}
+                label="Available"
+              />
+              <StatCard
+                icon={DocumentIcon}
+                iconBg="bg-blue-50"
+                iconColor="text-blue-600"
+                value={stats.activeLeases}
+                label="Active Leases"
+              />
+            </div>
+
+            {/* Charts Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+              {/* Property Status Distribution */}
+              <div className="bg-gray-800 rounded-2xl p-6">
+                <h3 className="text-lg font-semibold text-white mb-4">Property Status</h3>
+                <PropertyStatusChart 
+                  rented={stats.rented} 
+                  available={stats.available} 
+                  total={stats.total} 
+                />
+              </div>
+
+              {/* Monthly Income Chart */}
+              <div className="bg-gray-800 rounded-2xl p-6">
+                <h3 className="text-lg font-semibold text-white mb-4">Monthly Income</h3>
+                <MonthlyIncomeChart />
+                <p className="text-xs text-gray-500 mt-3 italic">* Demo data - connect API for real income</p>
+              </div>
+
+              {/* Occupancy + Top Properties */}
+              <div className="bg-gray-800 rounded-2xl p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-white">Performance</h3>
                 </div>
-                <span className={`text-xs px-2 py-1 rounded-full bg-${item.bg} text-${item.color} font-semibold`}>{item.sub}</span>
+                <div className="flex justify-center mb-6">
+                  <OccupancyGauge rented={stats.rented} total={stats.total} />
+                </div>
+                <div className="border-t border-gray-700 pt-4">
+                  <h4 className="text-sm font-medium text-gray-400 mb-3">Top Properties</h4>
+                  <TopPropertiesCard properties={properties} />
+                </div>
               </div>
             </div>
-          ))}
-        </div>
 
-        {/* Revenue Performance Overview */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Revenue Performance Overview</h2>
-            <span className="text-sm text-gray-500">2024</span>
-          </div>
-          {/* Bar Chart */}
-          <div className="flex items-end h-40 space-x-2">
-            {revenueData.map((val, idx) => (
-              <div key={idx} className="flex flex-col items-center w-8">
-                <div
-                  className={`w-6 rounded-t-lg ${val > 0 ? 'bg-purple-500' : 'bg-gray-200'}`}
-                  style={{ height: `${val * 20}px` }}
-                ></div>
-                <span className="text-xs text-gray-500 mt-1">{months[idx]}</span>
+            {/* Recent Leases Section */}
+            <section className="bg-white rounded-2xl shadow-sm p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-gray-900">Recent Leases</h2>
+                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                  {recentLeases.length} lease{recentLeases.length !== 1 ? 's' : ''}
+                </span>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Top Performing Properties */}
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Top Performing Properties</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {topProperties.map((prop) => (
-              <div key={prop.id} className="bg-white rounded-lg shadow-sm overflow-hidden flex flex-col">
-                <img src={prop.image} alt={prop.title} className="h-40 w-full object-cover" />
-                <div className="p-4 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">{prop.title}</h3>
-                    <p className="text-sm text-gray-600 mb-2">{prop.location}</p>
-                    <div className="flex gap-4 mb-2">
-                      <span className="text-xs text-purple-600 font-semibold">{prop.views} Views</span>
-                      <span className="text-xs text-pink-600 font-semibold">{prop.inquiries} Inquiries</span>
-                      <span className="text-xs text-green-600 font-semibold">{prop.status}</span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 mt-4">
-                    {prop.actions.map((action, idx) => (
-                      <Button key={idx} variant={action === 'View Performance' ? undefined : 'outline'} size="sm">
-                        {action}
-                      </Button>
-                    ))}
-                  </div>
+              {recentLeases.length === 0 ? (
+                <div className="text-center py-8">
+                  <DocumentIcon className="w-10 h-10 mx-auto text-gray-300 mb-3" />
+                  <p className="text-sm text-gray-500">No leases yet</p>
+                  <p className="text-xs text-gray-400 mt-1">Leases will appear here once tenants sign agreements</p>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              ) : (
+                <div className="divide-y divide-gray-100">
+                  {recentLeases.map((lease) => (
+                    <LeaseRow
+                      key={lease.id || lease.leaseId}
+                      lease={lease}
+                      onView={() => handleViewLease(lease)}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </div>
     </AppLayout>
   );

@@ -15,6 +15,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -27,28 +29,54 @@ public class WebSocketAuthenticator implements ChannelInterceptor {
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
 
-        if (StompCommand.CONNECT.equals(accessor.getCommand())) {
+        if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
+            Map<String, Object> sessionAttributes = accessor.getSessionAttributes();
+            if (sessionAttributes != null) {
+                Object authenticated = sessionAttributes.get("authenticated");
+                if (authenticated instanceof Boolean && (Boolean) authenticated) {
+                    Object userObj = sessionAttributes.get("user");
+                    if (userObj instanceof UsernamePasswordAuthenticationToken) {
+                        UsernamePasswordAuthenticationToken auth = (UsernamePasswordAuthenticationToken) userObj;
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                        accessor.setUser(auth);
+                        return message;
+                    }
+                }
+            }
+            
             try {
                 String authHeader = accessor.getFirstNativeHeader("Authorization");
+                
                 if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                    log.warn("WebSocket CONNECT: Missing Bearer Token.");
-                    throw new SecurityException("Don't have token");
+                    log.error("WebSocket CONNECT: Missing Bearer Token");
+                    throw new SecurityException("Missing Bearer Token");
                 }
 
                 String jwt = authHeader.substring(7);
-                String email = jwtTokenProvider.getUsernameFromToken(jwt);
-
-                if (email != null && jwtTokenProvider.validateToken(jwt)) {
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                            userDetails, null, userDetails.getAuthorities()
-                    );
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-                    accessor.setUser(authentication);
-                    log.info("WebSocket: Authorized user {}", email);
+                
+                if (!jwtTokenProvider.validateToken(jwt)) {
+                    log.error("WebSocket CONNECT: Invalid or expired token");
+                    throw new SecurityException("Invalid or expired token");
                 }
+                
+                String email = jwtTokenProvider.getUsernameFromToken(jwt);
+                if (email == null) {
+                    log.error("WebSocket CONNECT: Could not extract email from token");
+                    throw new SecurityException("Invalid token - no email found");
+                }
+
+                UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                        userDetails, null, userDetails.getAuthorities());
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+                accessor.setUser(authentication);
+                log.info("WebSocket: Successfully authorized user {}", email);
+            } catch (SecurityException e) {
+                log.error("WebSocket: Authentication failed - {}", e.getMessage());
+                throw e;
             } catch (Exception e) {
-                log.error("WebSocket: Authorize fail!", e);
+                log.error("WebSocket: Authentication failed - {}", e.getMessage(), e);
+                throw new SecurityException("Authentication failed: " + e.getMessage(), e);
             }
         }
         return message;

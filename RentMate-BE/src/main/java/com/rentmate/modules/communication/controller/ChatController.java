@@ -61,10 +61,17 @@ public class ChatController {
             return;
         }
 
+        PrivateChatMessage messageToSend = new PrivateChatMessage(
+                senderEmail,
+                receiverEmail,
+                chatMessage.getContent(),
+                null
+        );
+        
         messagingTemplate.convertAndSendToUser(
                 receiverEmail,
                 "/queue/private",
-                chatMessage
+                messageToSend
         );
     }
 
@@ -93,5 +100,16 @@ public class ChatController {
         List<PrivateChatMessage> history = chatService.getChatHistory(user1.getUserId(), user2.getUserId());
 
         return ResponseEntity.ok(history);
+    }
+
+    @Operation(summary = "Get conversation partners")
+    @GetMapping("/api/chat/conversations")
+    public ResponseEntity<List<UserApiDto>> getConversationPartners(Authentication authentication) {
+        String userEmail = authentication.getName();
+        UserApiDto user = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        List<UserApiDto> partners = chatService.getConversationPartners(user.getUserId());
+        return ResponseEntity.ok(partners);
     }
 }

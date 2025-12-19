@@ -44,12 +44,38 @@ class ChatServiceImpl implements ChatService {
         List<ChatMessage> history = chatMessageRepository.findChatHistory(user1Id, user2Id);
 
         return history.stream()
-                .map(msg -> new PrivateChatMessage(
+                .map(msg -> {
+                    UUID senderId = msg.getSenderId();
+                    UUID receiverId = msg.getReceiverId();
+                    
+                    UserApiDto sender = profileService.findUserById(senderId).orElse(null);
+                    UserApiDto receiver = profileService.findUserById(receiverId).orElse(null);
+                    
+                    String senderEmail = sender != null ? sender.getEmail() : null;
+                    String receiverEmail = receiver != null ? receiver.getEmail() : null;
+                    String createdAt = msg.getCreatedAt() != null 
+                            ? java.time.format.DateTimeFormatter.ISO_INSTANT.format(msg.getCreatedAt()) 
+                            : null;
+                    
+                    return new PrivateChatMessage(
+                            senderEmail,
+                            receiverEmail,
+                            msg.getContent(),
+                            createdAt
+                    );
+                })
+                .collect(Collectors.toList());
+    }
 
-                        null,
-                        msg.getContent()
-
-                ))
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserApiDto> getConversationPartners(UUID userId) {
+        List<UUID> partnerIds = chatMessageRepository.findConversationPartnerIds(userId);
+        
+        return partnerIds.stream()
+                .map(profileService::findUserById)
+                .filter(java.util.Optional::isPresent)
+                .map(java.util.Optional::get)
                 .collect(Collectors.toList());
     }
 }

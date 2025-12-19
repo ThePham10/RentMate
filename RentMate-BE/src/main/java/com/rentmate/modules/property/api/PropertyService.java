@@ -5,13 +5,14 @@ import com.rentmate.modules.property.dto.PropertyResponse;
 import com.rentmate.modules.property.dto.UpdatePropertyRequest;
 import com.rentmate.modules.property.internal.model.Property;
 import com.rentmate.modules.property.dto.CreatePropertyRequest;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface PropertyService {
-    
+
     // The
     PropertyResponse createProperty(CreatePropertyRequest createPropertyRequest, UUID currentUserId);
 
@@ -26,7 +27,23 @@ public interface PropertyService {
 
     Optional<List<Property>> getAllPropertiesByStatus(String statusNameParameter);
 
-    PropertyResponse updateProperty(UUID propertyId, UpdatePropertyRequest propertyRequest) ;
+    Long getPropertyPriceById(UUID propertyId);
+
+    PropertyResponse updateProperty(UUID propertyId, UpdatePropertyRequest propertyRequest);
 
     void deleteProperty(UUID propertyId);
-} 
+
+    PropertyResponse uploadPropertyImages(UUID propertyId, List<MultipartFile> files,
+            UUID currentUserId);
+
+    PropertyResponse updatePropertyImage(UUID propertyId, UUID imageId,
+            org.springframework.web.multipart.MultipartFile file, UUID currentUserId);
+
+    PropertyResponse deletePropertyImage(UUID propertyId, UUID imageId, UUID currentUserId);
+
+    PropertyResponse addAmenity(UUID propertyId, String amenityName, UUID currentUserId);
+
+    PropertyResponse removeAmenity(UUID propertyId, String amenityName, UUID currentUserId);
+
+    List<PropertyResponse> getAllPropertiesByLandlordId(UUID landlordId);
+}

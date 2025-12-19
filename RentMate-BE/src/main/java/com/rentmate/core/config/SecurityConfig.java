@@ -52,6 +52,8 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/types").permitAll()
 
+                        .requestMatchers("/api/amenities").permitAll()
+
                         .requestMatchers("/ws/**").permitAll()
 
                         .requestMatchers(
@@ -99,7 +101,15 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
+        // Use origin patterns for more flexibility (matches WebSocketConfig approach)
+        configuration.setAllowedOriginPatterns(List.of(
+            "http://127.0.0.1:*",
+            "http://localhost:*",
+            "https://*.amplifyapp.com",
+            "https://rentmate.online",
+            "https://www.rentmate.online",
+            "https://api.rentmate.online"
+        ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
@@ -107,8 +117,14 @@ public class SecurityConfig {
 
         configuration.setAllowCredentials(true);
 
+        // Important: Set max age for preflight requests
+        configuration.setMaxAge(3600L);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // Apply CORS to both API endpoints and WebSocket endpoints
         source.registerCorsConfiguration("/api/**", configuration);
+        source.registerCorsConfiguration("/ws/**", configuration);
+        source.registerCorsConfiguration("/**", configuration);
 
         return source;
     }
