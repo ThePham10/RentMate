@@ -9,7 +9,7 @@ import Input from '../components/common/Input';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user, logout, updateUser } = useAuth(); 
+  const { logout, updateUser } = useAuth(); 
   const toast = useToast();
   const hasFetchedRef = useRef(false);
   const [loading, setLoading] = useState(true);
@@ -17,12 +17,12 @@ const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
+  // const [showPasswordForm, setShowPasswordForm] = useState(false);
+  // const [passwordData, setPasswordData] = useState({
+  //   currentPassword: '',
+  //   newPassword: '',
+  //   confirmPassword: ''
+  // });
 
   const [profileData, setProfileData] = useState({
     fullName: '',
@@ -209,37 +209,37 @@ const handleProfileUpdate = async (e) => {
 };
 
 
-  const handlePasswordUpdate = async (e) => {
-    e.preventDefault();
+  // const handlePasswordUpdate = async (e) => {
+  //   e.preventDefault();
 
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      toast.error('New passwords do not match');
-      return;
-    }
+  //   if (passwordData.newPassword !== passwordData.confirmPassword) {
+  //     toast.error('New passwords do not match');
+  //     return;
+  //   }
 
-    if (passwordData.newPassword.length < 8) {
-      toast.error('Password must be at least 8 characters');
-      return;
-    }
+  //   if (passwordData.newPassword.length < 8) {
+  //     toast.error('Password must be at least 8 characters');
+  //     return;
+  //   }
 
-    try {
-      setLoading(true);
+  //   try {
+  //     setLoading(true);
 
 
-      toast.success('Password updated successfully!');
-      setPasswordData({
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: ''
-      });
-      setShowPasswordForm(false);
-    } catch (error) {
-      console.error('Error updating password:', error);
-      toast.error(error.message || 'Failed to update password');
-    } finally {
-      setLoading(false);
-    }
-  };
+  //     toast.success('Password updated successfully!');
+  //     setPasswordData({
+  //       currentPassword: '',
+  //       newPassword: '',
+  //       confirmPassword: ''
+  //     });
+  //     setShowPasswordForm(false);
+  //   } catch (error) {
+  //     console.error('Error updating password:', error);
+  //     toast.error(error.message || 'Failed to update password');
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
 
 const handleDeleteAccount = async () => {
