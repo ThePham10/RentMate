@@ -3,8 +3,11 @@ package com.rentmate.core.config;
 import com.rentmate.core.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.filter.CorsFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -129,5 +132,36 @@ public class SecurityConfig {
         source.registerCorsConfiguration("/**", configuration);
 
         return source;
+    }
+    @Bean
+    public FilterRegistrationBean<CorsFilter> corsFilter() {
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        CorsConfiguration config = new CorsConfiguration();
+        
+        // 1. Cho phép Credentials (để gửi cookie/auth header)
+        config.setAllowCredentials(true);
+        
+        // 2. List domain được phép (Copy đúng list bạn đang dùng)
+        config.setAllowedOriginPatterns(List.of(
+            "http://127.0.0.1:*",
+            "http://localhost:*",
+            "https://*.amplifyapp.com",
+            "https://rentmate.online",
+            "https://www.rentmate.online",
+            "https://api.rentmate.online"
+        ));
+        
+        // 3. Cho phép tất cả
+        config.addAllowedHeader("*");
+        config.addAllowedMethod("*");
+        
+        source.registerCorsConfiguration("/**", config);
+        
+        FilterRegistrationBean<CorsFilter> bean = new FilterRegistrationBean<>(new CorsFilter(source));
+        
+
+        bean.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        
+        return bean;
     }
 }
