@@ -138,10 +138,10 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         CorsConfiguration config = new CorsConfiguration();
         
-        // 1. Cho phép Credentials (để gửi cookie/auth header)
+
         config.setAllowCredentials(true);
         
-        // 2. List domain được phép (Copy đúng list bạn đang dùng)
+
         config.setAllowedOriginPatterns(List.of(
             "http://127.0.0.1:*",
             "http://localhost:*",

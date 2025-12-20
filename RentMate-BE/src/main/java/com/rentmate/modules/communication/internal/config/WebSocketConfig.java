@@ -41,7 +41,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     "http://127.0.0.1:*",
                     "http://localhost:*",
                     "https://*.amplifyapp.com",
-                    "https://api.rentmate.online"
+                    "https://api.rentmate.online",
+                    "https://rentmate.online",
+                    "https://www.rentmate.online"
                 )
                 .addInterceptors(handshakeAuthInterceptor)
                 .withSockJS();
