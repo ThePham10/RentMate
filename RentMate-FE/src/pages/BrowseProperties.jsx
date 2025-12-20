@@ -6,6 +6,7 @@ import Button from '../components/common/Button';
 import AppLayout from '../components/common/AppLayout';
 import propertyService from '../services/propertyService';
 import { getStatusColor, getStatusLabel, getTypeLabel, formatPrice } from '../utils/constants';
+import { formatAddress, parseAddress } from '../utils/addressHelper';
 import PropertyFilters from '../components/common/PropertyFilters';
 
 const BrowseProperties = () => {
@@ -186,6 +187,16 @@ const BrowseProperties = () => {
           <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
             {filteredProperties.map((property) => {
               const coverImage = property.imageUrls?.[0] || property.images?.[0]?.url || null;
+              const addressComponents = property.address
+                ? parseAddress(property.address)
+                : {
+                    streetNumber: property.streetNumber || '',
+                    streetName: property.streetName || '',
+                    ward: property.ward || '',
+                    district: property.district || '',
+                    city: property.city || ''
+                  };
+              const displayAddress = formatAddress(addressComponents) || property.city || '';
               return (
                 <div 
                   key={property.id} 
@@ -237,7 +248,7 @@ const BrowseProperties = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    {property.city}
+                    {displayAddress}
                   </div>
 
                   <p className="text-sm text-gray-500 mb-1">
