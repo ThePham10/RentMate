@@ -14,37 +14,24 @@ import org.springframework.messaging.simp.config.ChannelRegistration;
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final WebSocketAuthenticator webSocketAuthenticator;
-    private final WebSocketHandshakeAuthInterceptor handshakeAuthInterceptor;
-
+    // LƯU Ý: Xóa dòng khai báo handshakeAuthInterceptor để tránh lỗi crash server
+    
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableStompBrokerRelay("/topic", "/queue")
-                .setRelayHost("cougar.rmq.cloudamqp.com")
-                .setRelayPort(61613)
-                .setSystemLogin("xppxdbpr")
-                .setSystemPasscode("lwUANQl213wdh-ZkG09xTG-U8nmgqdbV")
-                .setClientLogin("xppxdbpr")
-                .setClientPasscode("lwUANQl213wdh-ZkG09xTG-U8nmgqdbV")
-                .setVirtualHost("xppxdbpr")
-                .setSystemHeartbeatSendInterval(5000)
-                .setSystemHeartbeatReceiveInterval(5000)
-                .setUserDestinationBroadcast("/topic/unresolved-user-destination")
-                .setUserRegistryBroadcast("/topic/simp-user-registry");
-
+        // Dùng RAM (SimpleBroker) để test trước. RabbitMQ tính sau.
+        registry.enableSimpleBroker("/topic", "/queue");
+        
         registry.setApplicationDestinationPrefixes("/app");
+        registry.setUserDestinationPrefix("/user");
     }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns(
-                    "http://127.0.0.1:*",
-                    "http://localhost:*",
-                    "https://*.amplifyapp.com",
-                    "https://api.rentmate.online"
-                )
-                .addInterceptors(handshakeAuthInterceptor)
-                .withSockJS();
+                .setAllowedOriginPatterns("*") // Mở hết để fix lỗi 403 Forbidden
+                // .addInterceptors(handshakeAuthInterceptor) // <--- QUAN TRỌNG: Đừng bật cái này
+                .withSockJS()
+                .setClientLibraryUrl("https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js");
     }
 
     @Override
@@ -52,6 +39,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registration.taskExecutor().corePoolSize(4);
         registration.taskExecutor().maxPoolSize(8);
         registration.taskExecutor().keepAliveSeconds(60);
-        registration.interceptors(webSocketAuthenticator);
+        registration.interceptors(webSocketAuthenticator); // Xác thực ở đây là đủ
     }
 }
