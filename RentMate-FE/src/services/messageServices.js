@@ -2,7 +2,11 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import httpClient from './httpClient';
 
-const WS_URL = 'https://api.rentmate.online/ws';
+const buildWsUrl = (token) => {
+  const rawToken = token?.replace(/^bearer\s+/i, '') || '';
+  return `https://api.rentmate.online/ws?token=${encodeURIComponent(rawToken)}`;
+};
+
 const PRIVATE_QUEUE_DESTINATION = '/user/queue/private';
 const SEND_PRIVATE_DESTINATION = '/app/chat.sendPrivateMessage';
 
@@ -10,9 +14,11 @@ let stompClient = null;
 let subscription = null;
 
 export const messageService = {
-  connect: (token, { onMessage, onConnect, onError } = {}) => {
-    const rawToken = token?.replace(/^bearer\s+/i, '') || '';
-    const authHeader = `Bearer ${rawToken}`;
+ connect: (token, { onMessage, onConnect, onError } = {}) => {
+    if (!token) {
+      onError?.('Missing auth token');
+      return;
+    }
 
     // Clean up previous connection and subscription
     if (subscription) {
@@ -29,10 +35,7 @@ export const messageService = {
     }
 
     stompClient = new Client({
-      webSocketFactory: () => new SockJS(WS_URL),
-      connectHeaders: {
-        Authorization: authHeader,
-      },
+    webSocketFactory: () => new SockJS(buildWsUrl(token)),
       reconnectDelay: 0, // Disable auto-reconnect - we'll handle reconnection manually
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
