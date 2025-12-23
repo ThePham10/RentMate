@@ -1,0 +1,80 @@
+package com.rentmate.modules.maintenance.controller;
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.rentmate.core.exception.ResourceNotFoundException;
+import com.rentmate.modules.maintenance.api.MaintenanceService;
+import com.rentmate.modules.maintenance.dto.CreateMaintenanceRequest;
+import com.rentmate.modules.maintenance.dto.MaintenanceResponse;
+import com.rentmate.modules.user.api.ProfileService;
+import com.rentmate.modules.user.api.dto.UserApiDto;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/maintenance")
+@RequiredArgsConstructor
+@Tag(name = "Maintenance Management")
+@SecurityRequirement(name = "bearerAuth")
+public class MaintenanceController {
+    private final ProfileService profileService;
+    private final MaintenanceService maintenanceService;
+
+    @Operation(summary = "Create a new maintenance request")
+    @PostMapping
+    public ResponseEntity<MaintenanceResponse> createMaintenance(@Valid @RequestBody CreateMaintenanceRequest request,
+                                                                Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+            .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        UUID currentUserId = currentUser.getUserId();
+
+        MaintenanceResponse createdMaintenance = maintenanceService.createMaintenance(
+            request,
+            currentUserId
+        );
+        
+        return ResponseEntity
+            .created(URI.create("/api/maintenance/" + createdMaintenance.getId()))
+            .body(createdMaintenance);
+    }
+
+    @Operation(summary = "Get all maintenance requests of tenant by tenant ID")
+    @GetMapping("/all-tenant-maintenance-requests/{tenantId}")
+    public ResponseEntity<List<MaintenanceResponse>> getAllTenantMaintenanceRequests(
+            @Parameter(description = "Tenant ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID tenantId) {
+        List<MaintenanceResponse> maintenances = maintenanceService.getMaintenanceByTenantId(tenantId);
+        return ResponseEntity.ok(maintenances);
+    }
+
+    @Operation(summary = "Get all maintenance requests of landlord by landlord ID")
+    @GetMapping("/all-landlord-maintenance-requests/{landlordId}")
+    public ResponseEntity<List<MaintenanceResponse>> getAllLandlordMaintenanceRequests(
+            @Parameter(description = "Landlord ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID landlordId) {
+        List<MaintenanceResponse> maintenances = maintenanceService.getMaintenanceByLandlordId(landlordId);
+        return ResponseEntity.ok(maintenances);
+    }
+
+}

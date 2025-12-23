@@ -1,15 +1,15 @@
 package com.rentmate.modules.property.api;
 
-import com.rentmate.modules.property.dto.PropertyResponse;
-
-import com.rentmate.modules.property.dto.UpdatePropertyRequest;
-import com.rentmate.modules.property.internal.model.Property;
-import com.rentmate.modules.property.dto.CreatePropertyRequest;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.web.multipart.MultipartFile;
+
+import com.rentmate.modules.property.dto.CreatePropertyRequest;
+import com.rentmate.modules.property.dto.PropertyResponse;
+import com.rentmate.modules.property.dto.UpdatePropertyRequest;
+import com.rentmate.modules.property.internal.model.Property;
 
 public interface PropertyService {
 

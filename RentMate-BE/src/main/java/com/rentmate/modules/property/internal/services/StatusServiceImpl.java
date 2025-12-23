@@ -5,7 +5,6 @@ import com.rentmate.modules.property.dto.StatusResponse;
 import com.rentmate.modules.property.internal.repository.StatusRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
