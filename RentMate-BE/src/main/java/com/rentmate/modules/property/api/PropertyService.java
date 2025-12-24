@@ -34,8 +34,7 @@ public interface PropertyService {
     PropertyResponse uploadPropertyImages(UUID propertyId, List<MultipartFile> files,
             UUID currentUserId);
 
-    PropertyResponse updatePropertyImage(UUID propertyId, UUID imageId,
-            org.springframework.web.multipart.MultipartFile file, UUID currentUserId);
+    PropertyResponse updatePropertyImage(UUID propertyId, UUID imageId, MultipartFile file, UUID currentUserId);
 
     PropertyResponse deletePropertyImage(UUID propertyId, UUID imageId, UUID currentUserId);
 

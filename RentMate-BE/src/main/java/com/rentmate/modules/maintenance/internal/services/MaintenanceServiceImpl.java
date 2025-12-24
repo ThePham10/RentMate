@@ -1,9 +1,12 @@
 package com.rentmate.modules.maintenance.internal.services;
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.modules.lease.api.LeaseService;
@@ -14,10 +17,13 @@ import com.rentmate.modules.maintenance.dto.MaintenanceResponse;
 import com.rentmate.modules.maintenance.internal.model.Maintenance;
 import com.rentmate.modules.maintenance.internal.model.MaintenanceStatus;
 import com.rentmate.modules.maintenance.internal.model.MaintenanceStatusName;
+import com.rentmate.modules.maintenance.internal.repository.MaintenanceImageRepository;
 import com.rentmate.modules.maintenance.internal.repository.MaintenanceRepository;
 import com.rentmate.modules.maintenance.internal.repository.MaintenanceStatusRepository;
 import com.rentmate.modules.property.api.PropertyService;
 import com.rentmate.modules.property.dto.PropertyResponse;
+import com.rentmate.modules.maintenance.internal.model.MaintenanceImage;
+import com.rentmate.core.storage.FileStorageService;
 import com.rentmate.modules.user.api.ProfileService;
 
 import lombok.RequiredArgsConstructor;
@@ -32,6 +38,8 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     private final PropertyService propertyService;
     private final MaintenanceRepository maintenanceRepository;
     private final LeaseService leaseService;
+    private final MaintenanceImageRepository maintenanceImageRepository;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional
@@ -100,8 +108,8 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     public List<MaintenanceResponse> getMaintenanceByPropertyId(UUID propertyId) {
         List<Maintenance> maintenances = maintenanceRepository.findByPropertyID(propertyId);
         return maintenances.stream()
-                .map(MaintenanceResponse::fromMaintenance)
-                .toList();
+            .map(MaintenanceResponse::fromMaintenance)
+            .toList();
     }
 
     
@@ -158,5 +166,122 @@ public class MaintenanceServiceImpl implements MaintenanceService {
 
         maintenanceRepository.save(maintenance);
         return MaintenanceResponse.fromMaintenance(maintenance);    
+    }
+
+    @Override
+    @Transactional
+    public MaintenanceResponse uploadMaintenanceImage(UUID maintenanceId, List<MultipartFile> files, UUID currentUserId) {
+        Maintenance maintenance = maintenanceRepository.findById(maintenanceId)
+            .orElseThrow(() -> new ResourceNotFoundException("Maintenance", "id", maintenanceId.toString()));
+        LeaseResponse lease = leaseService.getAllActiveLeasesByTenantIdAndStatus(currentUserId, "ACTIVE").stream()
+            .filter(l -> l.getPropertyID().equals(maintenance.getPropertyID()))
+            .findAny()
+            .orElse(null);
+        if (!lease.getTenantID().equals(currentUserId)) {
+            throw new IllegalStateException("Only the tenant can upload images for this property.");
+        }
+
+        long currentImageCount = maintenanceImageRepository.countByMaintenance(maintenance);
+        int remainingSlots = (int) (5 - currentImageCount);
+
+        if (remainingSlots <= 0) {
+            throw new IllegalStateException("Maintenance request already has maximum 5 images. Please delete an image first.");
+        }
+
+        List<MultipartFile> filesToUpload = files.stream()
+                .limit(remainingSlots)
+                .collect(Collectors.toList());
+
+        try {
+            List<String> imageUrls = fileStorageService.uploadFiles(filesToUpload, "maintenance/" + maintenanceId);
+
+            int startOrder = (int) currentImageCount;
+            for (int i = 0; i < imageUrls.size(); i++) {
+                MaintenanceImage maintenanceImage = new MaintenanceImage();
+                maintenanceImage.setMaintenance(maintenance);
+                maintenanceImage.setImageUrl(imageUrls.get(i));
+                maintenanceImage.setDisplayOrder(startOrder + i);
+                maintenanceImageRepository.save(maintenanceImage);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to upload images: " + e.getMessage());
+        }
+
+        return MaintenanceResponse.fromMaintenance(maintenanceRepository.findById(maintenanceId).orElse(maintenance));
+    }
+
+    @Override
+    @Transactional
+    public MaintenanceResponse updateMaintenanceImage(UUID maintenanceId, UUID imageId, MultipartFile file, UUID currentUserId) {
+        Maintenance maintenance = maintenanceRepository.findById(maintenanceId)
+            .orElseThrow(() -> new ResourceNotFoundException("Maintenance", "id", maintenanceId.toString()));
+        LeaseResponse lease = leaseService.getAllActiveLeasesByTenantIdAndStatus(currentUserId, "ACTIVE").stream()
+            .filter(l -> l.getPropertyID().equals(maintenance.getPropertyID()))
+            .findAny()
+            .orElse(null);
+
+        if (!lease.getTenantID().equals(currentUserId)) {
+            throw new IllegalStateException("Only the tenant can upload images for this property.");
+        }
+
+        MaintenanceImage maintenanceImage = maintenanceImageRepository.findByIdAndMaintenance(imageId, maintenance)
+                .orElseThrow(
+                        () -> new IllegalStateException("Image with id " + imageId + " not found for this maintenance request."));
+
+        try {
+            String newImageUrl = fileStorageService.uploadFile(file, "maintenance/" + maintenanceId);
+            maintenanceImage.setImageUrl(newImageUrl);
+            maintenanceImageRepository.save(maintenanceImage);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to update image: " + e.getMessage());
+        }
+
+        return MaintenanceResponse.fromMaintenance(maintenanceRepository.findById(maintenanceId).orElse(maintenance));
+    }
+
+    @Override
+    @Transactional
+    public MaintenanceResponse deleteMaintenanceImage(UUID maintenanceId, UUID imageId, UUID currentUserId) {
+        Maintenance maintenance = maintenanceRepository.findById(maintenanceId)
+            .orElseThrow(() -> new ResourceNotFoundException("Maintenance", "id", maintenanceId.toString()));
+        LeaseResponse lease = leaseService.getAllActiveLeasesByTenantIdAndStatus(currentUserId, "ACTIVE").stream()
+            .filter(l -> l.getPropertyID().equals(maintenance.getPropertyID()))
+            .findAny()
+            .orElse(null);
+
+        if (!lease.getTenantID().equals(currentUserId)) {
+            throw new IllegalStateException("Only the tenant can upload images for this property.");
+        }
+
+        MaintenanceImage maintenanceImage = maintenanceImageRepository.findByIdAndMaintenance(imageId, maintenance)
+                .orElseThrow(
+                        () -> new IllegalStateException("Image with id " + imageId + " not found for this maintenance request."));
+
+
+        // Delete the file from Cloudinary storage
+        try {
+            fileStorageService.deleteFile(maintenanceImage.getImageUrl());
+        } catch (IOException e) {
+            log.error("Failed to delete image file from storage: {}", maintenanceImage.getImageUrl(), e);
+            // Continue with database deletion even if storage deletion fails
+        }
+
+        // Delete the image from database
+        maintenanceImageRepository.delete(maintenanceImage);
+
+        // Reorder remaining images to fill the gap
+        List<MaintenanceImage> remainingImages = maintenanceImageRepository
+                .findByMaintenanceOrderByDisplayOrderAsc(maintenance);
+        
+        // Update display orders to be sequential starting from 0
+        for (int i = 0; i < remainingImages.size(); i++) {
+            MaintenanceImage img = remainingImages.get(i);
+            if (!img.getDisplayOrder().equals(i)) {
+                img.setDisplayOrder(i);
+                maintenanceImageRepository.save(img);
+            }
+        }
+
+        return MaintenanceResponse.fromMaintenance(maintenanceRepository.findById(maintenanceId).orElse(maintenance));
     }
 }
