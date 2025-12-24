@@ -19,4 +19,9 @@ public interface PropertyRepository extends JpaRepository<Property, UUID> {
 
     List<Property> findByLandlordID(UUID landlordID);
 
+    List<Property> findByManagerID(UUID managerID);
+
+    List<Property> findByLandlordIDAndStatus(UUID landlordID, Status status);
+
+    List<Property> findByManagerIDAndStatus(UUID managerID, Status status);
 }

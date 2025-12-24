@@ -8,6 +8,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -86,4 +87,20 @@ public class MaintenanceController {
         return ResponseEntity.ok(maintenances); 
     }
 
+    @Operation(summary = "Handle complete maintenance request")
+    @PutMapping("/complete-maintenance-request/{maintenanceId}")
+    public ResponseEntity<MaintenanceResponse> handleCompleteMaintenanceRequest(
+        Authentication authentication,
+        @Parameter(description = "Maintenance ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+        @PathVariable UUID maintenanceId) {
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+            .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        UUID currentUserId = currentUser.getUserId();
+
+        MaintenanceResponse updatedMaintenance = maintenanceService.handleCompleteMaintenanceRequest(maintenanceId, "DONE", currentUserId);
+        return ResponseEntity.ok(updatedMaintenance);
+    }
 }

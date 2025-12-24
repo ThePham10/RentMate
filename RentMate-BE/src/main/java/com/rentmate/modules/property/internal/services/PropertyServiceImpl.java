@@ -490,6 +490,76 @@ public class PropertyServiceImpl implements PropertyService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> getAllPropertiesByManagerId(UUID managerId) {
+        // Verify user is a manager
+        boolean isManager = profileService.userHasRole(managerId, "ROLE_PROPERTY_MANAGER");
+        if (!isManager) {
+            throw new IllegalStateException("User is not a property manager.");
+        }
+
+        List<Property> properties = propertyRepository.findByManagerID(managerId);
+
+        return properties.stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public List<PropertyResponse> getAllRentedPropertiesByLandlordId(UUID landlordId, String propertyStatusNameParameter) {
+        // Verify user is a landlord
+        boolean isLandlord = profileService.userHasRole(landlordId, "ROLE_LANDLORD");
+        if (!isLandlord) {
+            throw new IllegalStateException("User is not a landlord.");
+        }
+
+        StatusName statusName;
+        try {
+            statusName = StatusName.valueOf(propertyStatusNameParameter);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Status '" + propertyStatusNameParameter + "' not valid.");
+        }
+
+        Status status = statusRepository.findByName(statusName)
+            .orElseThrow(() -> new IllegalStateException(
+            "Status '" + propertyStatusNameParameter + "' cannot be found."));
+
+
+        List<Property> rentedProperties = propertyRepository.findByLandlordIDAndStatus(landlordId, status);
+       
+        return rentedProperties.stream()
+            .map(PropertyResponse::fromProperty)
+            .toList();
+    }
+
+    @Override
+    @Transactional
+    public List<PropertyResponse> getAllRentedPropertiesByManagerId(UUID managerId, String propertyStatusNameParameter) {
+        // Verify user is a manager
+        boolean isManager = profileService.userHasRole(managerId, "ROLE_PROPERTY_MANAGER");
+        if (!isManager) {
+            throw new IllegalStateException("User is not a property manager.");
+        }
+
+        StatusName statusName;
+        try {
+            statusName = StatusName.valueOf(propertyStatusNameParameter);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Status '" + propertyStatusNameParameter + "' not valid.");
+        }
+
+        Status status = statusRepository.findByName(statusName)
+            .orElseThrow(() -> new IllegalStateException(
+            "Status '" + propertyStatusNameParameter + "' cannot be found."));
+
+        List<Property> rentedProperties = propertyRepository.findByManagerIDAndStatus(managerId, status);
+       
+        return rentedProperties.stream()
+            .map(PropertyResponse::fromProperty)
+            .toList();
+    }
 
     @Override
     public PropertyResponse updatePropertyManagerId(UUID propertyId, UUID managerId) {

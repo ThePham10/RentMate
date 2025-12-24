@@ -17,6 +17,7 @@ import com.rentmate.modules.maintenance.internal.model.MaintenanceStatusName;
 import com.rentmate.modules.maintenance.internal.repository.MaintenanceRepository;
 import com.rentmate.modules.maintenance.internal.repository.MaintenanceStatusRepository;
 import com.rentmate.modules.property.api.PropertyService;
+import com.rentmate.modules.property.dto.PropertyResponse;
 import com.rentmate.modules.user.api.ProfileService;
 
 import lombok.RequiredArgsConstructor;
@@ -103,4 +104,59 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                 .toList();
     }
 
+    
+    @Override
+    @Transactional
+    public MaintenanceResponse handleCompleteMaintenanceRequest(UUID maintenanceId, String statusName, UUID userId) {
+        boolean canUpdate = profileService.userHasRole(userId, "ROLE_LANDLORD") || profileService.userHasRole(userId, "ROLE_PROPERTY_MANAGER");
+        if (!canUpdate) {
+            throw new IllegalStateException("Only LANDLORD or PROPERTY_MANAGER can update maintenance requests.");
+        }
+
+        String userRole;
+        if (profileService.userHasRole(userId, "ROLE_LANDLORD")) {
+            userRole = "LANDLORD";
+        } else if (profileService.userHasRole(userId, "ROLE_PROPERTY_MANAGER")) {
+            userRole = "PROPERTY_MANAGER";
+        } else {
+            throw new IllegalStateException("Only LANDLORD or PROPERTY_MANAGER can update maintenance requests.");
+        }
+
+        Maintenance maintenance = maintenanceRepository.findById(maintenanceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Maintenance", "id", maintenanceId.toString()));
+        
+        if(userRole.equals("LANDLORD")) {
+            List<PropertyResponse> properties = propertyService.getAllRentedPropertiesByLandlordId(userId, "RENTED");
+            boolean isPropertyOwnedByLandlord = properties.stream()
+                    .anyMatch(property -> property.getId().equals(maintenance.getPropertyID()));
+            if (!isPropertyOwnedByLandlord) {
+                throw new IllegalStateException("Landlord can only update maintenance requests for their own properties.");
+            }
+        } else if (userRole.equals("PROPERTY_MANAGER")) {
+            List<PropertyResponse> managedProperties = propertyService.getAllRentedPropertiesByManagerId(userId, "RENTED");
+            boolean isPropertyManagedByManager = managedProperties.stream()
+                .anyMatch(property -> property.getId().equals(maintenance.getPropertyID()));
+            if (!isPropertyManagedByManager) {
+                throw new IllegalStateException("Property Manager can only update maintenance requests for their managed properties.");
+            }
+        }
+
+        boolean isPendingRequest = MaintenanceStatusName.PENDING.equals(maintenance.getStatus().getName());
+        if (!isPendingRequest) {
+            throw new IllegalStateException("Only PENDING maintenance requests can be updated.");
+        }
+        MaintenanceStatusName newStatusName;
+        try {
+            newStatusName = MaintenanceStatusName.valueOf(statusName.trim().toUpperCase());
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            throw new ResourceNotFoundException("MaintenanceStatus", "name", statusName == null ? "null" : statusName);
+        }
+        MaintenanceStatus newStatus = maintenanceStatusRepository.findByName(newStatusName)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "MaintenanceStatus", "name", newStatusName.name()));
+        maintenance.setStatus(newStatus);
+
+        maintenanceRepository.save(maintenance);
+        return MaintenanceResponse.fromMaintenance(maintenance);    
+    }
 }

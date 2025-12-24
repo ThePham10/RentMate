@@ -14,4 +14,5 @@ public interface MaintenanceService {
 
     List<MaintenanceResponse> getMaintenanceByPropertyId(UUID propertyId);
 
+    MaintenanceResponse handleCompleteMaintenanceRequest(UUID maintenanceId, String statusName, UUID userId);
 }

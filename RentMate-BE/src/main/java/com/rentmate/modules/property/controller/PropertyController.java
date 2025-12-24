@@ -1,31 +1,41 @@
 package com.rentmate.modules.property.controller;
 
+import java.net.URI;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
 import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.modules.property.api.PropertyService;
+import com.rentmate.modules.property.dto.CreatePropertyRequest;
 import com.rentmate.modules.property.dto.PropertyResponse;
 import com.rentmate.modules.property.dto.UpdatePropertyRequest;
 import com.rentmate.modules.property.internal.model.Property;
 import com.rentmate.modules.user.api.ProfileService;
 import com.rentmate.modules.user.api.dto.UserApiDto;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-import com.rentmate.modules.property.dto.CreatePropertyRequest;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.net.URI;
-import org.springframework.security.core.Authentication;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/property")
@@ -88,8 +98,8 @@ public class PropertyController {
 
     @Operation(summary = "Get all properties owned by the current landlord",
                 description = "Returns all properties owned by the authenticated landlord. Only landlords can access this endpoint.")
-    @GetMapping("/my-properties")
-    public ResponseEntity<List<PropertyResponse>> getAllMyProperties(Authentication authentication) {
+    @GetMapping("/my-landlord-properties")
+    public ResponseEntity<List<PropertyResponse>> getAllMyLandlordProperties(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new SecurityException("Need authenticated user.");
         }
@@ -101,6 +111,60 @@ public class PropertyController {
         UUID currentUserId = currentUser.getUserId();
 
         List<PropertyResponse> properties = propertyService.getAllPropertiesByLandlordId(currentUserId);
+        return ResponseEntity.ok(properties);
+    }
+
+    @Operation(summary = "Get all properties owned by the current manager",
+                description = "Returns all properties managed by the authenticated manager. Only managers can access this endpoint.")
+    @GetMapping("/my-manager-properties")
+    public ResponseEntity<List<PropertyResponse>> getAllMyManagerProperties(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        UUID currentUserId = currentUser.getUserId();
+
+        List<PropertyResponse> properties = propertyService.getAllPropertiesByManagerId(currentUserId);
+        return ResponseEntity.ok(properties);
+    }
+
+    @Operation(summary = "Get all rented properties owned by the current landlord",
+                description = "Returns all rented properties owned by the authenticated landlord. Only landlords can access this endpoint.")
+    @GetMapping("/my-landlord-rented-properties")
+    public ResponseEntity<List<PropertyResponse>> getAllRentedLandlordProperties(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        UUID currentUserId = currentUser.getUserId();
+
+        List<PropertyResponse> properties = propertyService.getAllRentedPropertiesByLandlordId(currentUserId, "RENTED");
+        return ResponseEntity.ok(properties);
+    }
+
+    @Operation(summary = "Get all rented properties owned by the current manager",
+                description = "Returns all rented properties owned by the authenticated manager. Only managers can access this endpoint.")
+    @GetMapping("/my-manager-rented-properties")
+    public ResponseEntity<List<PropertyResponse>> getAllRentedManagerProperties(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        UUID currentUserId = currentUser.getUserId();
+
+        List<PropertyResponse> properties = propertyService.getAllRentedPropertiesByManagerId(currentUserId, "RENTED");
         return ResponseEntity.ok(properties);
     }
 

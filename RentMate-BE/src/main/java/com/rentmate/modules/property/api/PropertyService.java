@@ -45,5 +45,11 @@ public interface PropertyService {
 
     List<PropertyResponse> getAllPropertiesByLandlordId(UUID landlordId);
 
+    List<PropertyResponse> getAllPropertiesByManagerId(UUID managerId);
+
+    List<PropertyResponse> getAllRentedPropertiesByLandlordId(UUID landlordId, String propertyStatusNameParameter);
+
+    List<PropertyResponse> getAllRentedPropertiesByManagerId(UUID managerId, String propertyStatusNameParameter);
+    
     PropertyResponse updatePropertyManagerId(UUID propertyId, UUID managerId); 
 }
