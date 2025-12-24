@@ -69,7 +69,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<MaintenanceResponse> getMaintenanceByTenantId(UUID tenantId) {
         List<LeaseResponse> leases = leaseService.getAllActiveLeasesByTenantIdAndStatus(tenantId, "ACTIVE");
         List<Maintenance> maintenances = maintenanceRepository.findAll().stream()
@@ -81,14 +81,23 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                 .toList();
     }
 
-        @Override
-    @Transactional(readOnly = true)
+    @Override
+    @Transactional
     public List<MaintenanceResponse> getMaintenanceByLandlordId(UUID landlordId) {
         List<LeaseResponse> leases = leaseService.getAllActiveLeasesByLandlordIdAndStatus(landlordId, "ACTIVE");
         List<Maintenance> maintenances = maintenanceRepository.findAll().stream()
                 .filter(maintenance -> leases.stream()
                         .anyMatch(lease -> lease.getPropertyID().equals(maintenance.getPropertyID())))
                 .toList();
+        return maintenances.stream()
+                .map(MaintenanceResponse::fromMaintenance)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public List<MaintenanceResponse> getMaintenanceByPropertyId(UUID propertyId) {
+        List<Maintenance> maintenances = maintenanceRepository.findByPropertyID(propertyId);
         return maintenances.stream()
                 .map(MaintenanceResponse::fromMaintenance)
                 .toList();

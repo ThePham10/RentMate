@@ -77,4 +77,13 @@ public class MaintenanceController {
         return ResponseEntity.ok(maintenances);
     }
 
+    @Operation(summary = "Get all maintenance requests of a property by property ID")
+    @GetMapping("/all-property-maintenance-requests/{propertyId}")
+    public ResponseEntity<List<MaintenanceResponse>> getAllPropertyMaintenanceRequests(
+            @Parameter(description = "Property ID", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable UUID propertyId) {
+        List<MaintenanceResponse> maintenances = maintenanceService.getMaintenanceByPropertyId(propertyId);
+        return ResponseEntity.ok(maintenances); 
+    }
+
 }

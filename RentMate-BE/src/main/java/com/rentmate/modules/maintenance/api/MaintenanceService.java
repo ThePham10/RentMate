@@ -11,4 +11,7 @@ public interface MaintenanceService {
     List<MaintenanceResponse> getMaintenanceByTenantId(UUID tenantId);
 
     List<MaintenanceResponse> getMaintenanceByLandlordId(UUID landlordId);
+
+    List<MaintenanceResponse> getMaintenanceByPropertyId(UUID propertyId);
+
 }
