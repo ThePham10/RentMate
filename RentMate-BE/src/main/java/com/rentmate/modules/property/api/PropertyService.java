@@ -13,7 +13,6 @@ import java.util.UUID;
 
 public interface PropertyService {
 
-    // The
     PropertyResponse createProperty(CreatePropertyRequest createPropertyRequest, UUID currentUserId);
 
     PropertyResponse getPropertyById(UUID id);
@@ -22,7 +21,6 @@ public interface PropertyService {
 
     List<PropertyResponse> getAllPropertiesByCity(String city);
 
-    // Hoang
     Optional<List<Property>> getAllPropertiesByType(String typeNameParameter);
 
     Optional<List<Property>> getAllPropertiesByStatus(String statusNameParameter);
@@ -46,4 +44,6 @@ public interface PropertyService {
     PropertyResponse removeAmenity(UUID propertyId, String amenityName, UUID currentUserId);
 
     List<PropertyResponse> getAllPropertiesByLandlordId(UUID landlordId);
+
+    PropertyResponse updatePropertyManagerId(UUID propertyId, UUID managerId); 
 }
