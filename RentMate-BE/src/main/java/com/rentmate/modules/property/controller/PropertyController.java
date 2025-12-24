@@ -284,4 +284,12 @@ public class PropertyController {
         
         return ResponseEntity.ok(propertyResponse);
     }
+
+
+    @Operation(summary= "Assign the property manager id to property")
+    @PutMapping("/{propertyId}/manager/{managerId}")
+    public ResponseEntity<PropertyResponse> updateManagerId(@PathVariable UUID propertyId, @PathVariable UUID managerId) {
+        PropertyResponse propertyResponse = propertyService.updatePropertyManagerId(propertyId, managerId);
+        return ResponseEntity.ok(propertyResponse);
+    }
 }

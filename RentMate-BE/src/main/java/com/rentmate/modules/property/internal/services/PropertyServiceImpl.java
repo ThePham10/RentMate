@@ -489,4 +489,16 @@ public class PropertyServiceImpl implements PropertyService {
                 .map(PropertyResponse::fromProperty)
                 .toList();
     }
+
+
+    @Override
+    public PropertyResponse updatePropertyManagerId(UUID propertyId, UUID managerId) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
+        
+        property.setManagerID(managerId);
+        propertyRepository.save(property);
+        
+        return PropertyResponse.fromProperty(property);
+    }
 }
