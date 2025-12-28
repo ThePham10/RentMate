@@ -1,28 +1,57 @@
 package com.rentmate.modules.property.internal.services;
 
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.multipart.MultipartFile;
+
 import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.core.mapbox.MapboxService;
 import com.rentmate.core.storage.FileStorageService;
 import com.rentmate.modules.property.dto.CreatePropertyRequest;
 import com.rentmate.modules.property.dto.PropertyResponse;
 import com.rentmate.modules.property.dto.UpdatePropertyRequest;
-import com.rentmate.modules.property.internal.model.*;
-import com.rentmate.modules.property.internal.repository.*;
+import com.rentmate.modules.property.internal.model.Amenity;
+import com.rentmate.modules.property.internal.model.AmenityName;
+import com.rentmate.modules.property.internal.model.Property;
+import com.rentmate.modules.property.internal.model.PropertyAmenity;
+import com.rentmate.modules.property.internal.model.PropertyImage;
+import com.rentmate.modules.property.internal.model.Status;
+import com.rentmate.modules.property.internal.model.StatusName;
+import com.rentmate.modules.property.internal.model.Type;
+import com.rentmate.modules.property.internal.model.TypeName;
+import com.rentmate.modules.property.internal.repository.AmenityRepository;
+import com.rentmate.modules.property.internal.repository.PropertyAmenityRepository;
+import com.rentmate.modules.property.internal.repository.PropertyImageRepository;
+import com.rentmate.modules.property.internal.repository.PropertyRepository;
+import com.rentmate.modules.property.internal.repository.StatusRepository;
+import com.rentmate.modules.property.internal.repository.TypeRepository;
 import com.rentmate.modules.user.api.ProfileService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.util.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class PropertyServiceImplTest {

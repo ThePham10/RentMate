@@ -9,21 +9,23 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.rentmate.core.exception.ResourceNotFoundException;
+import com.rentmate.core.storage.FileStorageService;
 import com.rentmate.modules.lease.api.LeaseService;
 import com.rentmate.modules.lease.dto.LeaseResponse;
 import com.rentmate.modules.maintenance.api.MaintenanceService;
 import com.rentmate.modules.maintenance.dto.CreateMaintenanceRequest;
 import com.rentmate.modules.maintenance.dto.MaintenanceResponse;
 import com.rentmate.modules.maintenance.internal.model.Maintenance;
+import com.rentmate.modules.maintenance.internal.model.MaintenanceImage;
 import com.rentmate.modules.maintenance.internal.model.MaintenanceStatus;
 import com.rentmate.modules.maintenance.internal.model.MaintenanceStatusName;
 import com.rentmate.modules.maintenance.internal.repository.MaintenanceImageRepository;
 import com.rentmate.modules.maintenance.internal.repository.MaintenanceRepository;
 import com.rentmate.modules.maintenance.internal.repository.MaintenanceStatusRepository;
+import com.rentmate.modules.notification.api.NotificationService;
+import com.rentmate.modules.notification.api.dto.CreateNotificationRequest;
 import com.rentmate.modules.property.api.PropertyService;
 import com.rentmate.modules.property.dto.PropertyResponse;
-import com.rentmate.modules.maintenance.internal.model.MaintenanceImage;
-import com.rentmate.core.storage.FileStorageService;
 import com.rentmate.modules.user.api.ProfileService;
 
 import lombok.RequiredArgsConstructor;
@@ -40,6 +42,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     private final LeaseService leaseService;
     private final MaintenanceImageRepository maintenanceImageRepository;
     private final FileStorageService fileStorageService;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -64,6 +67,14 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         .stream()
         .anyMatch(lease -> lease.getPropertyID().equals(request.getPropertyID()));
 
+        UUID landlordId = leaseService
+            .getAllActiveLeasesByTenantIdAndStatus(userId, "ACTIVE")
+            .stream()
+            .filter(lease -> lease.getPropertyID().equals(request.getPropertyID()))
+            .findFirst()
+            .map(LeaseResponse::getLandlordID)
+            .orElse(null);
+
         if (!hasLease) {
             throw new IllegalStateException("You can only create maintenance requests for your own rented properties.");
         }
@@ -74,6 +85,18 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         newMaintenanceRequest.setStatus(statusEntity);
 
         Maintenance savedMaintenance = maintenanceRepository.save(newMaintenanceRequest);
+
+        CreateNotificationRequest notificationReq = new CreateNotificationRequest();
+        notificationReq.setEvent("MAINTENANCE_PENDING");
+        notificationReq.setDescription("New maintenance request created for property ID: " + request.getPropertyID());
+        notificationService.createNewNotification(notificationReq, landlordId);
+
+        UUID managerId = propertyService.getPropertyById(request.getPropertyID()).getManagerID();
+
+        if (managerId != null && !managerId.equals(landlordId)) {
+            notificationService.createNewNotification(notificationReq, managerId);
+        }
+
         return MaintenanceResponse.fromMaintenance(savedMaintenance);
     }
 
@@ -133,6 +156,8 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         Maintenance maintenance = maintenanceRepository.findById(maintenanceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Maintenance", "id", maintenanceId.toString()));
         
+        UUID landlordId = propertyService.getPropertyById(maintenance.getPropertyID()).getLandlordID();
+
         if(userRole.equals("LANDLORD")) {
             List<PropertyResponse> properties = propertyService.getAllRentedPropertiesByLandlordId(userId, "RENTED");
             boolean isPropertyOwnedByLandlord = properties.stream()
@@ -165,6 +190,19 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         maintenance.setStatus(newStatus);
 
         maintenanceRepository.save(maintenance);
+        
+        UUID tenantId = leaseService
+            .getAllActiveLeasesByLandlordIdAndStatus(landlordId, "ACTIVE")
+            .stream()
+            .findFirst()
+            .map(LeaseResponse::getTenantID)
+            .orElse(null);
+        
+        CreateNotificationRequest notificationReq = new CreateNotificationRequest();
+        notificationReq.setEvent("MAINTENANCE_DONE");
+        notificationReq.setDescription("Your maintenance request for property ID: " + maintenance.getPropertyID() + " has been marked as COMPLETED.");
+        notificationService.createNewNotification(notificationReq, tenantId);
+
         return MaintenanceResponse.fromMaintenance(maintenance);    
     }
 
