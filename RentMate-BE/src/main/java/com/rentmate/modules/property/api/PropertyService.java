@@ -50,5 +50,19 @@ public interface PropertyService {
 
     List<PropertyResponse> getAllRentedPropertiesByManagerId(UUID managerId, String propertyStatusNameParameter);
     
-    PropertyResponse updatePropertyManagerId(UUID propertyId, UUID managerId); 
+    PropertyResponse updatePropertyManagerId(UUID propertyId, UUID managerId);
+    
+    /**
+     * Search properties on a map with distance-based filtering
+     * @param latitude Center latitude for search
+     * @param longitude Center longitude for search
+     * @param radiusKm Search radius in kilometers (optional, default: 10km)
+     * @param city Filter by city (optional)
+     * @param minPrice Minimum price filter (optional)
+     * @param maxPrice Maximum price filter (optional)
+     * @param propertyType Filter by property type (optional)
+     * @return List of properties within the specified radius
+     */
+    List<PropertyResponse> searchPropertiesOnMap(Double latitude, Double longitude, Double radiusKm, 
+                                                 String city, Long minPrice, Long maxPrice, String propertyType);
 }

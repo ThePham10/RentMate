@@ -95,6 +95,10 @@ public class PropertyServiceImpl implements PropertyService {
         newProperty.setTitle(createPropertyRequest.getTitle());
         newProperty.setDescription(createPropertyRequest.getDescription());
         newProperty.setAddress(validatedAddress);
+        newProperty.setStreetNumber(createPropertyRequest.getStreetNumber());
+        newProperty.setStreetName(createPropertyRequest.getStreetName());
+        newProperty.setWard(createPropertyRequest.getWard());
+        newProperty.setDistrict(createPropertyRequest.getDistrict());
         newProperty.setCity(validatedCity);
         newProperty.setType(typeEntity);
         newProperty.setPrice(createPropertyRequest.getPrice());
@@ -559,6 +563,88 @@ public class PropertyServiceImpl implements PropertyService {
         return rentedProperties.stream()
             .map(PropertyResponse::fromProperty)
             .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> searchPropertiesOnMap(Double latitude, Double longitude, Double radiusKm, 
+                                                       String city, Long minPrice, Long maxPrice, String propertyType) {
+        if (latitude == null || longitude == null) {
+            throw new IllegalStateException("Latitude and longitude are required for map search");
+        }
+        
+        // Default radius: 10km
+        double radius = (radiusKm != null && radiusKm > 0) ? radiusKm : 10.0;
+        
+        // Get all properties (or filter by city if provided)
+        List<Property> allProperties = (city != null && !city.isBlank()) 
+            ? propertyRepository.findByCity(city)
+            : propertyRepository.findAll();
+        
+        // Filter properties by distance, price, and type
+        return allProperties.stream()
+            .filter(property -> {
+                // Filter by coordinates (must have valid coordinates)
+                if (property.getLatitude() == null || property.getLongitude() == null) {
+                    return false;
+                }
+                
+                // Calculate distance using Haversine formula
+                double distance = calculateDistance(latitude, longitude, 
+                    property.getLatitude(), property.getLongitude());
+                
+                // Filter by radius
+                if (distance > radius) {
+                    return false;
+                }
+                
+                // Filter by price
+                if (minPrice != null && property.getPrice() < minPrice) {
+                    return false;
+                }
+                if (maxPrice != null && property.getPrice() > maxPrice) {
+                    return false;
+                }
+                
+                // Filter by property type
+                if (propertyType != null && !propertyType.isBlank()) {
+                    try {
+                        TypeName typeName = TypeName.valueOf(propertyType.toUpperCase());
+                        if (!property.getType().getName().equals(typeName)) {
+                            return false;
+                        }
+                    } catch (IllegalArgumentException e) {
+                        // Invalid type, skip this filter
+                    }
+                }
+                
+                return true;
+            })
+            .map(PropertyResponse::fromProperty)
+            .toList();
+    }
+    
+    /**
+     * Calculate distance between two coordinates using Haversine formula
+     * @param lat1 Latitude of first point
+     * @param lon1 Longitude of first point
+     * @param lat2 Latitude of second point
+     * @param lon2 Longitude of second point
+     * @return Distance in kilometers
+     */
+    private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
+        final int R = 6371; // Earth's radius in kilometers
+        
+        double latDistance = Math.toRadians(lat2 - lat1);
+        double lonDistance = Math.toRadians(lon2 - lon1);
+        
+        double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
+        
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        
+        return R * c;
     }
 
     @Override

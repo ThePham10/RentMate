@@ -15,6 +15,10 @@ public class PropertyResponse {
     private String description;
     private String type;
     private String address;
+    private String streetNumber;
+    private String streetName;
+    private String ward;
+    private String district;
     private String city;
     private UUID landlordID;
     private UUID managerID;
@@ -32,6 +36,10 @@ public class PropertyResponse {
         dto.setTitle(property.getTitle());
         dto.setDescription(property.getDescription());
         dto.setAddress(property.getAddress());
+        dto.setStreetNumber(property.getStreetNumber());
+        dto.setStreetName(property.getStreetName());
+        dto.setWard(property.getWard());
+        dto.setDistrict(property.getDistrict());
         dto.setCity(property.getCity());
         dto.setLandlordID(property.getLandlordID());
         dto.setManagerID(property.getManagerID());
