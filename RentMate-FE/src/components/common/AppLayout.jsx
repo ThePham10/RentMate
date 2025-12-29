@@ -16,8 +16,8 @@ const AppLayout = ({ children, showTabs = false }) => {
   };
 
 
-  const isLandlord = !user?.roles?.includes('ROLE_TENANT')  ;
-  
+  const isLandlord = !user?.roles?.includes('ROLE_TENANT');
+
   const tabs = isLandlord ? [
     { name: 'Dashboard', path: '/landlord/dashboard' },
     { name: 'Property Management', path: '/property-management' },
@@ -61,18 +61,17 @@ const AppLayout = ({ children, showTabs = false }) => {
                   <button
                     key={tab.path}
                     onClick={() => navigate(tab.path)}
-                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                      isActive(tab.path)
+                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${isActive(tab.path)
                         ? 'bg-purple-600 text-white'
                         : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                    }`}
+                      }`}
                   >
                     {tab.name}
                   </button>
                 ))}
               </div>
             </div>
-            
+
             {/* Right Side */}
             <div className="flex items-center space-x-4">
               {/* Notifications */}
@@ -91,9 +90,9 @@ const AppLayout = ({ children, showTabs = false }) => {
                   </p>
                   <p className="text-xs text-purple-600">{userRoleLabel}</p>
                 </div>
-                
+
                 {/* ✅ Avatar Button - Show image if exists, otherwise show initial */}
-                <button 
+                <button
                   onClick={() => navigate('/profile')}
                   className="w-10 h-10 rounded-full overflow-hidden shadow-lg hover:shadow-xl transition-all cursor-pointer bg-gradient-to-br from-purple-600 to-purple-800"
                   title={`${user?.fullName || user?.email} - ${userRoleLabel}`}
@@ -112,9 +111,9 @@ const AppLayout = ({ children, showTabs = false }) => {
                       }}
                     />
                   ) : null}
-                  
+
                   {/* Fallback: Show initial letter */}
-                  <div 
+                  <div
                     className="w-full h-full flex items-center justify-center text-white font-bold"
                     style={{ display: user?.avatarUrl ? 'none' : 'flex' }}
                   >

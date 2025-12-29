@@ -9,10 +9,10 @@ import Input from '../components/common/Input';
 import propertyService from '../services/propertyService';
 import amenityService from '../services/amenityService';
 import { formatPrice } from '../utils/constants';
-import { 
-  PROPERTY_TYPE_OPTIONS, 
+import {
+  PROPERTY_TYPE_OPTIONS,
   PROPERTY_AMENITY_OPTIONS,
-  getStatusColor, 
+  getStatusColor,
   getStatusLabel,
   MIN_PROPERTY_PRICE,
   MAX_AMENITIES,
@@ -53,15 +53,15 @@ const PropertyManagement = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
-  
+
   const [properties, setProperties] = useState([]);
   const [filteredProperties, setFilteredProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState('create'); 
+  const [modalMode, setModalMode] = useState('create');
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
-  
+
   // Unified filter state
   const [filters, setFilters] = useState({
     searchTerm: '',
@@ -91,10 +91,10 @@ const PropertyManagement = () => {
   const [setAvailableAmenities] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPropertyDetailsLoading, setIsPropertyDetailsLoading] = useState(false);
-  
+
   // Image management states
-  const [selectedImages, setSelectedImages] = useState([]); 
-  const [imagesToDelete, setImagesToDelete] = useState([]); 
+  const [selectedImages, setSelectedImages] = useState([]);
+  const [imagesToDelete, setImagesToDelete] = useState([]);
   const [imagesToReplace, setImagesToReplace] = useState({});
 
 
@@ -115,7 +115,24 @@ const PropertyManagement = () => {
 
     try {
       setLoading(true);
-      const landlordProperties = await propertyService.getMyProperties();
+
+      // Determine which API to call based on user role
+      const isLandlord = user.roles?.includes('ROLE_LANDLORD');
+      const isManager = user.roles?.includes('ROLE_PROPERTY_MANAGER');
+
+      let landlordProperties = [];
+
+      if (isLandlord) {
+        // Use landlord-specific API
+        landlordProperties = await propertyService.getMyLandlordProperties();
+      } else if (isManager) {
+        // Use manager-specific API
+        landlordProperties = await propertyService.getMyManagerProperties();
+      } else {
+        // Fallback to generic API
+        landlordProperties = await propertyService.getMyProperties();
+      }
+
       setProperties(Array.isArray(landlordProperties) ? landlordProperties : []);
     } catch (error) {
       console.error('Failed to fetch properties:', error);
@@ -271,7 +288,7 @@ const PropertyManagement = () => {
     const normalizedId = String(imageId);
     setImagesToDelete(prev => (prev.includes(normalizedId) ? prev : [...prev, normalizedId]));
     setImagesToReplace(prev => {
-        if (!prev[normalizedId]) {
+      if (!prev[normalizedId]) {
         return prev;
       }
       const updated = { ...prev };
@@ -474,13 +491,13 @@ const PropertyManagement = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       return;
     }
 
     setIsSubmitting(true);
-    
+
     try {
       const price = parseInt(formData.price, 10);
       const trimmedTitle = formData.title.trim();
@@ -590,7 +607,7 @@ const PropertyManagement = () => {
     setFormData(prev => {
       const currentAmenities = prev.amenities || [];
       const isSelected = currentAmenities.includes(amenityName);
-      
+
       if (isSelected) {
         // Remove amenity
         return { ...prev, amenities: currentAmenities.filter(a => a !== amenityName) };
@@ -712,16 +729,16 @@ const PropertyManagement = () => {
               const addressComponents = property.address
                 ? parseAddress(property.address)
                 : {
-                    streetNumber: property.streetNumber || '',
-                    streetName: property.streetName || '',
-                    ward: property.ward || '',
-                    district: property.district || '',
-                    city: property.city || ''
-                  };
+                  streetNumber: property.streetNumber || '',
+                  streetName: property.streetName || '',
+                  ward: property.ward || '',
+                  district: property.district || '',
+                  city: property.city || ''
+                };
               const displayAddress = formatAddress(addressComponents) || property.city || '';
               return (
-                <div 
-                  key={property.id} 
+                <div
+                  key={property.id}
                   className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500"
                   role="button"
                   tabIndex={0}
@@ -785,9 +802,9 @@ const PropertyManagement = () => {
                       className={`flex flex-col items-center justify-center text-gray-400 ${coverImage ? 'hidden' : ''}`}
                     >
                       <svg className="w-12 h-12 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M3 14l4-4 3 3 4-4 7 7" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M14 7h.01" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M3 14l4-4 3 3 4-4 7 7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M14 7h.01" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                       <span className="text-sm">No images yet</span>
                     </div>
@@ -803,22 +820,22 @@ const PropertyManagement = () => {
                     <div className="flex justify-between items-start mb-2">
                       <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">{property.title}</h3>
                     </div>
-                  
-                  <p className="text-sm text-gray-600 mb-2 flex items-center">
-                    <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    {displayAddress}
-                  </p>
 
-                  <p className="text-xl font-bold text-purple-600 mb-4">
-                    {formatPrice(property.price)}/month
-                  </p>
+                    <p className="text-sm text-gray-600 mb-2 flex items-center">
+                      <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      {displayAddress}
+                    </p>
 
-                  {/* Actions row removed; management icons now float over card */}
+                    <p className="text-xl font-bold text-purple-600 mb-4">
+                      {formatPrice(property.price)}/month
+                    </p>
+
+                    {/* Actions row removed; management icons now float over card */}
+                  </div>
                 </div>
-              </div>
               );
             })}
           </div>
@@ -857,11 +874,10 @@ const PropertyManagement = () => {
                           key={opt.value}
                           type="button"
                           onClick={() => setFormData({ ...formData, type: opt.value })}
-                          className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
-                            formData.type === opt.value
+                          className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${formData.type === opt.value
                               ? 'bg-purple-600 text-white'
                               : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                          }`}
+                            }`}
                         >
                           <span className="mr-2">{opt.icon}</span>
                           {opt.label}
@@ -890,9 +906,8 @@ const PropertyManagement = () => {
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                       rows="4"
-                      className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                        formErrors.description ? 'border-red-500' : 'border-gray-300'
-                      }`}
+                      className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${formErrors.description ? 'border-red-500' : 'border-gray-300'
+                        }`}
                       placeholder="Describe the property..."
                       maxLength={2000}
                     />
@@ -907,15 +922,15 @@ const PropertyManagement = () => {
                       <h3 className="text-sm font-semibold text-gray-700 mb-3">Address (Vietnam Format)</h3>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
                         <p className="text-xs text-blue-800">
-                          <strong>Note:</strong> Address will be automatically validated using Mapbox API. 
-                          The system will verify that the address exists in Vietnam, extract coordinates, 
+                          <strong>Note:</strong> Address will be automatically validated using Mapbox API.
+                          The system will verify that the address exists in Vietnam, extract coordinates,
                           and normalize the format. If the address cannot be found or validated, the request will fail.
                         </p>
                         <p className="text-xs text-blue-700 mt-1">
                           Format: <code className="bg-blue-100 px-1 rounded">Street Number + Street Name, Ward, District, City, Vietnam</code>
                         </p>
                       </div>
-                      
+
                       <div className="grid grid-cols-2 gap-4">
                         <Input
                           label="Street Number (Optional)"
@@ -1004,7 +1019,7 @@ const PropertyManagement = () => {
                       {PROPERTY_AMENITY_OPTIONS.map((amenity) => {
                         const isSelected = formData.amenities?.includes(amenity.value);
                         const isDisabled = !isSelected && formData.amenities?.length >= MAX_AMENITIES;
-                        
+
                         return (
                           <button
                             key={amenity.value}
@@ -1016,8 +1031,8 @@ const PropertyManagement = () => {
                               ${isSelected
                                 ? 'bg-purple-100 border-purple-500 text-purple-700'
                                 : isDisabled
-                                ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
-                                : 'bg-white border-gray-300 text-gray-700 hover:border-purple-300 hover:bg-purple-50'
+                                  ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
+                                  : 'bg-white border-gray-300 text-gray-700 hover:border-purple-300 hover:bg-purple-50'
                               }
                             `}
                           >
@@ -1042,7 +1057,7 @@ const PropertyManagement = () => {
                     <label className="block text-sm font-semibold text-gray-700 mb-3">
                       Property Images (Maximum {MAX_PROPERTY_IMAGES})
                     </label>
-                    
+
                     {/* File Input */}
                     <div className="mb-4">
                       <input
