@@ -12,5 +12,7 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     List<PaymentTransaction> findBySenderId(UUID senderId);
     
     List<PaymentTransaction> findByReceiverId(UUID receiverId);
+    
+    List<PaymentTransaction> findByInvoiceId(UUID invoiceId);
 }
 

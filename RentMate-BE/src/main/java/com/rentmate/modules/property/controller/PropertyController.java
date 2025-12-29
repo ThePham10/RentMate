@@ -183,6 +183,33 @@ public class PropertyController {
         return ResponseEntity.ok(properties);
     }
 
+    @Operation(
+        summary = "Search properties on map with distance-based filtering",
+        description = "Search for properties within a specified radius from a center point. " +
+                     "Supports filtering by city, price range, and property type. " +
+                     "Returns properties with valid coordinates within the search radius."
+    )
+    @GetMapping("/map/search")
+    public ResponseEntity<List<PropertyResponse>> searchPropertiesOnMap(
+            @Parameter(description = "Center latitude for search", required = true, example = "10.8231")
+            @RequestParam Double latitude,
+            @Parameter(description = "Center longitude for search", required = true, example = "106.6297")
+            @RequestParam Double longitude,
+            @Parameter(description = "Search radius in kilometers (default: 10km)", example = "5.0")
+            @RequestParam(required = false) Double radiusKm,
+            @Parameter(description = "Filter by city (optional)", example = "Ho Chi Minh City")
+            @RequestParam(required = false) String city,
+            @Parameter(description = "Minimum price filter (optional)", example = "3000000")
+            @RequestParam(required = false) Long minPrice,
+            @Parameter(description = "Maximum price filter (optional)", example = "10000000")
+            @RequestParam(required = false) Long maxPrice,
+            @Parameter(description = "Filter by property type (optional)", example = "APARTMENT")
+            @RequestParam(required = false) String propertyType) {
+        List<PropertyResponse> properties = propertyService.searchPropertiesOnMap(
+            latitude, longitude, radiusKm, city, minPrice, maxPrice, propertyType);
+        return ResponseEntity.ok(properties);
+    }
+
     @Operation(summary = "Get all properties by type")
     @GetMapping("/type/{typeName}")
     public ResponseEntity<Optional<List<Property>>> getAllPropertiesByType(@PathVariable String typeName) {
