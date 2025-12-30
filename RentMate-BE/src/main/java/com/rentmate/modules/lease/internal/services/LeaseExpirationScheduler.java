@@ -4,6 +4,7 @@ import com.rentmate.modules.lease.api.dto.LeaseStatusChangeEvent;
 import com.rentmate.modules.lease.internal.model.Lease;
 import com.rentmate.modules.lease.internal.model.LeaseStatusName;
 import com.rentmate.modules.lease.internal.repository.LeaseRepository;
+import com.rentmate.modules.lease.internal.services.LeaseEventProducer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

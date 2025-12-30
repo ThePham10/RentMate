@@ -8,6 +8,8 @@ import com.rentmate.modules.lease.internal.model.LeaseStatus;
 import com.rentmate.modules.lease.internal.model.LeaseStatusName;
 import com.rentmate.modules.lease.internal.repository.LeaseRepository;
 import com.rentmate.modules.lease.internal.repository.LeaseStatusRepository;
+import com.rentmate.modules.payment.api.InvoiceService;
+import com.rentmate.modules.property.api.PropertyService;
 import com.rentmate.modules.property.api.dto.PropertyStatusChangeEvent;
 import com.rentmate.modules.property.internal.services.PropertyEventProducer;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,8 @@ public class LeaseStatusConsumer {
     private final LeaseRepository leaseRepository;
     private final LeaseStatusRepository leaseStatusRepository;
     private final PropertyEventProducer propertyEventProducer;
+    private final InvoiceService invoiceService;
+    private final PropertyService propertyService;
 
     @RabbitListener(queues = LeaseRabbitMQConfig.QUEUE_LEASE_STATUS, 
                     containerFactory = "leaseListenerContainerFactory")
@@ -46,7 +50,7 @@ public class LeaseStatusConsumer {
 
             log.info("Updated lease status: leaseId={}, newStatus={}", event.getLeaseId(), event.getNewStatus());
 
-            // If status is ACTIVE, trigger property status change to RENTED
+            // If status is ACTIVE, trigger property status change to RENTED and create invoices
             if (statusName == LeaseStatusName.ACTIVE) {
                 PropertyStatusChangeEvent propertyEvent = new PropertyStatusChangeEvent(
                         lease.getPropertyId(),
@@ -55,6 +59,21 @@ public class LeaseStatusConsumer {
                 propertyEventProducer.publishPropertyStatusChange(propertyEvent);
                 log.info("Published property status change event: propertyId={}, newStatus=RENTED", 
                         lease.getPropertyId());
+                
+                // Create recurring invoices for this lease
+                try {
+                    Long monthlyAmount = propertyService.getPropertyPriceById(lease.getPropertyId());
+                    invoiceService.createRecurringInvoices(
+                            lease.getId(),
+                            monthlyAmount,
+                            lease.getStartDate(),
+                            lease.getEndDate()
+                    );
+                    log.info("Created recurring invoices for lease: {}", lease.getId());
+                } catch (Exception e) {
+                    log.error("Error creating recurring invoices for lease: {}", lease.getId(), e);
+                    // Don't throw - invoice creation failure shouldn't block lease activation
+                }
             }
             // If status is INACTIVE, trigger property status change to NOT_RENTED
             else if (statusName == LeaseStatusName.INACTIVE) {

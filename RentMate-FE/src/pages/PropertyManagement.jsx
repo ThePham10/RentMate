@@ -19,7 +19,7 @@ import {
   MAX_PROPERTY_IMAGES,
   VALIDATION_RULES
 } from '../utils/constants';
-import { validateAddress } from '../utils/addressHelper';
+import { validateAddress, formatAddress, parseAddress } from '../utils/addressHelper';
 import PropertyFilters from '../components/common/PropertyFilters';
 
 const normalizePropertyImages = (propertyPayload = {}) => {
@@ -709,6 +709,16 @@ const PropertyManagement = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProperties.map((property) => {
               const coverImage = property.imageUrls?.[0] || property.images?.[0]?.url || null;
+              const addressComponents = property.address
+                ? parseAddress(property.address)
+                : {
+                    streetNumber: property.streetNumber || '',
+                    streetName: property.streetName || '',
+                    ward: property.ward || '',
+                    district: property.district || '',
+                    city: property.city || ''
+                  };
+              const displayAddress = formatAddress(addressComponents) || property.city || '';
               return (
                 <div 
                   key={property.id} 
@@ -799,7 +809,7 @@ const PropertyManagement = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    {property.city}
+                    {displayAddress}
                   </p>
 
                   <p className="text-xl font-bold text-purple-600 mb-4">

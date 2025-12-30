@@ -35,6 +35,12 @@ public class PaymentTransaction extends BaseEntity {
     @Column(name = "invoice_url")
     private String invoiceUrl;
 
+    @Column(name = "invoice_id")
+    private UUID invoiceId;
+
+    @Column(name = "payment_method")
+    private String paymentMethod;
+
     public PaymentTransaction(UUID leaseId, UUID senderId, UUID receiverId, Long amount, String currency, String invoiceUrl) {
         this.leaseId = leaseId;
         this.senderId = senderId;
