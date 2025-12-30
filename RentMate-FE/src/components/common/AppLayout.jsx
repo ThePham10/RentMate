@@ -16,21 +16,42 @@ const AppLayout = ({ children, showTabs = false }) => {
   };
 
 
-  const isLandlord = !user?.roles?.includes('ROLE_TENANT');
+  // Determine user role for navigation
+  const isPropertyManager = user?.roles?.includes('ROLE_PROPERTY_MANAGER');
+  const isLandlord = user?.roles?.includes('ROLE_LANDLORD');
+  const isTenant = user?.roles?.includes('ROLE_TENANT');
 
-  const tabs = isLandlord ? [
-    { name: 'Dashboard', path: '/landlord/dashboard' },
-    { name: 'Property Management', path: '/property-management' },
-    { name: 'Payment', path: '/payment' },
-    { name: 'Maintenance', path: '/maintenance' },
-    { name: 'Message', path: '/message' },
-  ] : [
-    { name: 'My lease', path: '/my-lease' },
-    { name: 'Browse Property', path: '/browse-properties' },
-    { name: 'Payment', path: '/payment' },
-    { name: 'Maintenance', path: '/maintenance' },
-    { name: 'Message', path: '/message' },
-  ];
+  // Determine which tabs to show based on role
+  // Priority: If user has multiple roles, show based on this order: Manager > Landlord > Tenant
+  let tabs = [];
+  if (isPropertyManager && !isLandlord) {
+    // Pure Property Manager
+    tabs = [
+      { name: 'Dashboard', path: '/manager/dashboard' },
+      { name: 'Managed Properties', path: '/property-management' },
+      { name: 'Payment', path: '/payment' },
+      { name: 'Maintenance', path: '/maintenance' },
+      { name: 'Message', path: '/message' },
+    ];
+  } else if (isLandlord) {
+    // Landlord (with or without manager role)
+    tabs = [
+      { name: 'Dashboard', path: '/landlord/dashboard' },
+      { name: 'Property Management', path: '/property-management' },
+      { name: 'Payment', path: '/payment' },
+      { name: 'Maintenance', path: '/maintenance' },
+      { name: 'Message', path: '/message' },
+    ];
+  } else if (isTenant) {
+    // Tenant
+    tabs = [
+      { name: 'My lease', path: '/my-lease' },
+      { name: 'Browse Property', path: '/browse-properties' },
+      { name: 'Payment', path: '/payment' },
+      { name: 'Maintenance', path: '/maintenance' },
+      { name: 'Message', path: '/message' },
+    ];
+  }
 
   const handleLogout = () => {
     logout();
@@ -49,7 +70,13 @@ const AppLayout = ({ children, showTabs = false }) => {
               <div
                 className="flex items-center space-x-3 cursor-pointer flex-shrink-0"
                 onClick={() => {
-                  navigate(isLandlord ? '/landlord/dashboard' : '/browse-properties');
+                  if (isPropertyManager && !isLandlord) {
+                    navigate('/manager/dashboard');
+                  } else if (isLandlord) {
+                    navigate('/landlord/dashboard');
+                  } else {
+                    navigate('/browse-properties');
+                  }
                 }}
               >
                 <Logo size={40} showText={true} />
@@ -62,8 +89,8 @@ const AppLayout = ({ children, showTabs = false }) => {
                     key={tab.path}
                     onClick={() => navigate(tab.path)}
                     className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${isActive(tab.path)
-                        ? 'bg-purple-600 text-white'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                      ? 'bg-purple-600 text-white'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                       }`}
                   >
                     {tab.name}

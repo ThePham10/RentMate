@@ -11,6 +11,7 @@ import PropertyManagement from './pages/PropertyManagement';
 import PropertyDetailPage from './pages/PropertyDetailPage';
 import BrowseProperties from './pages/BrowseProperties';
 import LandlordDashboard from './pages/landlord/LandlordDashboard';
+import ManagerDashboard from './pages/PropertyManager/ManagerDashboard';
 import MyLease from './pages/MyLease';
 import Message from './pages/Message';
 import PaymentPage from './pages/Payment';
@@ -41,6 +42,7 @@ function App() {
               <Route path="/property-management" element={<ProtectedRoute><PropertyManagement /></ProtectedRoute>} />
               <Route path="/properties/:id" element={<ProtectedRoute><PropertyDetailPage /></ProtectedRoute>} />
               <Route path="/landlord/dashboard" element={<ProtectedRoute><LandlordDashboard /></ProtectedRoute>} />
+              <Route path="/manager/dashboard" element={<ProtectedRoute><ManagerDashboard /></ProtectedRoute>} />
               <Route path="/message" element={<ProtectedRoute><Message /></ProtectedRoute>} />
               <Route path="/payment" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />
               <Route path="/maintenance" element={<ProtectedRoute> <MaintenancePage /></ProtectedRoute>} />

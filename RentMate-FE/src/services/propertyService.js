@@ -21,9 +21,6 @@ export const propertyService = {
     }
   },
 
-  async getMyProperties() {
-    return httpClient.get(`${API_ENDPOINTS.PROPERTY}/my-properties`);
-  },
 
   async getPropertiesByType(typeName) {
     const response = await httpClient.get(`${API_ENDPOINTS.PROPERTY}/type/${typeName}`);
@@ -51,7 +48,6 @@ export const propertyService = {
   },
 
   async uploadPropertyImages(propertyId, files) {
-    // files should be an array of File objects
     const formData = new FormData();
 
     // Backend expects "files" as the parameter name for multiple files
