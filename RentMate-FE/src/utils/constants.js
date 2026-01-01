@@ -129,7 +129,13 @@ export const API_ENDPOINTS = {
   TENANT_LEASE: '/api/lease/all-tenant-leases',
   PAYMENT: '/api/payment',
   LANDLORD_PAYMENT: '/api/payment/landlord',
-  TENANT_PAYMENT: 'api/payment/tenant'
+  TENANT_PAYMENT: 'api/payment/tenant',
+  REQUEST: '/api/maintenance',
+  COMPLETE_REQUEST: '/api/maintenance/complete-maintenance-request',
+  TENANT_REQUESTS: '/api/maintenance/all-tenant-maintenance-requests',
+  PROPERTY_REQUESTS: '/api/maintenance/all-property-maintenance-requests',
+  LANDLORD_REQUESTS: '/api/maintenance/all-landlord-maintenance-requests',
+  NOTIFICATION: '/api/notification',
 };
 
 export const STORAGE_KEYS = {
