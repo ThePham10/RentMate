@@ -21,9 +21,6 @@ export const propertyService = {
     }
   },
 
-  async getMyProperties() {
-    return httpClient.get(`${API_ENDPOINTS.PROPERTY}/my-properties`);
-  },
 
   async getPropertiesByType(typeName) {
     const response = await httpClient.get(`${API_ENDPOINTS.PROPERTY}/type/${typeName}`);
@@ -51,9 +48,8 @@ export const propertyService = {
   },
 
   async uploadPropertyImages(propertyId, files) {
-    // files should be an array of File objects
     const formData = new FormData();
-    
+
     // Backend expects "files" as the parameter name for multiple files
     files.forEach((file, index) => {
       formData.append('files', file);
@@ -72,7 +68,7 @@ export const propertyService = {
   async updatePropertyImage(propertyId, imageId, file) {
 
     const formData = new FormData();
-    
+
     formData.append('file', file);
 
     const response = await httpClient.put(
@@ -100,6 +96,68 @@ export const propertyService = {
   async removePropertyAmenity(propertyId, amenityName) {
     const response = await httpClient.delete(
       `${API_ENDPOINTS.PROPERTY}/${propertyId}/amenities/${amenityName}`
+    );
+    return response;
+  },
+
+  // Assign property manager to a property
+  async assignPropertyManager(propertyId, managerId) {
+    const response = await httpClient.put(
+      `${API_ENDPOINTS.PROPERTY}/${propertyId}/manager/${managerId}`
+    );
+    return response;
+  },
+
+  // Get all properties owned by the current landlord
+  async getMyLandlordProperties() {
+    const response = await httpClient.get(
+      `${API_ENDPOINTS.PROPERTY}/my-landlord-properties`
+    );
+    return response;
+  },
+
+  // Get all properties managed by the current manager
+  async getMyManagerProperties() {
+    const response = await httpClient.get(
+      `${API_ENDPOINTS.PROPERTY}/my-manager-properties`
+    );
+    return response;
+  },
+
+  // Get all rented properties owned by the current landlord
+  async getMyLandlordRentedProperties() {
+    const response = await httpClient.get(
+      `${API_ENDPOINTS.PROPERTY}/my-landlord-rented-properties`
+    );
+    return response;
+  },
+
+  // Get all rented properties managed by the current manager
+  async getMyManagerRentedProperties() {
+    const response = await httpClient.get(
+      `${API_ENDPOINTS.PROPERTY}/my-manager-rented-properties`
+    );
+    return response;
+  },
+
+  // Search properties on map with distance-based filtering
+  async searchPropertiesOnMap(params) {
+    // params: { latitude, longitude, radiusKm, city, minPrice, maxPrice, propertyType }
+    const queryParams = new URLSearchParams();
+
+    // Required parameters
+    if (params.latitude !== undefined) queryParams.append('latitude', params.latitude);
+    if (params.longitude !== undefined) queryParams.append('longitude', params.longitude);
+
+    // Optional parameters
+    if (params.radiusKm !== undefined) queryParams.append('radiusKm', params.radiusKm);
+    if (params.city) queryParams.append('city', params.city);
+    if (params.minPrice !== undefined) queryParams.append('minPrice', params.minPrice);
+    if (params.maxPrice !== undefined) queryParams.append('maxPrice', params.maxPrice);
+    if (params.propertyType) queryParams.append('propertyType', params.propertyType);
+
+    const response = await httpClient.get(
+      `${API_ENDPOINTS.PROPERTY}/map/search?${queryParams.toString()}`
     );
     return response;
   }
