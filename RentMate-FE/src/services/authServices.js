@@ -1,6 +1,7 @@
 import httpClient from './httpClient';
 import { API_ENDPOINTS } from '../utils/constants';
-import { setToken, getToken, removeToken, setUser, getUser, removeUser } from '../utils/storage';
+import profileService from './profileService';
+import { setToken, getToken, removeToken, setUser, getUser, removeUser, setUserID, getUserID, removeUserID } from '../utils/storage';
 
 export const authService = {
   login: async (credentials) => {
@@ -25,6 +26,9 @@ export const authService = {
           const userProfile = await authService.getCurrentUser();
           if (userProfile) {
             setUser(userProfile);
+            const userId = await authService.fetchUserID(userProfile);
+            setUserID(userId);
+
             console.log('User profile loaded:', userProfile);
           }
         } catch (profileError) {
@@ -73,6 +77,7 @@ export const authService = {
     } finally {
       removeToken();
       removeUser();
+      removeUserID();
       console.log('Logged out');
     }
   },
@@ -84,10 +89,22 @@ export const authService = {
       
       if (data) {
         setUser(data);
+        const userId = await authService.fetchUserID(data);
+        setUserID(userId);
       }
       return data;
     } catch (error) {
       console.error('Get current user error:', error);
+      return null;
+    }
+  },
+
+  fetchUserID: async (user) => {
+    try {
+      const curUser = await profileService.searchUserByEmail(user.email);
+      return curUser?.userId || null;
+    } catch (error) {
+      console.error('Error fetching userID:', error);
       return null;
     }
   },
@@ -98,6 +115,10 @@ export const authService = {
 
   getUser: () => {
     return getUser();
+  },
+
+  getUserID: () => {
+    return getUserID();
   },
 
   getToken: () => {
