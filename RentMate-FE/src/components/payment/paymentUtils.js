@@ -1,5 +1,6 @@
 /**
- * Payment status configuration for styling badges.
+ * Payment and Invoice status configuration for styling badges.
+ * Based on business flow invoice statuses: UNPAID, PAID, OVERDUE
  */
 export const statusConfig = {
   paid: {
@@ -9,6 +10,14 @@ export const statusConfig = {
   due: {
     label: 'Due',
     badgeClasses: 'bg-amber-50 text-amber-700 border-amber-100',
+  },
+  unpaid: {
+    label: 'Unpaid',
+    badgeClasses: 'bg-amber-50 text-amber-700 border-amber-100',
+  },
+  overdue: {
+    label: 'Overdue',
+    badgeClasses: 'bg-rose-50 text-rose-700 border-rose-100',
   },
   failed: {
     label: 'Failed',
