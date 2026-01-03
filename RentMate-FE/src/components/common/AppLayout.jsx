@@ -1,11 +1,12 @@
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Button from './Button';
 import Logo from './Logo';
 import { getUserRoleLabel } from '../../utils/constants';
 import { NotificationPanel } from '../notification';
+import notificationService from '../../services/notificationService';
 
 const AppLayout = ({ children, showTabs = false }) => {
   const { user, logout } = useAuth();
@@ -13,6 +14,32 @@ const AppLayout = ({ children, showTabs = false }) => {
   const location = useLocation();
   const userRoleLabel = getUserRoleLabel(user);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Fetch unread notification count
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const response = await notificationService.getUnreadCount();
+      setUnreadCount(response?.count || 0);
+    } catch (err) {
+      console.error('Failed to fetch unread count:', err);
+    }
+  }, []);
+
+  // Fetch unread count on mount and periodically
+  useEffect(() => {
+    if (user) {
+      fetchUnreadCount();
+      // Poll every 30 seconds for new notifications
+      const interval = setInterval(fetchUnreadCount, 30000);
+      return () => clearInterval(interval);
+    }
+  }, [user, fetchUnreadCount]);
+
+  // Handle unread count update from panel
+  const handleUnreadCountChange = (count) => {
+    setUnreadCount(count);
+  };
 
   const isActive = (path) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
@@ -113,18 +140,33 @@ const AppLayout = ({ children, showTabs = false }) => {
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                   </svg>
-                  <span className="absolute top-1 right-1 block h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
+                  {/* Dynamic notification badge */}
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] text-xs font-bold text-white bg-red-500 rounded-full px-1">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
                 </button>
 
                 {/* Notification Panel */}
                 <NotificationPanel 
                   isOpen={isNotificationOpen}
                   onClose={() => setIsNotificationOpen(false)}
+                  onUnreadCountChange={handleUnreadCountChange}
                   onNotificationClick={(notification) => {
                     setIsNotificationOpen(false);
-                    // Navigate based on notification type if needed
-                    if (notification.link) {
-                      navigate(notification.link);
+                    // Navigate based on notification event type
+                    const eventName = notification.event?.name || notification.event;
+                    if (eventName?.includes('PAYMENT')) {
+                      navigate('/payment');
+                    } else if (eventName?.includes('MAINTENANCE')) {
+                      navigate('/maintenance');
+                    } else if (eventName?.includes('LEASE')) {
+                      if (isTenant) {
+                        navigate('/my-lease');
+                      } else {
+                        navigate('/property-management');
+                      }
                     }
                   }}
                 />

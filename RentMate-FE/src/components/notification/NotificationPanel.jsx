@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import NotificationItem from './NotificationItem';
 import notificationService from '../../services/notificationService';
 
-const NotificationPanel = ({ isOpen, onClose, onNotificationClick }) => {
+const NotificationPanel = ({ isOpen, onClose, onNotificationClick, onUnreadCountChange }) => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -57,7 +57,10 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick }) => {
     setError(null);
     try {
       const data = await notificationService.getUnreadNotifications();
-      setNotifications(Array.isArray(data) ? data : []);
+      const notificationList = Array.isArray(data) ? data : [];
+      setNotifications(notificationList);
+      // Notify parent of unread count
+      onUnreadCountChange?.(notificationList.length);
     } catch (err) {
       console.error('Failed to fetch notifications:', err);
       setError('Failed to load notifications');
@@ -72,12 +75,10 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick }) => {
     try {
       // Mark as read
       await notificationService.markAsRead(notification.id);
-      // Update local state
-      setNotifications(prev => 
-        prev.map(n => 
-          n.id === notification.id ? { ...n, isRead: true } : n
-        )
-      );
+      // Remove from unread list since we're showing unread only
+      setNotifications(prev => prev.filter(n => n.id !== notification.id));
+      // Update unread count
+      onUnreadCountChange?.(notifications.length - 1);
       // Call parent handler if provided
       onNotificationClick?.(notification);
     } catch (err) {
@@ -88,7 +89,8 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick }) => {
   const handleMarkAllAsRead = async () => {
     try {
       await notificationService.markAllAsRead();
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+      setNotifications([]);
+      onUnreadCountChange?.(0);
     } catch (err) {
       console.error('Failed to mark all as read:', err);
     }
@@ -104,7 +106,7 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick }) => {
     >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
-        <h3 className="text-lg font-semibold text-gray-900">Notification</h3>
+        <h3 className="text-lg font-semibold text-gray-900">Notifications</h3>
         <button 
           onClick={onClose}
           className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
@@ -156,7 +158,7 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick }) => {
       </div>
 
       {/* Footer - Mark all as read */}
-      {notifications.length > 0 && notifications.some(n => !n.isRead) && (
+      {notifications.length > 0 && (
         <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
           <button 
             onClick={handleMarkAllAsRead}
