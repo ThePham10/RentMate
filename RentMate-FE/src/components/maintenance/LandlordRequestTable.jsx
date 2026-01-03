@@ -1,28 +1,38 @@
 // LandlordRequestTable.jsx
 import React from 'react';
-import { PriorityBadge, StatusPill } from './MaintenanceSharedComponents';
+import { StatusPill } from './MaintenanceSharedComponents';
+import Button from '../common/Button';
 
-function LandlordRequestTable({ requests }) {
+function LandlordRequestTable({ requests, onCompleteRequest }) {
+  if (requests.length === 0) {
+    return (
+      <section className="card border border-slate-200 bg-white p-8 shadow-sm text-center">
+        <p className="text-slate-500">No maintenance requests found.</p>
+      </section>
+    );
+  }
+
   return (
     <section className="card border border-slate-200 bg-white p-4 shadow-sm md:p-6">
       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Maintenance Requests
-        </h2>
-        <p className="text-xs text-slate-500">
-          Manage and assign maintenance tasks
-        </p>
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">
+            Maintenance Requests
+          </h2>
+          <p className="text-xs text-slate-500">
+            Manage and assign maintenance tasks
+          </p>
+        </div>
       </div>
       <div className="mt-3 overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-xs font-medium uppercase tracking-wide text-slate-500">
               <th className="py-2 pr-4 text-left">Request</th>
-              <th className="py-2 pr-4 text-left">Tenant</th>
-              <th className="py-2 pr-4 text-left">Property</th>
-              <th className="py-2 pr-4 text-left">Priority</th>
-              <th className="py-2 pr-4 text-left">Submitted</th>
-              <th className="py-2 pl-4 text-left">Status</th>
+              <th className="py-2 pr-4 text-left">Description</th>
+              <th className="py-2 pr-4 text-left">Status</th>
+              <th className="py-2 pr-4 text-left">Images</th>
+              <th className="py-2 pl-4 text-left">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -31,20 +41,25 @@ function LandlordRequestTable({ requests }) {
                 <td className="whitespace-nowrap py-3 pr-4 font-medium text-slate-900">
                   {req.title}
                 </td>
-                <td className="py-3 pr-4 text-slate-700">
-                  {req.tenantName}
-                </td>
-                <td className="py-3 pr-4 text-slate-700">
-                  {req.property}
+                <td className="py-3 pr-4 text-slate-700 max-w-xs truncate">
+                  {req.description}
                 </td>
                 <td className="py-3 pr-4">
-                  <PriorityBadge priority={req.priority} />
+                  <StatusPill status={req.status} />
                 </td>
                 <td className="py-3 pr-4 text-slate-700">
-                  {req.submittedRelative}
+                  {req.imageUrls?.length || 0} image(s)
                 </td>
                 <td className="py-3 pl-4">
-                  <StatusPill status={req.status} />
+                  {req.status !== 'resolved' && req.status !== 'done' && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => onCompleteRequest?.(req.id)}
+                    >
+                      Complete
+                    </Button>
+                  )}
                 </td>
               </tr>
             ))}
