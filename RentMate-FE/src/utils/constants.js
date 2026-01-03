@@ -111,31 +111,49 @@ export const getUserRoleLabel = (user) => {
 };
 
 export const API_ENDPOINTS = {
+  // Auth
   LOGIN: '/api/auth/login',
   REGISTER: '/api/auth/register',
   LOGOUT: '/api/auth/logout',
   REFRESH_TOKEN: '/api/auth/refresh',
   ME: '/api/profile/my-profile',
+  // Profile
   UPDATE_PASSWORD: '/api/auth/update-password',
   UPDATE_PROFILE: '/api/profile/my-profile',
   DELETE_ACCOUNT: '/api/profile/my-profile',
   UPLOAD_AVATAR: '/api/profile/my-profile/upload-avatar',
   PUBLIC_PROFILE: '/api/profile/',
   PROFILE: '/api/profile',
+  // Property
   PROPERTY: '/api/property',
   AMENITIES: '/api/amenities',
+  // Lease
   CREATE_LEASE: '/api/lease',
+  LEASE: '/api/lease',
   LANDLORD_LEASE: '/api/lease/all-landlord-leases',
   TENANT_LEASE: '/api/lease/all-tenant-leases',
+  // Payment
   PAYMENT: '/api/payment',
+  PAYMENT_FROM_INVOICE: '/api/payment/from-invoice',
   LANDLORD_PAYMENT: '/api/payment/landlord',
-  TENANT_PAYMENT: 'api/payment/tenant',
+  TENANT_PAYMENT: '/api/payment/tenant',
+  INVOICE_PAYMENT: '/api/payment/invoice',
+  // Invoice
+  INVOICE: '/api/invoices',
+  TENANT_UNPAID_INVOICES: '/api/invoices/tenant/unpaid',
+  LANDLORD_INVOICES: '/api/invoices/landlord',
+  LANDLORD_INVOICE_REPORT: '/api/invoices/landlord/report',
+  // Maintenance Request
   REQUEST: '/api/maintenance',
   COMPLETE_REQUEST: '/api/maintenance/complete-maintenance-request',
   TENANT_REQUESTS: '/api/maintenance/all-tenant-maintenance-requests',
   PROPERTY_REQUESTS: '/api/maintenance/all-property-maintenance-requests',
   LANDLORD_REQUESTS: '/api/maintenance/all-landlord-maintenance-requests',
-  NOTIFICATION: '/api/notification',
+  // Document
+  DOCUMENT: '/api/documents',
+  DOCUMENT_BY_ENTITY: '/api/documents/entity',
+  // Notification
+  NOTIFICATION: '/api/notifications',
 };
 
 export const STORAGE_KEYS = {

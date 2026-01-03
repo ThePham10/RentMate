@@ -2,6 +2,7 @@ import { API_ENDPOINTS } from "../utils/constants";
 import httpClient from "./httpClient";
 import profileService from "./profileService";
 import propertyService from "./propertyService";
+import { getUserID } from "../utils/storage";
 
 // Lease API helpers
 const leaseService = {
@@ -73,8 +74,7 @@ const leaseService = {
   // Create a lease 
   createLease: async (payload) => {
     try {
-      const tenantProfile = await profileService.searchUserByEmail(payload.tenantEmail);
-      const tenantId = tenantProfile?.userId || tenantProfile?.id;
+      const tenantId = getUserID();
       return await httpClient.post(API_ENDPOINTS.CREATE_LEASE, {
         landlordId: payload.property?.landlordID,
         propertyId: payload.property?.id,
@@ -101,9 +101,8 @@ const leaseService = {
   },
 
 
-  getTenantLeases: async (user) => {
-    const tenant = await profileService.searchUserByEmail(user.email);
-    const tenantId = tenant.userId;
+  getTenantLeases: async () => {
+    const tenantId = getUserID();
     try {
       const response = await httpClient.get(`${API_ENDPOINTS.TENANT_LEASE}/${tenantId}`);
       return await leaseService.formatLease(response, { source: "tenant" });
