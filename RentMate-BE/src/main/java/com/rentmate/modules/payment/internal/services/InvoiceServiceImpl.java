@@ -94,6 +94,18 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
+    public List<InvoiceResponse> getAllInvoicesByTenantId(UUID tenantId) {
+        // Get all leases for this tenant
+        List<Lease> tenantLeases = leaseRepository.findAllLeasesByTenantId(tenantId);
+        
+        // Get all invoices for these leases (including automatically created ones)
+        return tenantLeases.stream()
+                .flatMap(lease -> invoiceRepository.findByLeaseId(lease.getId()).stream())
+                .map(InvoiceResponse::fromInvoice)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public List<InvoiceResponse> getInvoicesByLandlordId(UUID landlordId) {
         // Get all leases for this landlord
         List<Lease> landlordLeases = leaseRepository.findAllLeasesByLandlordId(landlordId);
