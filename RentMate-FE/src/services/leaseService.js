@@ -68,7 +68,14 @@ const leaseService = {
 
   },
 
-
+  activateLease: async (leaseId) => {
+    try {
+      return await httpClient.patch(`${API_ENDPOINTS.LEASE}/${leaseId}/activate`);
+    } catch (error) {
+      console.error("[LEASE SERVICE] Failed to activate lease: ", error);
+      throw error;
+    }
+  },
 
 
   // Create a lease 

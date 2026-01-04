@@ -1,5 +1,6 @@
 import httpClient from './httpClient';
 import { API_ENDPOINTS } from '../utils/constants';
+import { getUserID } from '../utils/storage';
 
 export const notificationService = {
   /**
@@ -7,7 +8,13 @@ export const notificationService = {
    * @returns {Promise<Array>} List of all notifications
    */
   getNotifications: async () => {
-    return httpClient.get(`${API_ENDPOINTS.NOTIFICATION}/`);
+    try {
+      const userId = getUserID();
+      return httpClient.get(`${API_ENDPOINTS.NOTIFICATION}/notifications/${userId}`);
+    } catch (error) {
+      console.error("[NOTIFICATION SERVICE] Failed to fetch notification: ", error);
+      throw error;
+    }
   },
 
   /**
@@ -15,7 +22,15 @@ export const notificationService = {
    * @returns {Promise<Array>} List of unread notifications
    */
   getUnreadNotifications: async () => {
-    return httpClient.get(`${API_ENDPOINTS.NOTIFICATION}/unread`);
+    try {
+      
+      const notifications = await notificationService.getNotifications();
+      console.log(notifications);
+      return notifications.filter(n => n.status === 'UNREAD');
+    } catch (error) {
+      console.error("[NOTIFICATION SERVICE] Failed to fetch unread notification", error);
+      throw error;
+    }
   },
 
   /**
@@ -23,7 +38,15 @@ export const notificationService = {
    * @returns {Promise<{count: number}>} Object containing unread count
    */
   getUnreadCount: async () => {
-    return httpClient.get(`${API_ENDPOINTS.NOTIFICATION}/unread/count`);
+    try {
+      const unreadNotifications = await notificationService.getUnreadNotifications();
+      return unreadNotifications?.length || 0;
+    } catch (error) {
+      console.error("[NOTIFICATION SERVICE] Failed to fetch notification count");
+      throw error;
+    }
+
+    
   },
 
   /**
@@ -32,9 +55,15 @@ export const notificationService = {
    * @returns {Promise<Object>} Updated notification
    */
   markAsRead: async (notificationId) => {
-    return httpClient.put(`${API_ENDPOINTS.NOTIFICATION}/${notificationId}`, {
-      status: 'READ'
-    });
+    try {
+      return httpClient.put(`${API_ENDPOINTS.NOTIFICATION}/${notificationId}`, {
+        status: 'READ'
+      });
+    } catch (error) {
+      console.error("[NOTIFICATION SERVICE] Failed to mark notification as read");
+      throw error;
+    }
+
   },
 
   /**
@@ -42,7 +71,18 @@ export const notificationService = {
    * @returns {Promise<Object>} Success message
    */
   markAllAsRead: async () => {
-    return httpClient.put(`${API_ENDPOINTS.NOTIFICATION}/mark-all-read`);
+    try {
+      const unreadNotifications = await notificationService.getUnreadNotifications();
+      await Promise.all(
+        unreadNotifications.map(notification => 
+          notificationService.markAsRead(notification.id)
+        )
+      );
+    } catch (error) {
+      console.error("[NOTIFICATION SERVICE] Failed to mark all notifications as read");
+      throw error;
+    }
+
   },
 
   /**
@@ -54,7 +94,14 @@ export const notificationService = {
    * @returns {Promise<Object>} Created notification
    */
   createNotification: async (receiverId, notificationData) => {
-    return httpClient.post(`${API_ENDPOINTS.NOTIFICATION}/${receiverId}`, notificationData);
+    try {
+      return httpClient.post(`${API_ENDPOINTS.NOTIFICATION}/${receiverId}`, notificationData);
+
+    } catch (error) {
+      console.error("[NOTIFICATION SERVICE] Failed to create notification");
+      throw error;
+    }
+
   }
 };
 

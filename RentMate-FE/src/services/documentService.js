@@ -88,6 +88,20 @@ const documentService = {
   getInvoiceDocuments: async (invoiceId) => {
     return documentService.getDocumentsByEntity('INVOICE', invoiceId);
   },
+
+  /**
+   * Delete a document by ID
+   * @param {string} documentId - The document ID to delete
+   * @returns {Promise<void>}
+   */
+  deleteDocument: async (documentId) => {
+    try {
+      await httpClient.delete(`${API_ENDPOINTS.DOCUMENT}/${documentId}`);
+    } catch (error) {
+      console.error('[DOCUMENT SERVICE] Failed to delete document:', error);
+      throw error;
+    }
+  },
 };
 
 export default documentService;

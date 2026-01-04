@@ -15,13 +15,32 @@ const invoiceService = {
    */
   getUnpaidInvoices: async () => {
     try {
-      const response = await httpClient.get(API_ENDPOINTS.TENANT_UNPAID_INVOICES);
+      console.log("Get unpaid invoices");
+      const response = await httpClient.get(`${API_ENDPOINTS.TENANT_INVOICES}/unpaid`);
+      console.log(response);
       return response.data || response || [];
     } catch (error) {
-      console.error('[INVOICE SERVICE] Failed to fetch unpaid invoices:', error);
+      console.error('[INVOICE SERVICE] Failed to fetch unpaid invoices: ', error);
       throw error;
     }
   },
+
+    /**
+   * Get all invoices for the currently logged-in tenant
+   * @returns {Promise<Array>} List of tenant invoices
+   */
+  getTenantInvoices: async () => {
+    try {
+      const response = await httpClient.get(`${API_ENDPOINTS.TENANT_INVOICES}/all`);
+      return response.data || response || [];
+    } catch (error) {
+      console.error('[INVOICE SERVICE] Failed to fetch tenant invoices: ', error);
+      throw error;
+    }
+  },
+
+
+
 
   /**
    * Get all invoices for the landlord's properties
@@ -32,7 +51,7 @@ const invoiceService = {
       const response = await httpClient.get(API_ENDPOINTS.LANDLORD_INVOICES);
       return response.data || response || [];
     } catch (error) {
-      console.error('[INVOICE SERVICE] Failed to fetch landlord invoices:', error);
+      console.error('[INVOICE SERVICE] Failed to fetch landlord invoices: ', error);
       throw error;
     }
   },
@@ -46,7 +65,7 @@ const invoiceService = {
       const response = await httpClient.get(API_ENDPOINTS.LANDLORD_INVOICE_REPORT);
       return response.data || response;
     } catch (error) {
-      console.error('[INVOICE SERVICE] Failed to fetch landlord report:', error);
+      console.error('[INVOICE SERVICE] Failed to fetch landlord report: ', error);
       throw error;
     }
   },
@@ -61,7 +80,7 @@ const invoiceService = {
       const response = await httpClient.get(`${API_ENDPOINTS.INVOICE}/${invoiceId}`);
       return response.data || response;
     } catch (error) {
-      console.error('[INVOICE SERVICE] Failed to fetch invoice:', error);
+      console.error('[INVOICE SERVICE] Failed to fetch invoice: ', error);
       throw error;
     }
   },
@@ -73,10 +92,10 @@ const invoiceService = {
    */
   getInvoicesByLease: async (leaseId) => {
     try {
-      const response = await httpClient.get(`${API_ENDPOINTS.INVOICE}/lease/${leaseId}`);
+      const response = await httpClient.get(`${API_ENDPOINTS.LEASE_INVOICES}${leaseId}`);
       return response.data || response || [];
     } catch (error) {
-      console.error('[INVOICE SERVICE] Failed to fetch invoices by lease:', error);
+      console.error('[INVOICE SERVICE] Failed to fetch invoices by lease: ', error);
       throw error;
     }
   },
