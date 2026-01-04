@@ -11,14 +11,37 @@ import { API_ENDPOINTS } from '../utils/constants';
 const invoiceService = {
   /**
    * Get all unpaid invoices for the currently logged-in tenant
-   * @returns {Promise<Array>} List of unpaid invoices
+   * Returns only the earliest unpaid invoice from each lease
+   * @returns {Promise<Array>} List of earliest unpaid invoices per lease
    */
   getUnpaidInvoices: async () => {
     try {
       console.log("Get unpaid invoices");
       const response = await httpClient.get(`${API_ENDPOINTS.TENANT_INVOICES}/unpaid`);
-      console.log(response);
-      return response.data || response || [];
+      const allInvoices = response.data || response || [];
+      
+      // Group invoices by leaseId
+      const invoicesByLease = {};
+      allInvoices.forEach(invoice => {
+        const leaseId = invoice.leaseId;
+        if (!invoicesByLease[leaseId]) {
+          invoicesByLease[leaseId] = [];
+        }
+        invoicesByLease[leaseId].push(invoice);
+      });
+      
+      // Get the earliest invoice from each lease
+      const earliestInvoices = Object.values(invoicesByLease).map(invoices => {
+        // Sort by due date (earliest first)
+        return invoices.sort((a, b) => {
+          const dateA = new Date(a.dueDate);
+          const dateB = new Date(b.dueDate);
+          return dateA - dateB;
+        })[0]; // Return the first (earliest) invoice
+      });
+      
+      console.log("Earliest unpaid invoices:", earliestInvoices);
+      return earliestInvoices;
     } catch (error) {
       console.error('[INVOICE SERVICE] Failed to fetch unpaid invoices: ', error);
       throw error;
@@ -92,7 +115,8 @@ const invoiceService = {
    */
   getInvoicesByLease: async (leaseId) => {
     try {
-      const response = await httpClient.get(`${API_ENDPOINTS.LEASE_INVOICES}${leaseId}`);
+      const response = await httpClient.get(`${API_ENDPOINTS.LEASE_INVOICES}/${leaseId}`);
+      console.log(response);
       return response.data || response || [];
     } catch (error) {
       console.error('[INVOICE SERVICE] Failed to fetch invoices by lease: ', error);
