@@ -15,6 +15,9 @@ import { getUserRoleLabel } from '../utils/constants';
 import { useAuth } from '../context/AuthContext';
 import maintenanceService from '../services/maintenanceService';
 import { useToast } from '../context/ToastContext';
+import { notifyMaintenanceCreated, notifyMaintenanceCompleted } from '../components/notification';
+import propertyService from '../services/propertyService';
+import leaseService from '../services/leaseService';
 
 // -----------------------------------------------------------------------------
 // Helper functions
@@ -147,6 +150,27 @@ function MaintenancePage() {
         await maintenanceService.uploadMaintenanceImages(createdRequest.id, formData);
       }
 
+      // Send notification to landlord/manager about new maintenance request
+      // Note: Backend also sends this notification, but we add frontend fallback
+      try {
+        const property = await propertyService.getPropertyById(payload.propertyId);
+        if (property?.landlordID) {
+          notifyMaintenanceCreated(property.landlordID, {
+            propertyId: payload.propertyId,
+            description: fullDescription,
+          });
+        }
+        // Also notify property manager if different from landlord
+        if (property?.managerId && property.managerId !== property.landlordID) {
+          notifyMaintenanceCreated(property.managerId, {
+            propertyId: payload.propertyId,
+            description: fullDescription,
+          });
+        }
+      } catch (notifyError) {
+        console.error('Failed to send maintenance notification:', notifyError);
+      }
+
       toast.success('Maintenance request submitted successfully!');
       setShowNewModal(false);
       fetchRequests(); // Refresh the list
@@ -161,7 +185,29 @@ function MaintenancePage() {
   // Handle completing/resolving a maintenance request (landlord only)
   const handleCompleteRequest = async (requestId) => {
     try {
-      await maintenanceService.completeMaintenanceRequest(requestId);
+      const completedRequest = await maintenanceService.completeMaintenanceRequest(requestId);
+      
+      // Send notification to tenant about completed maintenance
+      // Note: Backend also sends this notification, but we add frontend fallback
+      try {
+        // Get the request details to find the property and then the tenant
+        const request = requests.find(r => r.id === requestId);
+        if (request?.propertyId) {
+          const property = await propertyService.getPropertyById(request.propertyId);
+          // Get active lease for the property to find tenant
+          const leases = await leaseService.getPropertyLeases(request.propertyId);
+          const activeLease = leases?.find(l => l.status === 'ACTIVE');
+          if (activeLease?.tenantID || activeLease?.tenantId) {
+            notifyMaintenanceCompleted(activeLease.tenantID || activeLease.tenantId, {
+              requestId: requestId,
+              propertyTitle: property?.title,
+            });
+          }
+        }
+      } catch (notifyError) {
+        console.error('Failed to send maintenance completion notification:', notifyError);
+      }
+      
       toast.success('Maintenance request marked as completed!');
       fetchRequests(); // Refresh the list
     } catch (error) {

@@ -9,6 +9,7 @@ import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
 import SummaryRow from '../../components/lease/SummaryRow';
 import { formatPrice } from '../../utils/constants';
+import { notifyLeaseCreated } from '../../components/notification';
 
 function CreateLease() {
   const { propertyId } = useParams();
@@ -134,6 +135,16 @@ function CreateLease() {
         // deposit: Number(deposit) || 0,
         // totalRent,
       });
+
+      // Send notification to tenant about new lease
+      if (tenantResult?.userId) {
+        notifyLeaseCreated(tenantResult.id, {
+          propertyId: property?.id,
+          propertyTitle: property?.title,
+          startDate: new Date(startDate).toISOString(),
+          endDate: new Date(endDate).toISOString(),
+        });
+      }
 
       toast.success('Lease created successfully!');
       // For now, navigate to property leases page

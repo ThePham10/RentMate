@@ -10,6 +10,7 @@ import {
   TenantPaymentView,
   LandlordPaymentView,
 } from '../components/payment';
+import { notifyPaymentReceived } from '../components/notification';
 
 // -----------------------------------------------------------------------------
 // Main Payment Page Component
@@ -110,10 +111,19 @@ function PaymentPage() {
     setIsSubmitting(true);
     try {
       // Use the new createPaymentFromInvoice method per business flow
-      await paymentService.createPaymentFromInvoice({
+      const paymentResult = await paymentService.createPaymentFromInvoice({
         invoiceId: paymentData.invoiceId,
         paymentMethod: paymentData.paymentMethod,
       });
+      
+      // Send notification to landlord about payment received
+      // Note: Backend also sends this notification, but we add frontend fallback
+      if (paymentResult?.receiverId || paymentData.landlordId) {
+        notifyPaymentReceived(paymentResult?.receiverId || paymentData.landlordId, {
+          amount: paymentResult?.amount || paymentData.amount,
+          invoiceId: paymentData.invoiceId,
+        });
+      }
       
       toast.success('Payment submitted successfully!');
       setIsPaymentModalOpen(false);
