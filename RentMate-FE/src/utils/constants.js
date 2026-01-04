@@ -140,7 +140,8 @@ export const API_ENDPOINTS = {
   INVOICE_PAYMENT: '/api/payment/invoice',
   // Invoice
   INVOICE: '/api/invoices',
-  TENANT_UNPAID_INVOICES: '/api/invoices/tenant/unpaid',
+  LEASE_INVOICES: '/api/invoices/lease',
+  TENANT_INVOICES: '/api/invoices/tenant',
   LANDLORD_INVOICES: '/api/invoices/landlord',
   LANDLORD_INVOICE_REPORT: '/api/invoices/landlord/report',
   // Maintenance Request
@@ -153,7 +154,7 @@ export const API_ENDPOINTS = {
   DOCUMENT: '/api/documents',
   DOCUMENT_BY_ENTITY: '/api/documents/entity',
   // Notification
-  NOTIFICATION: '/api/notifications',
+  NOTIFICATION: '/api/notification',
 };
 
 export const STORAGE_KEYS = {
