@@ -27,6 +27,12 @@ public interface InvoiceService {
     List<InvoiceResponse> getUnpaidInvoicesByTenantId(UUID tenantId);
     
     /**
+     * Get all invoices for a tenant (across all their active leases)
+     * This includes invoices that were automatically created when leases became ACTIVE
+     */
+    List<InvoiceResponse> getAllInvoicesByTenantId(UUID tenantId);
+    
+    /**
      * Get invoices for a landlord (across all their properties/leases)
      */
     List<InvoiceResponse> getInvoicesByLandlordId(UUID landlordId);

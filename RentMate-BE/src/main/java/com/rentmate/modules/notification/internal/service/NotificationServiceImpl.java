@@ -29,22 +29,34 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public NotificationResponse createNewNotification(CreateNotificationRequest createNotificationRequest,
             UUID receiver_id) {
-        // Convert String to NotificationEventName enum
-        NotificationEventName eventName = NotificationEventName.valueOf(createNotificationRequest.getEvent());
+        try {
+            // Convert String to NotificationEventName enum
+            NotificationEventName eventName = NotificationEventName.valueOf(createNotificationRequest.getEvent());
 
-        NotificationEvent event = notificationEventRepository.findByName(eventName)
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("Event ", "name", createNotificationRequest.getEvent()));
+            NotificationEvent event = notificationEventRepository.findByName(eventName)
+                    .orElseThrow(
+                            () -> new ResourceNotFoundException("Event ", "name", createNotificationRequest.getEvent()));
 
-        Notification newNotification = new Notification();
-        newNotification.setEvent(event);
-        newNotification.setDescription(createNotificationRequest.getDescription());
-        newNotification.setReceiverId(receiver_id);
-        newNotification.setStatus(NotificationStatusName.UNREAD);
+            Notification newNotification = new Notification();
+            newNotification.setEvent(event);
+            newNotification.setDescription(createNotificationRequest.getDescription());
+            newNotification.setReceiverId(receiver_id);
+            newNotification.setStatus(NotificationStatusName.UNREAD);
 
-        Notification savedNotification = notificationRepository.save(newNotification);
-        System.out.println("Notification created:" + savedNotification);
-        return NotificationResponse.fromNotification(savedNotification);
+            Notification savedNotification = notificationRepository.save(newNotification);
+            System.out.println("Notification created successfully: id=" + savedNotification.getId() + 
+                             ", event=" + eventName + ", receiverId=" + receiver_id);
+            return NotificationResponse.fromNotification(savedNotification);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Invalid notification event name: " + createNotificationRequest.getEvent() + 
+                                          ". Valid events: LEASE_CREATE, LEASE_ACTIVE, LEASE_INACTIVE, PAYMENT_PAID, " +
+                                          "PAYMENT_DUE_DATE, PAYMENT_OVERDUE, MAINTENANCE_PENDING, MAINTENANCE_DONE", e);
+        } catch (ResourceNotFoundException e) {
+            throw new IllegalStateException("Notification event '" + createNotificationRequest.getEvent() + 
+                                          "' not found in database. Please run migration script to seed notification events.", e);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to create notification: " + e.getMessage(), e);
+        }
     }
 
     @Override

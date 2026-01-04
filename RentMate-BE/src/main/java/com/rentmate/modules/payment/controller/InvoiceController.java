@@ -54,6 +54,26 @@ public class InvoiceController {
         return ResponseEntity.ok(invoices);
     }
 
+    @Operation(
+        summary = "Get all invoices for the current tenant",
+        description = "Returns all invoices (paid, unpaid, overdue) for all leases of the authenticated tenant. " +
+                     "This includes invoices that were automatically created when leases became ACTIVE."
+    )
+    @GetMapping("/tenant/all")
+    public ResponseEntity<List<InvoiceResponse>> getAllInvoicesForTenant(
+            Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        List<InvoiceResponse> invoices = invoiceService.getAllInvoicesByTenantId(currentUser.getUserId());
+        return ResponseEntity.ok(invoices);
+    }
+
     @Operation(summary = "Get all invoices for the current landlord")
     @GetMapping("/landlord")
     public ResponseEntity<List<InvoiceResponse>> getInvoicesForLandlord(

@@ -23,4 +23,10 @@ public interface LeaseService {
     Optional<LeasePaymentInfoDTO> getLeaseInfoForPayment(UUID leaseId);
 
     LeaseResponse updateLeaseTransactionId(UUID leaseId, UUID transactionId);
+    
+    /**
+     * Manually update lease status from INACTIVE to ACTIVE
+     * Only landlord or property manager can perform this action
+     */
+    LeaseResponse activateLease(UUID leaseId, UUID currentUserId);
 }
