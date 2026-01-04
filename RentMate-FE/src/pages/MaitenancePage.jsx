@@ -28,24 +28,18 @@ import leaseService from '../services/leaseService';
  * API returns: id, propertyID, description, status, imageUrls, images
  */
 const transformRequest = (request) => {
-  // Extract a title from description (first line or first 50 chars)
-  const descriptionText = request.description || '';
-  const firstLine = descriptionText.split('\n')[0];
-  const title = firstLine.length > 50 ? firstLine.substring(0, 50) + '...' : firstLine;
   
   // Map status from API (e.g., "PENDING", "IN_PROGRESS", "DONE") to UI format
   const statusMap = {
     'PENDING': 'pending',
-    'IN_PROGRESS': 'in_progress',
     'DONE': 'resolved',
-    'RESOLVED': 'resolved',
   };
   const normalizedStatus = statusMap[request.status?.toUpperCase()] || request.status?.toLowerCase()?.replace(' ', '_') || 'pending';
   
   return {
     id: request.id,
-    title: title || 'Maintenance Request',
-    description: descriptionText,
+    title: 'Maintenance Request',
+    description: request.description,
     property: request.propertyID || 'N/A',
     propertyId: request.propertyID,
     status: normalizedStatus,
@@ -76,6 +70,8 @@ function MaintenancePage() {
 
   // Fetch maintenance requests based on user role
   const fetchRequests = useCallback(async () => {
+    if (!userID) return;
+    
     setLoading(true);
     try {
       let data;
@@ -90,18 +86,25 @@ function MaintenancePage() {
       setRequests(formattedRequests);
     } catch (error) {
       console.error('Failed to fetch maintenance requests:', error);
-      toast.error('Failed to load maintenance requests');
       setRequests([]);
+      return { error: true };
     } finally {
       setLoading(false);
     }
-  }, [isLandlordOrManager, userID, toast]);
+    return { error: false };
+  }, [isLandlordOrManager, userID]);
 
+  // Initial fetch on mount
   useEffect(() => {
-    if (userID) {
-      fetchRequests();
-    }
-  }, [fetchRequests, userID]);
+    const loadData = async () => {
+      const result = await fetchRequests();
+      if (result?.error) {
+        toast.error('Failed to load maintenance requests');
+      }
+    };
+    loadData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userID, isLandlordOrManager]);
 
   const filteredRequests = useMemo(() => {
     if (filter === 'all') return requests;
@@ -128,15 +131,9 @@ function MaintenancePage() {
   const handleCreateRequest = async (payload) => {
     setIsSubmitting(true);
     try {
-      // API only accepts propertyID and description
-      // Combine title and description for the description field
-      const fullDescription = payload.title 
-        ? `${payload.title}\n\n${payload.description}` 
-        : payload.description;
-      
       const requestData = {
         propertyID: payload.propertyId,
-        description: fullDescription,
+        description: payload.description,
       };
 
       const createdRequest = await maintenanceService.createMaintenanceRequest(requestData);
@@ -147,7 +144,18 @@ function MaintenancePage() {
         payload.images.forEach((image) => {
           formData.append('images', image);
         });
-        await maintenanceService.uploadMaintenanceImages(createdRequest.id, formData);
+        
+        try {
+          await maintenanceService.uploadMaintenanceImages(createdRequest.id, formData);
+        } catch (uploadError) {
+          // Check for payload too large error (413)
+          if (uploadError?.response?.status === 413 || uploadError?.status === 413) {
+            toast.error('Images are too large. Maximum upload size is 10MB. Request created without images.');
+          } else {
+            toast.warning('Request created, but failed to upload images. You can add them later.');
+          }
+          console.error('Failed to upload images:', uploadError);
+        }
       }
 
       // Send notification to landlord/manager about new maintenance request
@@ -157,14 +165,14 @@ function MaintenancePage() {
         if (property?.landlordID) {
           notifyMaintenanceCreated(property.landlordID, {
             propertyId: payload.propertyId,
-            description: fullDescription,
+            description: payload.description,
           });
         }
         // Also notify property manager if different from landlord
         if (property?.managerId && property.managerId !== property.landlordID) {
           notifyMaintenanceCreated(property.managerId, {
             propertyId: payload.propertyId,
-            description: fullDescription,
+            description: payload.description,
           });
         }
       } catch (notifyError) {
@@ -185,7 +193,7 @@ function MaintenancePage() {
   // Handle completing/resolving a maintenance request (landlord only)
   const handleCompleteRequest = async (requestId) => {
     try {
-      const completedRequest = await maintenanceService.completeMaintenanceRequest(requestId);
+      await maintenanceService.completeMaintenanceRequest(requestId);
       
       // Send notification to tenant about completed maintenance
       // Note: Backend also sends this notification, but we add frontend fallback
@@ -266,7 +274,10 @@ function MaintenancePage() {
             onCompleteRequest={handleCompleteRequest}
           />
         ) : (
-          <TenantRequestList requests={filteredRequests} />
+          <TenantRequestList 
+            requests={filteredRequests} 
+            onRequestUpdated={fetchRequests}
+          />
         )}
 
         {/* New request modal (tenant only) */}
