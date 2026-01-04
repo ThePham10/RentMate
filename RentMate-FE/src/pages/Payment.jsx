@@ -139,9 +139,8 @@ function PaymentPage() {
     }
   };
 
-  // Open payment modal and refresh unpaid invoices
+  // Open payment modal (invoices already loaded on page mount)
   const handleOpenPaymentModal = () => {
-    fetchUnpaidInvoices();
     setIsPaymentModalOpen(true);
   };
 
