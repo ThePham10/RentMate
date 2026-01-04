@@ -11,7 +11,8 @@ import {
 import leaseService from '../../services/leaseService';
 
 const MAX_MAINTENANCE_IMAGES = 5;
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB per file
+const MAX_TOTAL_UPLOAD_SIZE = 10 * 1024 * 1024; // 10MB total
 
 function NewMaintenanceRequestModal({ onClose, onSubmit, isSubmitting = false }) {
   const [values, setValues] = useState({
@@ -32,8 +33,8 @@ function NewMaintenanceRequestModal({ onClose, onSubmit, isSubmitting = false })
         const leases = await leaseService.getTenantLeases();
         if (Array.isArray(leases) && leases.length > 0) {
           const propertyOptions = leases.map((lease) => ({
-            id: lease.propertyId || lease.propertyID,
-            name: lease.propertyName || lease.property?.name || `Property ${lease.propertyId?.substring(0, 8)}`,
+            id: lease.property.id ,
+            name: lease.property.title || `Property ${lease.property.id?.substring(0, 8)}`,
           }));
           setProperties(propertyOptions);
           // Auto-select first property if only one
@@ -82,6 +83,10 @@ function NewMaintenanceRequestModal({ onClose, onSubmit, isSubmitting = false })
     // Process each file
     const newImages = [];
     let validFileCount = 0;
+    
+    // Calculate current total size
+    const currentTotalSize = selectedImages.reduce((sum, img) => sum + (img.file?.size || 0), 0);
+    let addedSize = 0;
 
     allowableFiles.forEach((file) => {
       // Validate file type
@@ -101,7 +106,17 @@ function NewMaintenanceRequestModal({ onClose, onSubmit, isSubmitting = false })
         }));
         return;
       }
-
+      
+      // Validate total upload size
+      if (currentTotalSize + addedSize + file.size > MAX_TOTAL_UPLOAD_SIZE) {
+        setErrors((prev) => ({
+          ...prev,
+          images: `Total upload size would exceed 10MB limit. Please use smaller images.`,
+        }));
+        return;
+      }
+      
+      addedSize += file.size;
       validFileCount++;
 
       // Create preview URL
@@ -166,7 +181,7 @@ function NewMaintenanceRequestModal({ onClose, onSubmit, isSubmitting = false })
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 px-3">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 px-3">
       <div className="w-full max-w-xl rounded-2xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">
