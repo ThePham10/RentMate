@@ -170,6 +170,7 @@ function PaymentPage() {
             loading={loading}
             paymentReport={paymentReport}
             loadingReport={loadingReport}
+            user={user}
           />
         )}
       </div>

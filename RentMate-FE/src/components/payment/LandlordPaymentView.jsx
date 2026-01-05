@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import PaymentTable from './PaymentTable';
 import { OverviewStat, BadgeChip } from './index';
 import { formatPrice } from '../../utils/constants';
+import { generatePaymentReport } from '../../utils/reportGenerator';
+import { DownloadIcon } from '../common/GeneralIcon';
 
 /**
  * Payment view for landlord and property manager users.
@@ -11,8 +13,27 @@ const LandlordPaymentView = ({
   payments, 
   loading,
   paymentReport = null,
-  loadingReport = false 
+  loadingReport = false,
+  user = null,
 }) => {
+  const [generatingReport, setGeneratingReport] = useState(false);
+
+  // Handle report generation
+  const handleGenerateReport = async () => {
+    setGeneratingReport(true);
+    try {
+      generatePaymentReport({
+        payments,
+        paymentReport,
+        user,
+      });
+    } catch (error) {
+      console.error('Failed to generate report:', error);
+    } finally {
+      setGeneratingReport(false);
+    }
+  };
+
   // Use payment report data if available, otherwise calculate from payments
   const totalReceived = paymentReport?.totalReceived ?? payments
     .filter((p) => p.status === 'paid' || p.status === 'PAID')
@@ -33,20 +54,44 @@ const LandlordPaymentView = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Payment Management</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Track rent payments from your tenants across all properties
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Payment Management</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Track rent payments from your tenants across all properties
+          </p>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <BadgeChip>Landlord Dashboard</BadgeChip>
-          {overdue > 0 && (
-            <BadgeChip variant="warning">
-              {formatPrice(overdue)} Overdue
-            </BadgeChip>
-          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <BadgeChip>Landlord Dashboard</BadgeChip>
+            {overdue > 0 && (
+              <BadgeChip variant="warning">
+                {formatPrice(overdue)} Overdue
+              </BadgeChip>
+            )}
+          </div>
         </div>
+
+        {/* Generate Report Button */}
+        <button
+          onClick={handleGenerateReport}
+          disabled={generatingReport || loading}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white text-sm font-medium rounded-xl shadow-sm transition-colors"
+        >
+          {generatingReport ? (
+            <>
+              <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+              Generating...
+            </>
+          ) : (
+            <>
+              <DownloadIcon className="h-4 w-4" />
+              Download Report
+            </>
+          )}
+        </button>
       </div>
 
       {/* Overview Cards */}
