@@ -1,7 +1,8 @@
 import React from 'react';
 import Button from '../common/Button';
 import PaymentTable from './PaymentTable';
-import { OverviewStat, StatusBadge, BadgeChip, PlusIcon, formatCurrency, formatDateShort } from './index';
+import { OverviewStat, StatusBadge, BadgeChip, PlusIcon } from './index';
+import { formatDate, formatPrice } from '../../utils/constants';
 
 /**
  * Payment view for tenant users.
@@ -61,11 +62,11 @@ const TenantPaymentView = ({
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <OverviewStat label="Total Paid" value={formatCurrency(totalPaid)} />
-          <OverviewStat label="Outstanding" value={formatCurrency(outstanding)} />
+          <OverviewStat label="Total Paid" value={formatPrice(totalPaid)} />
+          <OverviewStat label="Outstanding" value={formatPrice(outstanding)} />
           <OverviewStat 
             label="Next Due" 
-            value={nextDueInvoice ? formatDateShort(nextDueInvoice.dueDate) : '—'} 
+            value={nextDueInvoice ? formatDate(nextDueInvoice.dueDate) : '—'} 
             isEmphasis 
           />
         </div>
@@ -105,7 +106,7 @@ const TenantPaymentView = ({
                         <StatusBadge status={invoice.status?.toLowerCase() || 'due'} />
                       </div>
                       <p className="text-sm text-slate-600 mt-1">
-                        Due: {formatDateShort(invoice.dueDate)}
+                        Due: {formatDate(invoice.dueDate)}
                         {invoice.propertyTitle && (
                           <span className="text-slate-400"> • {invoice.propertyTitle}</span>
                         )}
@@ -113,7 +114,7 @@ const TenantPaymentView = ({
                     </div>
                     <div className="text-right">
                       <span className="font-semibold text-slate-900">
-                        {formatCurrency(invoice.amount)}
+                        {formatPrice(invoice.amount)}
                       </span>
                     </div>
                   </div>

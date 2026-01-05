@@ -99,7 +99,7 @@ export const USER_ROLES = [
   { value: 'ROLE_PROPERTY_MANAGER', label: 'Property Manager' }
 ];
 
-// Helper function to get user role labelý 
+// Helper function to get user role label
 export const getUserRoleLabel = (user) => {
   if (!user || !user.roles || user.roles.length === 0) {
     return 'User';
@@ -243,6 +243,37 @@ export const formatPrice = (price) => {
     style: 'currency',
     currency: 'VND'
   }).format(price);
+};
+
+/**
+ * Format date to readable string
+ * @param {string|Date} date - The date to format
+ * @returns {string} Formatted date string
+ */
+export const formatDate = (date) => {
+  if (!date) return '';
+  
+  // Handle ISO strings with too many decimal places (e.g., from .NET backend)
+  let dateString = date;
+  if (typeof date === 'string') {
+    // Truncate milliseconds to 3 digits if there are more
+    dateString = date.replace(/(\.\d{3})\d+/, '$1');
+  }
+  
+  const d = new Date(dateString);
+  
+  // Check if date is valid
+  if (isNaN(d.getTime())) {
+    console.warn('[formatDate] Invalid date:', date);
+    return '';
+  }
+  
+  return d.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 };
 
 export const formatAddress = (property) => {

@@ -9,7 +9,7 @@ import { ExternalLinkIcon } from '../../components/common/GeneralIcon';
 import profileService from '../../services/profileService';
 import invoiceService from '../../services/invoiceService';
 import documentService from '../../services/documentService';
-import { formatCurrency } from '../../components/payment/paymentUtils';
+import { formatPrice } from '../../utils/constants';
 
 const invoiceStatusClasses = {
   PAID: 'bg-emerald-50 text-emerald-700 border-emerald-100',
@@ -284,7 +284,7 @@ function TenantLeaseDetail() {
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           <p className="text-sm font-semibold text-gray-900">
-                            {formatCurrency(inv.amount)}
+                            {formatPrice(inv.amount)}
                           </p>
                           <span
                             className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${

@@ -1,6 +1,7 @@
 import React from 'react';
 import PaymentTable from './PaymentTable';
-import { OverviewStat, BadgeChip, formatCurrency } from './index';
+import { OverviewStat, BadgeChip } from './index';
+import { formatPrice } from '../../utils/constants';
 
 /**
  * Payment view for landlord and property manager users.
@@ -42,7 +43,7 @@ const LandlordPaymentView = ({
           <BadgeChip>Landlord Dashboard</BadgeChip>
           {overdue > 0 && (
             <BadgeChip variant="warning">
-              {formatCurrency(overdue)} Overdue
+              {formatPrice(overdue)} Overdue
             </BadgeChip>
           )}
         </div>
@@ -62,9 +63,9 @@ const LandlordPaymentView = ({
             </div>
           ) : (
             <>
-              <OverviewStat label="Total Received" value={formatCurrency(totalReceived)} />
-              <OverviewStat label="Pending" value={formatCurrency(pending)} />
-              <OverviewStat label="Overdue" value={formatCurrency(overdue)} isWarning={overdue > 0} />
+              <OverviewStat label="Total Received" value={formatPrice(totalReceived)} />
+              <OverviewStat label="Pending" value={formatPrice(pending)} />
+              <OverviewStat label="Overdue" value={formatPrice(overdue)} isWarning={overdue > 0} />
               <OverviewStat label="Total Transactions" value={payments.length.toString()} isEmphasis />
             </>
           )}
@@ -84,10 +85,9 @@ const LandlordPaymentView = ({
             {paymentReport.overduePayments.slice(0, 5).map((payment, index) => (
               <div key={index} className="flex justify-between items-center bg-white rounded-lg p-3 border border-rose-100">
                 <div>
-                  <span className="font-medium text-slate-900">{payment.tenantName || 'Tenant'}</span>
                   <p className="text-sm text-slate-500">{payment.propertyTitle || 'Property'}</p>
                 </div>
-                <span className="font-semibold text-rose-600">{formatCurrency(payment.amount)}</span>
+                <span className="font-semibold text-rose-600">{formatPrice(payment.amount)}</span>
               </div>
             ))}
           </div>

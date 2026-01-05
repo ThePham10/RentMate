@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Button from '../common/Button';
-import { formatCurrency, formatDateShort, statusConfig } from './paymentUtils';
+import { statusConfig } from './paymentUtils';
+import { formatDate, formatPrice } from '../../utils/constants';
 
 /**
  * Modal for tenants to make a payment from unpaid invoices.
@@ -107,7 +108,7 @@ const MakePaymentModal = ({
                             {getInvoiceStatusBadge(invoice.status)}
                           </div>
                           <p className="text-sm text-gray-500 mt-1">
-                            Due: {formatDateShort(invoice.dueDate)}
+                            Due: {formatDate(invoice.dueDate)}
                           </p>
                           {invoice.propertyTitle && (
                             <p className="text-xs text-gray-400 mt-0.5">
@@ -117,7 +118,7 @@ const MakePaymentModal = ({
                         </div>
                         <div className="text-right">
                           <span className="font-semibold text-gray-900">
-                            {formatCurrency(invoice.amount)}
+                            {formatPrice(invoice.amount)}
                           </span>
                         </div>
                       </div>
@@ -172,7 +173,7 @@ const MakePaymentModal = ({
                   <div className="flex justify-between">
                     <span className="text-purple-700">Amount</span>
                     <span className="text-purple-900 font-semibold">
-                      {formatCurrency(selectedInvoice.amount)}
+                      {formatPrice(selectedInvoice.amount)}
                     </span>
                   </div>
                   <div className="flex justify-between">

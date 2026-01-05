@@ -1,3 +1,4 @@
+import {formatDate} from '../../utils/constants.js'
 /**
  * Notification Utility Functions
  * 
@@ -25,6 +26,8 @@
 /**
  * Notification event types matching backend enum
  */
+
+
 export const NOTIFICATION_EVENTS = {
   PAYMENT_PAID: 'PAYMENT_PAID',
   PAYMENT_DUE_DATE: 'PAYMENT_DUE_DATE',
@@ -46,20 +49,6 @@ const formatCurrency = (amount) => {
   return `${Number(amount).toLocaleString('vi-VN')} VND`;
 };
 
-/**
- * Format date to readable string
- * @param {string|Date} date - The date to format
- * @returns {string} Formatted date string
- */
-const formatDate = (date) => {
-  if (!date) return '';
-  const d = new Date(date);
-  return d.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-};
 
 /**
  * Build notification data for different event types
