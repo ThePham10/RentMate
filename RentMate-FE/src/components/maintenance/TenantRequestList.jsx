@@ -1,10 +1,11 @@
 // TenantRequestList.jsx
 import React, { useState } from 'react';
-import Button from '../common/Button';
-import { StatusPill } from './MaintenanceSharedComponents';
+import { StatusPill, PriorityBadge } from './MaintenanceSharedComponents';
 import MaintenanceDetailModal from './MaintenanceDetailModal';
 import maintenanceService from '../../services/maintenanceService';
 import { useToast } from '../../context/ToastContext';
+import { EyeIcon } from '../common/GeneralIcon';
+
 
 function TenantRequestList({ requests, onRequestUpdated }) {
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -76,36 +77,36 @@ function TenantRequestList({ requests, onRequestUpdated }) {
         {requests.map((req) => (
           <article
             key={req.id}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-5"
+            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-5 hover:border-slate-300 transition-colors"
           >
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-              <div className="space-y-1 flex-1">
+              <div className="space-y-2 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-sm font-semibold text-slate-900 md:text-base">
-                    {req.title}
+                    {req.title || 'Untitled Request'}
                   </h2>
                 </div>
                 <p className="text-sm text-slate-600 line-clamp-2">
                   {req.description}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-500">
-                  {req.imageUrls?.length > 0 && (
-                    <span>
-                      <span className="font-semibold">Images:</span> {req.imageUrls.length}
-                    </span>
-                  )}
+                  <span>
+                    <span className="font-medium text-slate-600">Property:</span>{' '}
+                    {req.propertyTitle || 'Unknown property'}
+                  </span>
                 </div>
               </div>
 
               <div className="flex flex-col items-stretch gap-2 md:items-end">
                 <StatusPill status={req.status} />
-                <Button 
-                  variant="outline" 
-                  size="sm"
+                <button
+                  type="button"
                   onClick={() => setSelectedRequest(req)}
+                  className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors self-end"
+                  title="View Details"
                 >
-                  View Details
-                </Button>
+                  <EyeIcon className="h-5 w-5" />
+                </button>
               </div>
             </div>
           </article>

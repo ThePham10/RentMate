@@ -1,8 +1,8 @@
 // LandlordRequestTable.jsx
 import React, { useState } from 'react';
-import { StatusPill } from './MaintenanceSharedComponents';
-import Button from '../common/Button';
+import { StatusPill, PriorityBadge } from './MaintenanceSharedComponents';
 import MaintenanceDetailModal from './MaintenanceDetailModal';
+import { EyeIcon, CheckIcon } from '../common/GeneralIcon';
 
 function LandlordRequestTable({ requests, onCompleteRequest }) {
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -32,45 +32,50 @@ function LandlordRequestTable({ requests, onCompleteRequest }) {
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100 text-xs font-medium uppercase tracking-wide text-slate-500">
-                <th className="py-2 pr-4 text-left">Request</th>
-                <th className="py-2 pr-4 text-left">Description</th>
+                <th className="py-2 pr-4 text-left">Title</th>
+                <th className="py-2 pr-4 text-left">Property</th>
                 <th className="py-2 pr-4 text-left">Status</th>
-                <th className="py-2 pr-4 text-left">Images</th>
-                <th className="py-2 pl-4 text-left">Actions</th>
+                <th className="py-2 pl-4 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {requests.map((req) => (
-                <tr key={req.id}>
-                  <td className="whitespace-nowrap py-3 pr-4 font-medium text-slate-900">
-                    {req.title}
+                <tr key={req.id} className="hover:bg-slate-50 transition-colors">
+                  <td className="py-3 pr-4">
+                    <div className="font-medium text-slate-900 max-w-[180px] truncate" title={req.title}>
+                      {req.title || 'Untitled Request'}
+                    </div>
+                    <div className="text-xs text-slate-500 max-w-[180px] truncate" title={req.description}>
+                      {req.description}
+                    </div>
                   </td>
-                  <td className="py-3 pr-4 text-slate-700 max-w-xs truncate">
-                    {req.description}
+                  <td className="py-3 pr-4 text-slate-700">
+                    <span className="max-w-[150px] truncate block" title={req?.propertyTitle}>
+                      {req?.propertyTitle}
+                    </span>
                   </td>
                   <td className="py-3 pr-4">
                     <StatusPill status={req.status} />
                   </td>
-                  <td className="py-3 pr-4 text-slate-700">
-                    {req.imageUrls?.length || 0} image(s)
-                  </td>
                   <td className="py-3 pl-4">
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        type="button"
                         onClick={() => setSelectedRequest(req)}
+                        className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        title="View Details"
                       >
-                        View Details
-                      </Button>
+                        <EyeIcon className="h-5 w-5" />
+                      </button>
                       {req.status !== 'resolved' && req.status !== 'done' && (
-                        <Button
-                          variant="primary"
-                          size="sm"
+                        <button
+                          type="button"
                           onClick={() => onCompleteRequest?.(req.id)}
+                          className="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                          title="Mark as Complete"
                         >
-                          Complete
-                        </Button>
+                          <CheckIcon className="h-5 w-5" />
+                        </button>
                       )}
                     </div>
                   </td>
