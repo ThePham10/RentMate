@@ -127,7 +127,7 @@ export default function AssignManagerModal({ isOpen, property, onClose, onAssign
                                         />
                                         <div className="ml-3 flex-1">
                                             <p className="font-medium text-gray-900">
-                                                {manager.firstName} {manager.lastName}
+                                                {manager.fullName || `${manager.firstName || ''} ${manager.lastName || ''}`.trim()}
                                             </p>
                                             <p className="text-sm text-gray-500">{manager.email}</p>
                                             {property?.managerID === manager.userId && (
