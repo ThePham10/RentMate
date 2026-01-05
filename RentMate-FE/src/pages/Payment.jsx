@@ -49,7 +49,7 @@ function PaymentPage() {
       if (isTenant) {
         data = await paymentService.getPaymentsByTenant();
       } else if (isLandlord) {
-        data = await paymentService.getPaymentsByLandlord();
+        data = await paymentService.getPaymentsByLandlord(true);
       } else if (isPropertyManager) {
         // Use manager-specific endpoint
         data = await paymentService.getPaymentsByManager();
