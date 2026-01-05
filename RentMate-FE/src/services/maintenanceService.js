@@ -1,9 +1,50 @@
 import httpClient from "./httpClient";
 import { API_ENDPOINTS } from "../utils/constants";
 import { getUserID } from "../utils/storage";
+import propertyService from "./propertyService";
 
 
 const maintenanceService = {
+  /**
+   * Format maintenance requests with property details
+   * Similar to leaseService.formatLease
+   * @param {Array} maintenanceList - List of maintenance requests
+   * @returns {Promise<Array>} Formatted maintenance requests with property details
+   */
+  formatMaintenance: async (maintenanceList) => {
+    if (!Array.isArray(maintenanceList)) return [];
+
+    const formatted = [];
+    const propertyCache = new Map();
+
+    for (const maintenance of maintenanceList) {
+      let propertyData = null;
+      const propertyId = maintenance.propertyID ?? maintenance.propertyId;
+
+      if (propertyId) {
+        if (propertyCache.has(propertyId)) {
+          propertyData = propertyCache.get(propertyId);
+        } else {
+          try {
+            const prop = await propertyService.getPropertyById(propertyId);
+            propertyCache.set(propertyId, prop);
+            propertyData = prop;
+          } catch (error) {
+            console.error("[MAINTENANCE SERVICE WARN] Unable to fetch property", propertyId, error?.message || error);
+          }
+        }
+      }
+
+      formatted.push({
+        ...maintenance,
+        property: propertyData,
+        propertyTitle: propertyData?.title || `Property ${propertyId?.substring?.(0, 8) || 'Unknown'}`,
+      });
+    }
+
+    return formatted;
+  },
+
   /**
    * Create a new maintenance request
    * POST /api/maintenance
@@ -28,8 +69,8 @@ const maintenanceService = {
   getTenantMaintenanceRequests: async () => {
     try {
       const tenantId = getUserID();
-      return await httpClient.get(`${API_ENDPOINTS.TENANT_REQUESTS}/${tenantId}`);
-
+      const response = await httpClient.get(`${API_ENDPOINTS.TENANT_REQUESTS}/${tenantId}`);
+      return await maintenanceService.formatMaintenance(response);
 
     } catch(error) {
       console.error("[MAINTENANCE SERVICE] Get tenant maintenance error: ", error);
@@ -45,7 +86,8 @@ const maintenanceService = {
    */
   getPropertyMaintenanceRequests: async (propertyId) => {
     try {
-      return await httpClient.get(`${API_ENDPOINTS.PROPERTY_REQUESTS}/${propertyId}`);
+      const response = await httpClient.get(`${API_ENDPOINTS.PROPERTY_REQUESTS}/${propertyId}`);
+      return await maintenanceService.formatMaintenance(response);
     } catch(error) {
       console.error("[MAINTENANCE SERVICE] Get property maintenance error: ", error);
     }
@@ -61,7 +103,8 @@ const maintenanceService = {
 
     try {
       const landlordId = getUserID();
-      return await httpClient.get(`${API_ENDPOINTS.LANDLORD_REQUESTS}/${landlordId}`);
+      const response = await httpClient.get(`${API_ENDPOINTS.LANDLORD_REQUESTS}/${landlordId}`);
+      return await maintenanceService.formatMaintenance(response);
 
 
     } catch(error) {
@@ -69,6 +112,37 @@ const maintenanceService = {
       throw error;
     }
 
+  },
+
+  /**
+   * Get all maintenance requests for properties managed by a property manager
+   * @returns {Promise<Array>} List of maintenance requests for managed properties
+   */
+  getManagerMaintenanceRequests: async () => {
+    try {
+      // Fetch all properties managed by this property manager
+      const properties = await propertyService.getMyManagerProperties();
+      
+      if (!Array.isArray(properties) || properties.length === 0) {
+        return [];
+      }
+
+      // Fetch maintenance requests for each property in parallel
+      const requestsArrays = await Promise.all(
+        properties.map((prop) => 
+          maintenanceService.getPropertyMaintenanceRequests(prop.id)
+        )
+      );
+
+      // Flatten the arrays of requests into a single array
+      const allRequests = requestsArrays.flat().filter(Boolean);
+      
+      console.log("[MAINTENANCE SERVICE] Manager requests:", allRequests);
+      return allRequests;
+    } catch(error) {
+      console.error("[MAINTENANCE SERVICE] Get manager maintenance error: ", error);
+      throw error;
+    }
   },
 
   /**
