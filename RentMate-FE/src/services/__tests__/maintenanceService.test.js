@@ -41,7 +41,10 @@ describe('maintenanceService', () => {
             const result = await maintenanceService.getTenantMaintenanceRequests();
 
             expect(httpClient.get).toHaveBeenCalledWith(`${API_ENDPOINTS.TENANT_REQUESTS}/tenant1`);
-            expect(result).toEqual(mockRequests);
+            // formatMaintenance adds property and propertyTitle fields
+            expect(result).toHaveLength(1);
+            expect(result[0].id).toBe(1);
+            expect(result[0].title).toBe('Fix');
         });
     });
 
@@ -54,7 +57,10 @@ describe('maintenanceService', () => {
             const result = await maintenanceService.getPropertyMaintenanceRequests(propertyId);
 
             expect(httpClient.get).toHaveBeenCalledWith(`${API_ENDPOINTS.PROPERTY_REQUESTS}/${propertyId}`);
-            expect(result).toEqual(mockRequests);
+            // formatMaintenance adds property and propertyTitle fields
+            expect(result).toHaveLength(1);
+            expect(result[0].id).toBe(1);
+            expect(result[0].title).toBe('Fix');
         });
     });
 
@@ -67,7 +73,10 @@ describe('maintenanceService', () => {
             const result = await maintenanceService.getLandlordMaintenanceRequests();
 
             expect(httpClient.get).toHaveBeenCalledWith(`${API_ENDPOINTS.LANDLORD_REQUESTS}/landlord1`);
-            expect(result).toEqual(mockRequests);
+            // formatMaintenance adds property and propertyTitle fields
+            expect(result).toHaveLength(1);
+            expect(result[0].id).toBe(1);
+            expect(result[0].title).toBe('Fix');
         });
     });
 

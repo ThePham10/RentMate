@@ -3,13 +3,28 @@ import httpClient from '../httpClient';
 import profileService from '../profileService';
 import propertyService from '../propertyService';
 import { getUserID } from '../../utils/storage';
-import { API_ENDPOINTS } from '../../utils/constants';
+import { API_ENDPOINTS, formatDate } from '../../utils/constants';
 
 // Mock dependencies
 jest.mock('../httpClient');
 jest.mock('../profileService');
 jest.mock('../propertyService');
 jest.mock('../../utils/storage');
+
+// Mock formatDate to return a consistent format for testing
+jest.mock('../../utils/constants', () => ({
+    ...jest.requireActual('../../utils/constants'),
+    formatDate: jest.fn((date) => {
+        if (!date) return '';
+        const d = new Date(date);
+        return d.toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: 'UTC',
+        });
+    })
+}));
 
 describe('leaseService', () => {
     beforeEach(() => {
@@ -83,15 +98,15 @@ describe('leaseService', () => {
     });
 
     describe('createLease', () => {
-        it('should create lease successfully', async () => {
+        it('should create lease successfully with tenantResult', async () => {
             const payload = {
                 property: { id: 'prop1', landlordID: 'landlord1' },
+                tenantResult: { userId: 'tenant1' },
                 title: 'Lease Title',
                 startDate: '2023-01-01',
                 endDate: '2024-01-01'
             };
 
-            getUserID.mockReturnValue('tenant1');
             const mockResponse = { success: true };
             httpClient.post.mockResolvedValue(mockResponse);
 
@@ -101,6 +116,30 @@ describe('leaseService', () => {
                 landlordId: 'landlord1',
                 propertyId: 'prop1',
                 tenantId: 'tenant1',
+                description: 'Lease Title',
+                startDate: '2023-01-01',
+                endDate: '2024-01-01'
+            });
+            expect(result).toEqual(mockResponse);
+        });
+
+        it('should handle undefined tenantId when tenantResult is missing', async () => {
+            const payload = {
+                property: { id: 'prop1', landlordID: 'landlord1' },
+                title: 'Lease Title',
+                startDate: '2023-01-01',
+                endDate: '2024-01-01'
+            };
+
+            const mockResponse = { success: true };
+            httpClient.post.mockResolvedValue(mockResponse);
+
+            const result = await leaseService.createLease(payload);
+
+            expect(httpClient.post).toHaveBeenCalledWith(API_ENDPOINTS.CREATE_LEASE, {
+                landlordId: 'landlord1',
+                propertyId: 'prop1',
+                tenantId: undefined,
                 description: 'Lease Title',
                 startDate: '2023-01-01',
                 endDate: '2024-01-01'
