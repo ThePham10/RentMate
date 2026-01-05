@@ -85,7 +85,6 @@ const MakePaymentModal = ({
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   <p className="text-gray-500 font-medium">No unpaid invoices</p>
-                  <p className="text-gray-400 text-sm mt-1">All your invoices are paid!</p>
                 </div>
               ) : (
                 <div className="space-y-2 max-h-60 overflow-y-auto">

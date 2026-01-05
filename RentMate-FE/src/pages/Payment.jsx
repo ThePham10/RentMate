@@ -10,7 +10,8 @@ import {
   TenantPaymentView,
   LandlordPaymentView,
 } from '../components/payment';
-import { notifyPaymentReceived } from '../components/notification';
+// Backend handles notification creation - commented out frontend fallback
+// import { notifyPaymentReceived } from '../components/notification';
 
 // -----------------------------------------------------------------------------
 // Main Payment Page Component
@@ -47,8 +48,11 @@ function PaymentPage() {
       let data;
       if (isTenant) {
         data = await paymentService.getPaymentsByTenant();
-      } else if (isLandlord || isPropertyManager) {
+      } else if (isLandlord) {
         data = await paymentService.getPaymentsByLandlord();
+      } else if (isPropertyManager) {
+        // Use manager-specific endpoint
+        data = await paymentService.getPaymentsByManager();
       }
       // Normalize payment data for display
       const normalizedPayments = normalizePayments(Array.isArray(data) ? data : []);
@@ -79,16 +83,22 @@ function PaymentPage() {
     }
   }, [isTenant]);
 
-  // Fetch landlord payment report
+  // Fetch landlord/manager payment report
   const fetchLandlordReport = useCallback(async () => {
     if (!isLandlord && !isPropertyManager) return;
     
     setLoadingReport(true);
     try {
-      const data = await invoiceService.getLandlordReport();
+      let data;
+      if (isLandlord) {
+        data = await invoiceService.getLandlordReport();
+      } else if (isPropertyManager) {
+        // Use manager-specific report endpoint
+        data = await invoiceService.getManagerReport();
+      }
       setPaymentReport(data);
     } catch (error) {
-      console.error('Failed to fetch landlord report:', error);
+      console.error('Failed to fetch payment report:', error);
       setPaymentReport(null);
     } finally {
       setLoadingReport(false);
@@ -116,14 +126,13 @@ function PaymentPage() {
         paymentMethod: paymentData.paymentMethod,
       });
       
-      // Send notification to landlord about payment received
-      // Note: Backend also sends this notification, but we add frontend fallback
-      if (paymentResult?.receiverId || paymentData.landlordId) {
-        notifyPaymentReceived(paymentResult?.receiverId || paymentData.landlordId, {
-          amount: paymentResult?.amount || paymentData.amount,
-          invoiceId: paymentData.invoiceId,
-        });
-      }
+      // Backend handles notification creation - commented out frontend fallback
+      // if (paymentResult?.receiverId || paymentData.landlordId) {
+      //   notifyPaymentReceived(paymentResult?.receiverId || paymentData.landlordId, {
+      //     amount: paymentResult?.amount || paymentData.amount,
+      //     invoiceId: paymentData.invoiceId,
+      //   });
+      // }
       
       toast.success('Payment submitted successfully!');
       setIsPaymentModalOpen(false);

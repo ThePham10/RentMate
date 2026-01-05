@@ -1,19 +1,24 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import NotificationItem from './NotificationItem';
-import notificationService from '../../services/notificationService';
+import { useNotification } from '../../context/NotificationContext';
 
-const NotificationPanel = ({ isOpen, onClose, onNotificationClick, onUnreadCountChange }) => {
-  const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+const NotificationPanel = ({ isOpen, onClose, onNotificationClick }) => {
+  const { 
+    notifications, 
+    loading, 
+    error, 
+    // markAsRead, 
+    // markAllAsRead, 
+    fetchNotifications 
+  } = useNotification();
   const panelRef = useRef(null);
 
-  // Fetch notifications when panel opens
+  // Refresh notifications when panel opens
   useEffect(() => {
     if (isOpen) {
       fetchNotifications();
     }
-  }, [isOpen]);
+  }, [isOpen, fetchNotifications]);
 
   // Close panel when clicking outside
   useEffect(() => {
@@ -52,49 +57,16 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick, onUnreadCount
     };
   }, [isOpen, onClose]);
 
-  const fetchNotifications = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await notificationService.getUnreadNotifications();
-      const notificationList = Array.isArray(data) ? data : [];
-      setNotifications(notificationList);
-      // Notify parent of unread count
-      onUnreadCountChange?.(notificationList.length);
-    } catch (err) {
-      console.error('Failed to fetch notifications:', err);
-      setError('Failed to load notifications');
-      // Set empty array on error to show empty state
-      setNotifications([]);
-    } finally {
-      setLoading(false);
-    }
+  const handleNotificationClick = (notification) => {
+    // Mark as read functionality commented out
+    // await markAsRead(notification.event.id);
+    // Call parent handler if provided
+    onNotificationClick?.(notification);
   };
 
-  const handleNotificationClick = async (notification) => {
-    try {
-      // Mark as read
-      await notificationService.markAsRead(notification.id);
-      // Remove from unread list since we're showing unread only
-      setNotifications(prev => prev.filter(n => n.id !== notification.id));
-      // Update unread count
-      onUnreadCountChange?.(notifications.length - 1);
-      // Call parent handler if provided
-      onNotificationClick?.(notification);
-    } catch (err) {
-      console.error('Failed to mark notification as read:', err);
-    }
-  };
-
-  const handleMarkAllAsRead = async () => {
-    try {
-      await notificationService.markAllAsRead();
-      setNotifications([]);
-      onUnreadCountChange?.(0);
-    } catch (err) {
-      console.error('Failed to mark all as read:', err);
-    }
-  };
+  // const handleMarkAllAsRead = async () => {
+  //   await markAllAsRead();
+  // };
 
   if (!isOpen) return null;
 
@@ -142,7 +114,7 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick, onUnreadCount
             <svg className="w-12 h-12 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
-            <p className="text-gray-500 text-sm text-center">No new notifications</p>
+            <p className="text-gray-500 text-sm text-center">No notifications</p>
           </div>
         ) : (
           <>
@@ -157,7 +129,7 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick, onUnreadCount
         )}
       </div>
 
-      {/* Footer - Mark all as read */}
+      {/* Footer - Mark all as read (commented out)
       {notifications.length > 0 && (
         <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
           <button 
@@ -168,6 +140,7 @@ const NotificationPanel = ({ isOpen, onClose, onNotificationClick, onUnreadCount
           </button>
         </div>
       )}
+      */}
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
@@ -9,16 +10,19 @@ import propertyService from '../../services/propertyService';
 import { SearchIcon } from '../../components/common/GeneralIcon';
 import leaseService from '../../services/leaseService';
 import SummaryRow from '../../components/lease/SummaryRow';
-import { formatPrice } from '../../utils/constants';
-import { notifyLeaseCreated } from '../../components/notification';
+import { formatPrice, getUserRoleLabel } from '../../utils/constants';
+// Backend handles notification creation - commented out frontend fallback
+// import { notifyLeaseCreated } from '../../components/notification';
 
 function CreateLease() {
   const { propertyId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
     
   const [property, setProperty] = useState(null);
   const [loadingProperty, setLoadingProperty] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
 
   const [title, setTitle] = useState('');
   const [tenantEmail, setTenantEmail] = useState('');
@@ -34,15 +38,46 @@ function CreateLease() {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Get user role
+  const primaryRole = getUserRoleLabel(user);
+  const isManager = primaryRole === 'Property Manager';
+
   // Lock rent input when the property already defines a price
   const isRentLocked = property?.price != null;
 
-  // Load property details
+  // Load property details and verify access
   useEffect(() => {
-    const fetchProperty = async () => {
+    const verifyAccessAndFetchProperty = async () => {
+      if (!user) return;
+      
       try {
         setLoadingProperty(true);
+        setAccessDenied(false);
+        
         const data = await propertyService.getPropertyById(propertyId);
+        
+        if (!data) {
+          setProperty(null);
+          toast.error('Property not found.');
+          navigate(-1);
+          return;
+        }
+
+        // Get current user's profile to compare IDs
+        const currentUserProfile = await profileService.searchUserByEmail(user.email);
+        const currentUserId = currentUserProfile?.userId;
+
+        // Check if user is owner or manager
+        const isOwner = data.landlordID === currentUserId;
+        const isPropertyManagerOfThis = isManager && data.managerId === currentUserId;
+
+        if (!isOwner && !isPropertyManagerOfThis) {
+          setAccessDenied(true);
+          toast.error('Access denied. You do not own or manage this property.');
+          navigate(-1);
+          return;
+        }
+
         setProperty(data);
         if (data?.price) {
           setRentPerMonth(String(data.price));
@@ -53,12 +88,14 @@ function CreateLease() {
       } catch (error) {
         console.error('Failed to fetch property:', error);
         setProperty(null);
+        toast.error('Failed to load property.');
       } finally {
         setLoadingProperty(false);
       }
     };
-    fetchProperty();
-  }, [propertyId]);
+    
+    verifyAccessAndFetchProperty();
+  }, [propertyId, user, isManager, navigate, toast]);
 
   // Derived: number of months between start & end
   const months = useMemo(() => {
@@ -133,7 +170,7 @@ function CreateLease() {
       setIsSubmitting(true);
       await leaseService.createLease({
         property,
-        tenantEmail,
+        tenantResult,
         title,
         startDate: new Date(startDate).toISOString(),
         endDate: new Date(endDate).toISOString(),
@@ -143,15 +180,15 @@ function CreateLease() {
         // totalRent,
       });
 
-      // Send notification to tenant about new lease
-      if (tenantResult?.userId) {
-        notifyLeaseCreated(tenantResult.id, {
-          propertyId: property?.id,
-          propertyTitle: property?.title,
-          startDate: new Date(startDate).toISOString(),
-          endDate: new Date(endDate).toISOString(),
-        });
-      }
+      // Backend handles notification creation - commented out frontend fallback
+      // if (tenantResult?.userId) {
+      //   notifyLeaseCreated(tenantResult.id, {
+      //     propertyId: property?.id,
+      //     propertyTitle: property?.title,
+      //     startDate: new Date(startDate).toISOString(),
+      //     endDate: new Date(endDate).toISOString(),
+      //   });
+      // }
 
       toast.success('Lease created successfully!');
       // For now, navigate to property leases page

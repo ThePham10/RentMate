@@ -4,6 +4,10 @@
  * This module provides helper functions to create and format notifications
  * based on different business events in the RentMate application.
  * 
+ * NOTE: Backend now handles all notification creation.
+ * The notification sending functions below are commented out.
+ * Only NOTIFICATION_EVENTS and formatting utilities are kept for reference.
+ * 
  * Notification Events:
  * - PAYMENT_PAID: Payment received
  * - PAYMENT_DUE_DATE: Payment reminder (3 days before)
@@ -15,7 +19,8 @@
  * - MAINTENANCE_DONE: Maintenance completed
  */
 
-import notificationService from '../../services/notificationService';
+// Backend handles notification creation - import commented out
+// import notificationService from '../../services/notificationService';
 
 /**
  * Notification event types matching backend enum
@@ -155,138 +160,142 @@ export const buildNotificationData = (eventType, data = {}) => {
   return builder(data);
 };
 
-/**
- * Create and send a notification to a specific user
- * @param {string} receiverId - The UUID of the user to receive the notification
- * @param {string} eventType - One of NOTIFICATION_EVENTS values
- * @param {Object} eventData - Event-specific data for building the notification message
- * @returns {Promise<Object>} Created notification or null if failed
- */
-export const sendNotification = async (receiverId, eventType, eventData = {}) => {
-  if (!receiverId) {
-    console.warn('[NOTIFICATION UTILS] Cannot send notification: receiverId is required');
-    return null;
-  }
-
-  try {
-    const notificationData = buildNotificationData(eventType, eventData);
-    const result = await notificationService.createNotification(receiverId, notificationData);
-    console.log(`[NOTIFICATION UTILS] Notification sent: ${eventType} to ${receiverId}`);
-    return result;
-  } catch (error) {
-    console.error(`[NOTIFICATION UTILS] Failed to send notification: ${eventType}`, error);
-    // Don't throw - notifications should not block main operations
-    return null;
-  }
-};
-
-/**
- * Send notification to multiple receivers
- * @param {string[]} receiverIds - Array of user UUIDs
- * @param {string} eventType - One of NOTIFICATION_EVENTS values
- * @param {Object} eventData - Event-specific data
- * @returns {Promise<Object[]>} Array of created notifications
- */
-export const sendNotificationToMany = async (receiverIds, eventType, eventData = {}) => {
-  if (!Array.isArray(receiverIds) || receiverIds.length === 0) {
-    console.warn('[NOTIFICATION UTILS] Cannot send notifications: receiverIds must be a non-empty array');
-    return [];
-  }
-
-  const results = await Promise.all(
-    receiverIds.map((receiverId) => sendNotification(receiverId, eventType, eventData))
-  );
-
-  return results.filter(Boolean); // Filter out nulls from failed sends
-};
-
 // =============================================================================
-// Convenience functions for specific notification types
+// Backend handles all notification creation - functions below are commented out
 // =============================================================================
 
-/**
- * Send payment received notification to landlord
- * @param {string} landlordId - Landlord's user ID
- * @param {Object} paymentData - { amount, invoiceId }
- */
-export const notifyPaymentReceived = async (landlordId, paymentData) => {
-  return sendNotification(landlordId, NOTIFICATION_EVENTS.PAYMENT_PAID, paymentData);
-};
+// /**
+//  * Create and send a notification to a specific user
+//  * @param {string} receiverId - The UUID of the user to receive the notification
+//  * @param {string} eventType - One of NOTIFICATION_EVENTS values
+//  * @param {Object} eventData - Event-specific data for building the notification message
+//  * @returns {Promise<Object>} Created notification or null if failed
+//  */
+// export const sendNotification = async (receiverId, eventType, eventData = {}) => {
+//   if (!receiverId) {
+//     console.warn('[NOTIFICATION UTILS] Cannot send notification: receiverId is required');
+//     return null;
+//   }
+//
+//   try {
+//     const notificationData = buildNotificationData(eventType, eventData);
+//     const result = await notificationService.createNotification(receiverId, notificationData);
+//     console.log(`[NOTIFICATION UTILS] Notification sent: ${eventType} to ${receiverId}`);
+//     return result;
+//   } catch (error) {
+//     console.error(`[NOTIFICATION UTILS] Failed to send notification: ${eventType}`, error);
+//     // Don't throw - notifications should not block main operations
+//     return null;
+//   }
+// };
 
-/**
- * Send payment due reminder to tenant
- * @param {string} tenantId - Tenant's user ID
- * @param {Object} invoiceData - { amount, dueDate }
- */
-export const notifyPaymentDue = async (tenantId, invoiceData) => {
-  return sendNotification(tenantId, NOTIFICATION_EVENTS.PAYMENT_DUE_DATE, invoiceData);
-};
+// /**
+//  * Send notification to multiple receivers
+//  * @param {string[]} receiverIds - Array of user UUIDs
+//  * @param {string} eventType - One of NOTIFICATION_EVENTS values
+//  * @param {Object} eventData - Event-specific data
+//  * @returns {Promise<Object[]>} Array of created notifications
+//  */
+// export const sendNotificationToMany = async (receiverIds, eventType, eventData = {}) => {
+//   if (!Array.isArray(receiverIds) || receiverIds.length === 0) {
+//     console.warn('[NOTIFICATION UTILS] Cannot send notifications: receiverIds must be a non-empty array');
+//     return [];
+//   }
+//
+//   const results = await Promise.all(
+//     receiverIds.map((receiverId) => sendNotification(receiverId, eventType, eventData))
+//   );
+//
+//   return results.filter(Boolean); // Filter out nulls from failed sends
+// };
 
-/**
- * Send overdue payment notification
- * @param {string} receiverId - User ID (tenant or landlord)
- * @param {Object} overdueData - { amount, daysOverdue, isLandlord }
- */
-export const notifyPaymentOverdue = async (receiverId, overdueData) => {
-  return sendNotification(receiverId, NOTIFICATION_EVENTS.PAYMENT_OVERDUE, overdueData);
-};
+// =============================================================================
+// Convenience functions for specific notification types - commented out
+// =============================================================================
 
-/**
- * Send lease creation notification to tenant
- * @param {string} tenantId - Tenant's user ID
- * @param {Object} leaseData - { propertyId, propertyTitle, startDate, endDate }
- */
-export const notifyLeaseCreated = async (tenantId, leaseData) => {
-  return sendNotification(tenantId, NOTIFICATION_EVENTS.LEASE_CREATE, leaseData);
-};
+// /**
+//  * Send payment received notification to landlord
+//  * @param {string} landlordId - Landlord's user ID
+//  * @param {Object} paymentData - { amount, invoiceId }
+//  */
+// export const notifyPaymentReceived = async (landlordId, paymentData) => {
+//   return sendNotification(landlordId, NOTIFICATION_EVENTS.PAYMENT_PAID, paymentData);
+// };
 
-/**
- * Send lease activation notification
- * @param {string} receiverId - User ID (tenant or landlord)
- * @param {Object} leaseData - { propertyId, propertyTitle, startDate, endDate }
- */
-export const notifyLeaseActivated = async (receiverId, leaseData) => {
-  return sendNotification(receiverId, NOTIFICATION_EVENTS.LEASE_ACTIVE, leaseData);
-};
+// /**
+//  * Send payment due reminder to tenant
+//  * @param {string} tenantId - Tenant's user ID
+//  * @param {Object} invoiceData - { amount, dueDate }
+//  */
+// export const notifyPaymentDue = async (tenantId, invoiceData) => {
+//   return sendNotification(tenantId, NOTIFICATION_EVENTS.PAYMENT_DUE_DATE, invoiceData);
+// };
 
-/**
- * Send lease expiring/renewal reminder
- * @param {string} receiverId - User ID (tenant or landlord)
- * @param {Object} leaseData - { propertyId, propertyTitle, daysUntilExpiry, isLandlord }
- */
-export const notifyLeaseExpiring = async (receiverId, leaseData) => {
-  return sendNotification(receiverId, NOTIFICATION_EVENTS.LEASE_INACTIVE, leaseData);
-};
+// /**
+//  * Send overdue payment notification
+//  * @param {string} receiverId - User ID (tenant or landlord)
+//  * @param {Object} overdueData - { amount, daysOverdue, isLandlord }
+//  */
+// export const notifyPaymentOverdue = async (receiverId, overdueData) => {
+//   return sendNotification(receiverId, NOTIFICATION_EVENTS.PAYMENT_OVERDUE, overdueData);
+// };
 
-/**
- * Send new maintenance request notification to landlord/manager
- * @param {string} receiverId - Landlord or Property Manager's user ID
- * @param {Object} maintenanceData - { propertyId, description }
- */
-export const notifyMaintenanceCreated = async (receiverId, maintenanceData) => {
-  return sendNotification(receiverId, NOTIFICATION_EVENTS.MAINTENANCE_PENDING, maintenanceData);
-};
+// /**
+//  * Send lease creation notification to tenant
+//  * @param {string} tenantId - Tenant's user ID
+//  * @param {Object} leaseData - { propertyId, propertyTitle, startDate, endDate }
+//  */
+// export const notifyLeaseCreated = async (tenantId, leaseData) => {
+//   return sendNotification(tenantId, NOTIFICATION_EVENTS.LEASE_CREATE, leaseData);
+// };
 
-/**
- * Send maintenance completed notification to tenant
- * @param {string} tenantId - Tenant's user ID
- * @param {Object} maintenanceData - { requestId, propertyTitle }
- */
-export const notifyMaintenanceCompleted = async (tenantId, maintenanceData) => {
-  return sendNotification(tenantId, NOTIFICATION_EVENTS.MAINTENANCE_DONE, maintenanceData);
-};
+// /**
+//  * Send lease activation notification
+//  * @param {string} receiverId - User ID (tenant or landlord)
+//  * @param {Object} leaseData - { propertyId, propertyTitle, startDate, endDate }
+//  */
+// export const notifyLeaseActivated = async (receiverId, leaseData) => {
+//   return sendNotification(receiverId, NOTIFICATION_EVENTS.LEASE_ACTIVE, leaseData);
+// };
+
+// /**
+//  * Send lease expiring/renewal reminder
+//  * @param {string} receiverId - User ID (tenant or landlord)
+//  * @param {Object} leaseData - { propertyId, propertyTitle, daysUntilExpiry, isLandlord }
+//  */
+// export const notifyLeaseExpiring = async (receiverId, leaseData) => {
+//   return sendNotification(receiverId, NOTIFICATION_EVENTS.LEASE_INACTIVE, leaseData);
+// };
+
+// /**
+//  * Send new maintenance request notification to landlord/manager
+//  * @param {string} receiverId - Landlord or Property Manager's user ID
+//  * @param {Object} maintenanceData - { propertyId, description }
+//  */
+// export const notifyMaintenanceCreated = async (receiverId, maintenanceData) => {
+//   return sendNotification(receiverId, NOTIFICATION_EVENTS.MAINTENANCE_PENDING, maintenanceData);
+// };
+
+// /**
+//  * Send maintenance completed notification to tenant
+//  * @param {string} tenantId - Tenant's user ID
+//  * @param {Object} maintenanceData - { requestId, propertyTitle }
+//  */
+// export const notifyMaintenanceCompleted = async (tenantId, maintenanceData) => {
+//   return sendNotification(tenantId, NOTIFICATION_EVENTS.MAINTENANCE_DONE, maintenanceData);
+// };
 
 export default {
   NOTIFICATION_EVENTS,
   buildNotificationData,
-  sendNotification,
-  sendNotificationToMany,
-  notifyPaymentReceived,
-  notifyPaymentDue,
-  notifyPaymentOverdue,
-  notifyLeaseCreated,
-  notifyLeaseActivated,
-  notifyLeaseExpiring,
-  notifyMaintenanceCreated,
-  notifyMaintenanceCompleted,
+  // sendNotification,
+  // sendNotificationToMany,
+  // notifyPaymentReceived,
+  // notifyPaymentDue,
+  // notifyPaymentOverdue,
+  // notifyLeaseCreated,
+  // notifyLeaseActivated,
+  // notifyLeaseExpiring,
+  // notifyMaintenanceCreated,
+  // notifyMaintenanceCompleted,
 };

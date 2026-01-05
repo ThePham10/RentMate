@@ -15,9 +15,6 @@ import { getUserRoleLabel } from '../utils/constants';
 import { useAuth } from '../context/AuthContext';
 import maintenanceService from '../services/maintenanceService';
 import { useToast } from '../context/ToastContext';
-import { notifyMaintenanceCreated, notifyMaintenanceCompleted } from '../components/notification';
-import propertyService from '../services/propertyService';
-import leaseService from '../services/leaseService';
 
 // -----------------------------------------------------------------------------
 // Helper functions
@@ -25,7 +22,7 @@ import leaseService from '../services/leaseService';
 
 /**
  * Transform API response to component-friendly format
- * API returns: id, propertyID, description, status, imageUrls, images
+ * API returns: id, propertyID, title, description, priority, status, createdAt, updatedAt, imageUrls, images
  */
 const transformRequest = (request) => {
   
@@ -58,8 +55,9 @@ function MaintenancePage() {
   const primaryRole = getUserRoleLabel(user);
 
   // Determine user role for conditional rendering
-  // Landlord and Property Manager share the same view
-  const isLandlordOrManager = primaryRole === 'Landlord' || primaryRole === 'Property Manager';
+  const isLandlord = primaryRole === 'Landlord';
+  const isManager = primaryRole === 'Property Manager';
+  const isLandlordOrManager = isLandlord || isManager;
   const isTenant = primaryRole === 'Tenant';
 
   const [requests, setRequests] = useState([]);
@@ -75,14 +73,23 @@ function MaintenancePage() {
     setLoading(true);
     try {
       let data;
-      if (isLandlordOrManager) {
-        data = await maintenanceService.getLandlordMaintenanceRequests(userID);
+      if (isLandlord) {
+        // Use landlord-specific endpoint
+        data = await maintenanceService.getLandlordMaintenanceRequests();
+      } else if (isManager) {
+        // Use manager-specific endpoint
+        data = await maintenanceService.getManagerMaintenanceRequests();
       } else {
-        data = await maintenanceService.getTenantMaintenanceRequests(userID);
+        // Tenant
+        data = await maintenanceService.getTenantMaintenanceRequests();
       }
-      const formattedRequests = Array.isArray(data) 
-        ? data.map(transformRequest) 
-        : [];
+      
+      // Format maintenance requests with property details
+      const dataWithProperties = await maintenanceService.formatMaintenance(
+        Array.isArray(data) ? data : []
+      );
+      
+      const formattedRequests = dataWithProperties.map(transformRequest);
       setRequests(formattedRequests);
     } catch (error) {
       console.error('Failed to fetch maintenance requests:', error);
@@ -92,7 +99,7 @@ function MaintenancePage() {
       setLoading(false);
     }
     return { error: false };
-  }, [isLandlordOrManager, userID]);
+  }, [isLandlord, isManager, userID]);
 
   // Initial fetch on mount
   useEffect(() => {
@@ -104,7 +111,7 @@ function MaintenancePage() {
     };
     loadData();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userID, isLandlordOrManager]);
+  }, [userID, isLandlord, isManager]);
 
   const filteredRequests = useMemo(() => {
     if (filter === 'all') return requests;
@@ -158,26 +165,25 @@ function MaintenancePage() {
         }
       }
 
-      // Send notification to landlord/manager about new maintenance request
-      // Note: Backend also sends this notification, but we add frontend fallback
-      try {
-        const property = await propertyService.getPropertyById(payload.propertyId);
-        if (property?.landlordID) {
-          notifyMaintenanceCreated(property.landlordID, {
-            propertyId: payload.propertyId,
-            description: payload.description,
-          });
-        }
-        // Also notify property manager if different from landlord
-        if (property?.managerId && property.managerId !== property.landlordID) {
-          notifyMaintenanceCreated(property.managerId, {
-            propertyId: payload.propertyId,
-            description: payload.description,
-          });
-        }
-      } catch (notifyError) {
-        console.error('Failed to send maintenance notification:', notifyError);
-      }
+      // Backend handles notification creation - commented out frontend fallback
+      // try {
+      //   const property = await propertyService.getPropertyById(payload.propertyId);
+      //   if (property?.landlordID) {
+      //     notifyMaintenanceCreated(property.landlordID, {
+      //       propertyId: payload.propertyId,
+      //       description: payload.description,
+      //     });
+      //   }
+      //   // Also notify property manager if different from landlord
+      //   if (property?.managerId && property.managerId !== property.landlordID) {
+      //     notifyMaintenanceCreated(property.managerId, {
+      //       propertyId: payload.propertyId,
+      //       description: payload.description,
+      //     });
+      //   }
+      // } catch (notifyError) {
+      //   console.error('Failed to send maintenance notification:', notifyError);
+      // }
 
       toast.success('Maintenance request submitted successfully!');
       setShowNewModal(false);
@@ -195,26 +201,25 @@ function MaintenancePage() {
     try {
       await maintenanceService.completeMaintenanceRequest(requestId);
       
-      // Send notification to tenant about completed maintenance
-      // Note: Backend also sends this notification, but we add frontend fallback
-      try {
-        // Get the request details to find the property and then the tenant
-        const request = requests.find(r => r.id === requestId);
-        if (request?.propertyId) {
-          const property = await propertyService.getPropertyById(request.propertyId);
-          // Get active lease for the property to find tenant
-          const leases = await leaseService.getPropertyLeases(request.propertyId);
-          const activeLease = leases?.find(l => l.status === 'ACTIVE');
-          if (activeLease?.tenantID || activeLease?.tenantId) {
-            notifyMaintenanceCompleted(activeLease.tenantID || activeLease.tenantId, {
-              requestId: requestId,
-              propertyTitle: property?.title,
-            });
-          }
-        }
-      } catch (notifyError) {
-        console.error('Failed to send maintenance completion notification:', notifyError);
-      }
+      // Backend handles notification creation - commented out frontend fallback
+      // try {
+      //   // Get the request details to find the property and then the tenant
+      //   const request = requests.find(r => r.id === requestId);
+      //   if (request?.propertyId) {
+      //     const property = await propertyService.getPropertyById(request.propertyId);
+      //     // Get active lease for the property to find tenant
+      //     const leases = await leaseService.getPropertyLeases(request.propertyId);
+      //     const activeLease = leases?.find(l => l.status === 'ACTIVE');
+      //     if (activeLease?.tenantID || activeLease?.tenantId) {
+      //       notifyMaintenanceCompleted(activeLease.tenantID || activeLease.tenantId, {
+      //         requestId: requestId,
+      //         propertyTitle: property?.title,
+      //       });
+      //     }
+      //   }
+      // } catch (notifyError) {
+      //   console.error('Failed to send maintenance completion notification:', notifyError);
+      // }
       
       toast.success('Maintenance request marked as completed!');
       fetchRequests(); // Refresh the list
