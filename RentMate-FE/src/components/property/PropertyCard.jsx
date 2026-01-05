@@ -9,6 +9,7 @@ import { formatAddress, parseAddress } from '../../utils/addressHelper';
  * @param {Function} onClick - Handler when card is clicked
  * @param {Function} onEdit - Handler for edit button (optional)
  * @param {Function} onDelete - Handler for delete button (optional)
+ * @param {Function} onAssignManager - Handler for assign manager button (optional, landlord only)
  * @param {boolean} showActions - Show edit/delete buttons
  */
 const PropertyCard = ({
@@ -16,6 +17,7 @@ const PropertyCard = ({
     onClick,
     onEdit,
     onDelete,
+    onAssignManager,
     showActions = false
 }) => {
     // Get cover image
@@ -78,6 +80,24 @@ const PropertyCard = ({
                             <svg className="w-4 h-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
                                 <path d="M18 6L6 18" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                        </button>
+                    )}
+                    {onAssignManager && (
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onAssignManager(property);
+                            }}
+                            className="w-9 h-9 rounded-full bg-white/90 text-blue-600 shadow hover:bg-white transition-colors"
+                            aria-label="Assign property manager"
+                            title="Assign Manager"
+                        >
+                            <svg className="w-4 h-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" strokeLinecap="round" strokeLinejoin="round" />
+                                <circle cx="8.5" cy="7" r="4" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M20 8v6M23 11h-6" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
                         </button>
                     )}
