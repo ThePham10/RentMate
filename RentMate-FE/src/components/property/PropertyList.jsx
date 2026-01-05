@@ -9,6 +9,7 @@ import PropertyCard from './PropertyCard';
  * @param {Function} onPropertyClick - Handler when property card is clicked
  * @param {Function} onEdit - Handler for edit action (optional)
  * @param {Function} onDelete - Handler for delete action (optional)
+ * @param {Function} onAssignManager - Handler for assign manager action (optional, landlord only)
  * @param {boolean} showActions - Show edit/delete buttons on cards
  * @param {string} emptyMessage - Message to show when no properties
  */
@@ -18,6 +19,7 @@ const PropertyList = ({
     onPropertyClick,
     onEdit,
     onDelete,
+    onAssignManager,
     showActions = false,
     emptyMessage = 'No properties found'
 }) => {
@@ -61,6 +63,7 @@ const PropertyList = ({
                     onClick={onPropertyClick}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    onAssignManager={onAssignManager}
                     showActions={showActions}
                 />
             ))}

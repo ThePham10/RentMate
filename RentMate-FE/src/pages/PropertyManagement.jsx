@@ -22,6 +22,7 @@ import {
 import { validateAddress, formatAddress, parseAddress } from '../utils/addressHelper';
 import PropertyFilters from '../components/common/PropertyFilters';
 import { PropertyList, DeleteConfirmDialog } from '../components/property';
+import AssignManagerModal from '../components/property/AssignManagerModal';
 
 const normalizePropertyImages = (propertyPayload = {}) => {
   const { images, imageUrls } = propertyPayload;
@@ -58,6 +59,10 @@ const PropertyManagement = () => {
   const [properties, setProperties] = useState([]);
   const [filteredProperties, setFilteredProperties] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Assign Manager Modal State
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [propertyToAssign, setPropertyToAssign] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState('create');
   const [selectedProperty, setSelectedProperty] = useState(null);
@@ -719,6 +724,27 @@ const PropertyManagement = () => {
     navigate(`/properties/${propertyId}`);
   };
 
+  // Open assign manager modal
+  const openAssignModal = (property) => {
+    setPropertyToAssign(property);
+    setIsAssignModalOpen(true);
+  };
+
+  // Handle assign manager
+  const handleAssignManager = async (managerId) => {
+    try {
+      await propertyService.assignPropertyManager(propertyToAssign.id, managerId);
+      toast.success('Property manager assigned successfully');
+      // Refresh properties list
+      fetchProperties();
+      setIsAssignModalOpen(false);
+      setPropertyToAssign(null);
+    } catch (error) {
+      console.error('Failed to assign property manager:', error);
+      toast.error(error.response?.data?.message || 'Failed to assign property manager');
+    }
+  };
+
   const existingImageCount = modalMode === 'edit' ? (selectedProperty?.images?.length || 0) : 0;
   const keptImagesAfterDeletion = Math.max(existingImageCount - imagesToDelete.length, 0);
   const replacementCount = Object.keys(imagesToReplace).length;
@@ -737,12 +763,15 @@ const PropertyManagement = () => {
               <h1 className="text-3xl font-bold text-gray-900">Property Management</h1>
               <p className="text-gray-600 mt-1">Manage your properties</p>
             </div>
-            <Button onClick={openCreateModal} className="flex items-center space-x-2">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              <span>Enlist Property</span>
-            </Button>
+            {/* Only show Enlist Property button for Landlords, not Property Managers */}
+            {user?.roles?.includes('ROLE_LANDLORD') && (
+              <Button onClick={openCreateModal} className="flex items-center space-x-2">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Enlist Property</span>
+              </Button>
+            )}
           </div>
 
           {/* Filters */}
@@ -815,6 +844,7 @@ const PropertyManagement = () => {
           onPropertyClick={viewPropertyDetail}
           onEdit={openEditModal}
           onDelete={confirmDelete}
+          onAssignManager={user?.roles?.includes('ROLE_LANDLORD') ? openAssignModal : undefined}
           showActions={true}
           emptyMessage="No properties yet"
         />
@@ -1266,6 +1296,17 @@ const PropertyManagement = () => {
             </div>
           </div>
         )}
+
+        {/* Assign Manager Modal */}
+        <AssignManagerModal
+          isOpen={isAssignModalOpen}
+          property={propertyToAssign}
+          onClose={() => {
+            setIsAssignModalOpen(false);
+            setPropertyToAssign(null);
+          }}
+          onAssign={handleAssignManager}
+        />
       </div>
     </AppLayout >
   );

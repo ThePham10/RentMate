@@ -14,7 +14,6 @@ import {
     HomeIcon,
     DocumentIcon,
     PropertyStatusChart,
-    MonthlyIncomeChart,
     TopPropertiesCard,
     OccupancyGauge,
 } from '../../components/dashboard';
@@ -245,12 +244,7 @@ const ManagerDashboard = () => {
                                 />
                             </div>
 
-                            {/* Monthly Income Chart */}
-                            <div className="bg-gray-800 rounded-2xl p-6">
-                                <h3 className="text-lg font-semibold text-white mb-4">Monthly Income</h3>
-                                <MonthlyIncomeChart />
-                                <p className="text-xs text-gray-500 mt-3 italic">* Demo data - connect API for real income</p>
-                            </div>
+
 
                             {/* Occupancy + Top Properties */}
                             <div className="bg-gray-800 rounded-2xl p-6">

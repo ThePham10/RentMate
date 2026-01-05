@@ -100,13 +100,6 @@ export const propertyService = {
     return response;
   },
 
-  // Assign property manager to a property
-  async assignPropertyManager(propertyId, managerId) {
-    const response = await httpClient.put(
-      `${API_ENDPOINTS.PROPERTY}/${propertyId}/manager/${managerId}`
-    );
-    return response;
-  },
 
   // Get all properties owned by the current landlord
   async getMyLandlordProperties() {
@@ -159,6 +152,12 @@ export const propertyService = {
     const response = await httpClient.get(
       `${API_ENDPOINTS.PROPERTY}/map/search?${queryParams.toString()}`
     );
+    return response;
+  },
+
+  // Assign property manager to a property (landlord only)
+  async assignPropertyManager(propertyId, managerId) {
+    const response = await httpClient.put(`${API_ENDPOINTS.PROPERTY}/${propertyId}/manager/${managerId}`);
     return response;
   }
 };
