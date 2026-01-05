@@ -9,7 +9,11 @@ import { ExternalLinkIcon, UploadIcon, TrashIcon } from '../../components/common
 import leaseService from '../../services/leaseService';
 import documentService from '../../services/documentService';
 import invoiceService from '../../services/invoiceService';
+import propertyService from '../../services/propertyService';
+import profileService from '../../services/profileService';
 import { formatPrice } from '../../utils/constants';
+import { getUserRoleLabel } from '../../utils/constants';
+import { useAuth } from '../../context/AuthContext';
 
 const invoiceStatusStyles = {
   PAID: 'bg-emerald-50 text-emerald-700 border-emerald-100',
@@ -19,11 +23,13 @@ const invoiceStatusStyles = {
 
 function LandlordLeaseDetail() {
   const { propertyId, leaseId } = useParams();
+  const { user } = useAuth();
   const location = useLocation();
   const [lease, setLease] = useState(location.state?.lease || null);
   const [property, setProperty] = useState(location.state?.property || null);
   const [loading, setLoading] = useState(!location.state?.lease);
   const [error, setError] = useState(null);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [documents, setDocuments] = useState([]);
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [invoices, setInvoices] = useState([]);
@@ -35,6 +41,9 @@ function LandlordLeaseDetail() {
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
   const toast = useToast();
+  const primaryRole = getUserRoleLabel(user);
+  const isManager = primaryRole === 'Property Manager';
+  
 
   // Load lease documents
   const loadDocuments = async (leaseIdToLoad) => {
@@ -63,8 +72,51 @@ function LandlordLeaseDetail() {
     }
   };
 
+  // Verify access to this lease's property
+  useEffect(() => {
+    const verifyAccess = async () => {
+      if (!user || !propertyId) return;
+      
+      try {
+        // Fetch property to check ownership
+        const propertyData = await propertyService.getPropertyById(propertyId);
+        
+        if (!propertyData) {
+          setError('Property not found.');
+          return;
+        }
+
+        // Get current user's profile
+        const currentUserProfile = await profileService.searchUserByEmail(user.email);
+        const currentUserId = currentUserProfile?.userId;
+
+        // Check if user is owner or manager
+        const isOwner = propertyData.landlordID === currentUserId;
+        const isPropertyManagerOfThis = isManager && propertyData.managerId === currentUserId;
+
+        if (!isOwner && !isPropertyManagerOfThis) {
+          setAccessDenied(true);
+          toast.error('Access denied. You do not own or manage this property.');
+          navigate(-1);
+          return;
+        }
+
+        // Store property if not already set
+        if (!property) {
+          setProperty(propertyData);
+        }
+      } catch (err) {
+        console.error('Failed to verify access:', err);
+      }
+    };
+
+    verifyAccess();
+  }, [user, propertyId, isManager, property, navigate, toast]);
+
   useEffect(() => {
     const loadLease = async () => {
+      if (accessDenied) return;
+      
       if (lease) {
         const id = lease.id || lease.leaseId || leaseId;
         loadDocuments(id);

@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import propertyService from '../services/propertyService';
-import { getStatusColor, getStatusLabel, getAmenityLabel, getAmenityDescription, formatPrice, PROPERTY_TYPE_OPTIONS, PROPERTY_AMENITY_OPTIONS } from '../utils/constants';
+import { getStatusColor, getStatusLabel, getAmenityLabel, getAmenityDescription, formatPrice, PROPERTY_TYPE_OPTIONS, PROPERTY_AMENITY_OPTIONS, getUserRoleLabel } from '../utils/constants';
 import profileService from '../services/profileService';
 import PropertyMap from '../components/property/PropertyMap';
 
@@ -111,13 +111,28 @@ const PropertyDetailPage = () => {
   }, [user?.email]);
 
 
+  // Get user's primary role
+  const primaryRole = getUserRoleLabel(user);
+  const isManager = primaryRole === 'Property Manager';
+
   // Check ownership by comparing current user's userId with landlord's userId
-  // Both landlord and currentUserProfile must be loaded  before comparison
+  // Both landlord and currentUserProfile must be loaded before comparison
   const isOwner = Boolean(
     landlord?.userId && 
     currentUserProfile?.userId && 
     landlord.userId === currentUserProfile.userId
   );
+
+  // Check if user is the property manager of this property
+  const isPropertyManager = Boolean(
+    isManager &&
+    property?.managerId &&
+    currentUserProfile?.userId &&
+    property.managerId === currentUserProfile.userId
+  );
+
+  // User can manage property if they are owner OR assigned manager
+  const canManageProperty = isOwner || isPropertyManager;
   
 
   const imageGallery = property?.imageUrls?.length ? property.imageUrls : fallbackImages;
@@ -392,7 +407,7 @@ const PropertyDetailPage = () => {
               </div>
 
               <div className="space-y-3">
-                {isOwner ? (
+                {canManageProperty ? (
                   <>
                     <Button 
                       onClick={() => navigate(`/landlord/properties/${id}/leases/new`)}
