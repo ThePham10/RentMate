@@ -75,7 +75,7 @@ export const notificationService = {
       const unreadNotifications = await notificationService.getUnreadNotifications();
       await Promise.all(
         unreadNotifications.map(notification => 
-          notificationService.markAsRead(notification.id)
+          notificationService.markAsRead(notification.event.id)
         )
       );
     } catch (error) {
@@ -85,24 +85,25 @@ export const notificationService = {
 
   },
 
-  /**
-   * Create a new notification (for admin/system use)
-   * @param {string} receiverId - The UUID of the user to receive the notification
-   * @param {Object} notificationData - The notification data
-   * @param {string} notificationData.event - The event type (e.g., 'PAYMENT_PAID')
-   * @param {string} notificationData.description - The notification message
-   * @returns {Promise<Object>} Created notification
-   */
-  createNotification: async (receiverId, notificationData) => {
-    try {
-      return httpClient.post(`${API_ENDPOINTS.NOTIFICATION}/${receiverId}`, notificationData);
-
-    } catch (error) {
-      console.error("[NOTIFICATION SERVICE] Failed to create notification");
-      throw error;
-    }
-
-  }
+  // Backend handles notification creation - commented out frontend implementation
+  // /**
+  //  * Create a new notification (for admin/system use)
+  //  * @param {string} receiverId - The UUID of the user to receive the notification
+  //  * @param {Object} notificationData - The notification data
+  //  * @param {string} notificationData.event - The event type (e.g., 'PAYMENT_PAID')
+  //  * @param {string} notificationData.description - The notification message
+  //  * @returns {Promise<Object>} Created notification
+  //  */
+  // createNotification: async (receiverId, notificationData) => {
+  //   try {
+  //     return httpClient.post(`${API_ENDPOINTS.NOTIFICATION}/${receiverId}`, notificationData);
+  //
+  //   } catch (error) {
+  //     console.error("[NOTIFICATION SERVICE] Failed to create notification");
+  //     throw error;
+  //   }
+  //
+  // }
 };
 
 export default notificationService;

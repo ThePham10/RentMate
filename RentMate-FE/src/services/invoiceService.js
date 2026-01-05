@@ -94,6 +94,22 @@ const invoiceService = {
   },
 
   /**
+   * Get payment report for property manager (includes total received, pending, overdue)
+   * @returns {Promise<Object>} Payment report summary for managed properties
+   * TODO: Replace with manager-specific endpoint when available
+   */
+  getManagerReport: async () => {
+    try {
+      // TODO: Replace with API_ENDPOINTS.MANAGER_INVOICE_REPORT when available
+      const response = await httpClient.get(API_ENDPOINTS.LANDLORD_INVOICE_REPORT);
+      return response.data || response;
+    } catch (error) {
+      console.error('[INVOICE SERVICE] Failed to fetch manager report: ', error);
+      throw error;
+    }
+  },
+
+  /**
    * Get a specific invoice by ID
    * @param {string|number} invoiceId - The invoice ID
    * @returns {Promise<Object>} Invoice details
