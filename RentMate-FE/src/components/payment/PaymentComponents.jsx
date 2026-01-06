@@ -3,17 +3,24 @@ import { statusConfig } from './paymentUtils';
 /**
  * OverviewStat - Displays a statistic card for payment overview.
  */
-export function OverviewStat({ label, value, isEmphasis }) {
+export function OverviewStat({ label, value, isEmphasis, isWarning }) {
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 md:px-5 md:py-4">
-      <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+    <div className={`flex flex-col justify-between rounded-xl border px-4 py-3 md:px-5 md:py-4 ${
+      isWarning 
+        ? 'border-rose-200 bg-rose-50' 
+        : 'border-slate-100 bg-slate-50'
+    }`}>
+      <span className={`text-xs font-medium uppercase tracking-wide ${
+        isWarning ? 'text-rose-600' : 'text-slate-500'
+      }`}>
         {label}
       </span>
       <span
-        className={
-          'mt-2 text-lg font-semibold text-slate-900 md:text-xl' +
-          (isEmphasis ? ' tracking-tight' : '')
-        }
+        className={`mt-2 text-lg font-semibold md:text-xl ${
+          isWarning 
+            ? 'text-rose-700' 
+            : 'text-slate-900'
+        }${isEmphasis ? ' tracking-tight' : ''}`}
       >
         {value}
       </span>
@@ -29,8 +36,11 @@ export function StatusDot({ status }) {
   if (status === 'paid') {
     return <span className={`${base} bg-emerald-500`} />;
   }
-  if (status === 'due') {
+  if (status === 'due' || status === 'unpaid') {
     return <span className={`${base} bg-amber-400`} />;
+  }
+  if (status === 'overdue') {
+    return <span className={`${base} bg-rose-500`} />;
   }
   if (status === 'failed') {
     return <span className={`${base} bg-rose-500`} />;
@@ -60,9 +70,12 @@ export function StatusBadge({ status }) {
 export function BadgeChip({ children, variant = 'solid' }) {
   const base =
     'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium';
-  const styles =
-    variant === 'subtle'
-      ? 'border-slate-200 bg-slate-50 text-slate-600'
-      : 'border-slate-200 bg-slate-100 text-slate-800';
-  return <span className={`${base} ${styles}`}>{children}</span>;
+  
+  const styles = {
+    solid: 'border-slate-200 bg-slate-100 text-slate-800',
+    subtle: 'border-slate-200 bg-slate-50 text-slate-600',
+    warning: 'border-rose-200 bg-rose-50 text-rose-700',
+  };
+  
+  return <span className={`${base} ${styles[variant] || styles.solid}`}>{children}</span>;
 }

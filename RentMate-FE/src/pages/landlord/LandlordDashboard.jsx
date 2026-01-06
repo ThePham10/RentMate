@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
+import paymentService from '../../services/paymentService';
 import {
   StatCard,
   LeaseRow,
@@ -34,18 +35,15 @@ const LandlordDashboard = () => {
   // State for fetched data
   const [properties, setProperties] = useState([]);
   const [recentLeases, setRecentLeases] = useState([]);
+  const [incomeData, setIncomeData] = useState([]);
+  const [incomeLoading, setIncomeLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
-
-  // TODO: Add state for income data when API is available
-  // const [incomeData, setIncomeData] = useState([]);
-  // const [incomeLoading, setIncomeLoading] = useState(true);
 
   // Fetch landlord's properties
   const fetchProperties = useCallback(async () => {
     try {
-      const data = await propertyService.getMyProperties();
+      const data = await propertyService.getMyLandlordProperties();
       const propertyList = Array.isArray(data) ? data : [];
       setProperties(propertyList);
       return propertyList;
@@ -55,7 +53,7 @@ const LandlordDashboard = () => {
       toast.error('Unable to load properties.');
       return [];
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Fetch all leases for landlord's properties
@@ -85,38 +83,48 @@ const LandlordDashboard = () => {
     }
   }, []);
 
-  // TODO: Fetch income data when API is available
-  // const fetchIncomeData = useCallback(async () => {
-  //   try {
-  //     setIncomeLoading(true);
-  //     const data = await incomeService.getMonthlyIncome();
-  //     setIncomeData(data);
-  //   } catch (err) {
-  //     console.error('Failed to fetch income data:', err);
-  //   } finally {
-  //     setIncomeLoading(false);
-  //   }
-  // }, []);
+  // Fetch income data from payments
+  const fetchIncomeData = useCallback(async () => {
+    try {
+      setIncomeLoading(true);
+      const payments = await paymentService.getPaymentsByLandlord();
+      // Filter to only include successful/completed payments from the last 6 months
+      const sixMonthsAgo = new Date();
+      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+      
+      const recentPayments = (payments || []).filter((p) => {
+        const paymentDate = new Date(p.paidAt || p.createdAt || p.paymentDate);
+        return paymentDate >= sixMonthsAgo;
+      });
+      
+      setIncomeData(recentPayments);
+    } catch (err) {
+      console.error('Failed to fetch income data:', err);
+      // Don't show error toast for income - it's not critical
+    } finally {
+      setIncomeLoading(false);
+    }
+  }, []);
 
   // Initial data load - fetch both properties and leases
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       setError(null);
-      
+
       // Fetch properties first
       const propertyList = await fetchProperties();
-      
+
       // Then fetch leases for those properties
       await fetchLeases(propertyList);
-      
-      // TODO: Uncomment when income API is available
-      // await fetchIncomeData();
-      
+
+      // Fetch income data
+      await fetchIncomeData();
+
       setLoading(false);
     };
     loadData();
-  }, [fetchProperties, fetchLeases]);
+  }, [fetchProperties, fetchLeases, fetchIncomeData]);
 
   // Computed statistics
   const stats = useMemo(() => {
@@ -144,8 +152,8 @@ const LandlordDashboard = () => {
   const handleViewLease = (lease) => {
     const propertyId = lease.property?.id || lease.propertyID || lease.propertyId;
     const leaseId = lease.id || lease.leaseId;
-    navigate(`/landlord/properties/${propertyId}/leases/${leaseId}`, { 
-      state: { lease, property: lease.property } 
+    navigate(`/landlord/properties/${propertyId}/leases/${leaseId}`, {
+      state: { lease, property: lease.property }
     });
   };
 
@@ -215,18 +223,17 @@ const LandlordDashboard = () => {
               {/* Property Status Distribution */}
               <div className="bg-gray-800 rounded-2xl p-6">
                 <h3 className="text-lg font-semibold text-white mb-4">Property Status</h3>
-                <PropertyStatusChart 
-                  rented={stats.rented} 
-                  available={stats.available} 
-                  total={stats.total} 
+                <PropertyStatusChart
+                  rented={stats.rented}
+                  available={stats.available}
+                  total={stats.total}
                 />
               </div>
 
               {/* Monthly Income Chart */}
               <div className="bg-gray-800 rounded-2xl p-6">
                 <h3 className="text-lg font-semibold text-white mb-4">Monthly Income</h3>
-                <MonthlyIncomeChart />
-                <p className="text-xs text-gray-500 mt-3 italic">* Demo data - connect API for real income</p>
+                <MonthlyIncomeChart incomeData={incomeData} loading={incomeLoading} />
               </div>
 
               {/* Occupancy + Top Properties */}

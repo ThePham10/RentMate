@@ -1,10 +1,11 @@
 import React from 'react';
-import { StatusBadge, PaymentMethod, formatCurrency, formatDateShort } from './index';
+import { StatusBadge, PaymentMethod } from './index';
+import { formatDate, formatPrice } from '../../utils/constants';
 
 /**
  * Reusable payment table component for displaying payment records.
  */
-const PaymentTable = ({ payments, showTenantColumn = false, showPropertyColumn = false }) => {
+const PaymentTable = ({ payments, showTenantColumn = false}) => {
   if (!payments || payments.length === 0) {
     return (
       <div className="text-center py-12">
@@ -15,6 +16,8 @@ const PaymentTable = ({ payments, showTenantColumn = false, showPropertyColumn =
       </div>
     );
   }
+  
+  console.log("[TABLE] ", payments);
 
   return (
     <div className="overflow-x-auto">
@@ -23,7 +26,6 @@ const PaymentTable = ({ payments, showTenantColumn = false, showPropertyColumn =
           <tr className="border-b border-slate-100 text-xs font-medium uppercase tracking-wide text-slate-500">
             <th className="py-3 pr-4 text-left">Date</th>
             {showTenantColumn && <th className="py-3 pr-4 text-left">Tenant</th>}
-            {showPropertyColumn && <th className="py-3 pr-4 text-left">Property</th>}
             <th className="py-3 pr-4 text-left">Description</th>
             <th className="py-3 pr-4 text-left">Method</th>
             <th className="py-3 pr-4 text-right">Amount</th>
@@ -34,16 +36,11 @@ const PaymentTable = ({ payments, showTenantColumn = false, showPropertyColumn =
           {payments.map((payment) => (
             <tr key={payment.id} className="align-middle hover:bg-slate-50 transition-colors">
               <td className="whitespace-nowrap py-3 pr-4 text-sm font-medium text-slate-900">
-                {payment.date || formatDateShort(payment.createdAt)}
+                {formatDate(payment.date) || '—'}
               </td>
               {showTenantColumn && (
                 <td className="py-3 pr-4 text-sm text-slate-700">
-                  {payment.tenantName || payment.tenant?.fullName || '—'}
-                </td>
-              )}
-              {showPropertyColumn && (
-                <td className="py-3 pr-4 text-sm text-slate-700">
-                  {payment.propertyTitle || payment.property?.title || '—'}
+                  {payment.tenantName || payment.sender?.fullName || '—'}
                 </td>
               )}
               <td className="py-3 pr-4 text-sm text-slate-900">
@@ -56,7 +53,7 @@ const PaymentTable = ({ payments, showTenantColumn = false, showPropertyColumn =
                 />
               </td>
               <td className="whitespace-nowrap py-3 pr-4 text-right text-sm font-semibold text-slate-900">
-                {formatCurrency(payment.amount)}
+                {formatPrice(payment.amount)}
               </td>
               <td className="py-3 pl-4">
                 <StatusBadge status={payment.status || 'paid'} />

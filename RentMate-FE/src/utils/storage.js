@@ -1,5 +1,6 @@
 const TOKEN_KEY = 'auth_token';
 const USER_KEY = 'user_data';
+const USER_ID_KEY = 'user_id';
 
 // Token methods
 export const setToken = (token) => {
@@ -59,5 +60,39 @@ export const removeUser = () => {
 
   } catch (error) {
     console.error('Error removing user data:', error);
+  }
+};
+
+// UserID methods
+export const setUserID = (userID) => {
+  try {
+    if (userID === null || userID === undefined) {
+      console.error('Invalid userID:', userID);
+      return;
+    }
+    localStorage.setItem(USER_ID_KEY, String(userID));
+  } catch (error) {
+    console.error('Error saving userID:', error);
+  }
+};
+
+export const getUserID = () => {
+  try {
+    const userID = localStorage.getItem(USER_ID_KEY);
+    if (!userID || userID === 'undefined' || userID === 'null') {
+      return null;
+    }
+    return userID;
+  } catch (error) {
+    console.error('Error getting userID:', error);
+    return null;
+  }
+};
+
+export const removeUserID = () => {
+  try {
+    localStorage.removeItem(USER_ID_KEY);
+  } catch (error) {
+    console.error('Error removing userID:', error);
   }
 };

@@ -236,8 +236,8 @@ public class PaymentServiceImpl implements PaymentService {
                 notificationService.createNewNotification(notificationReq, receiverId);
                 log.info("Sent payment notification to landlord: {}", receiverId);
             } catch (Exception e) {
-                log.warn("Failed to send payment notification: {}", e.getMessage());
-                // Don't fail the payment if notification fails
+                log.error("Failed to send payment notification to landlord {}: {}", receiverId, e.getMessage(), e);
+                // Don't fail the payment if notification fails, but log the full error
             }
 
             // Save invoice PDF as a document

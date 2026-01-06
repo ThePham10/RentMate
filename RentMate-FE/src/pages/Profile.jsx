@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef} from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -9,32 +9,44 @@ import Input from '../components/common/Input';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { logout, updateUser } = useAuth(); 
+  const { user, logout, updateUser } = useAuth();
   const toast = useToast();
   const hasFetchedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
-  
-  // const [showPasswordForm, setShowPasswordForm] = useState(false);
-  // const [passwordData, setPasswordData] = useState({
-  //   currentPassword: '',
-  //   newPassword: '',
-  //   confirmPassword: ''
-  // });
+
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
 
   const [profileData, setProfileData] = useState({
     fullName: '',
     email: '',
     phoneNumber: '',
     address: '',
+    streetNumber: '',
+    streetName: '',
+    ward: '',
+    district: '',
+    city: '',
+    latitude: 0,
+    longitude: 0,
   });
 
   const [editData, setEditData] = useState({
     fullName: '',
     phoneNumber: '',
     address: '',
+    streetNumber: '',
+    streetName: '',
+    ward: '',
+    district: '',
+    city: '',
     avatarUrl: ''
   });
 
@@ -42,24 +54,36 @@ const Profile = () => {
     try {
       setLoading(true);
       const data = await profileService.getProfile();
-      
+
       const profile = {
         fullName: data.fullName || '',
         email: data.email || '',
         phoneNumber: data.phoneNumber || '',
         address: data.address || '',
-        avatarUrl: data.avatarUrl || '' 
+        streetNumber: data.streetNumber || '',
+        streetName: data.streetName || '',
+        ward: data.ward || '',
+        district: data.district || '',
+        city: data.city || '',
+        latitude: data.latitude || 0,
+        longitude: data.longitude || 0,
+        avatarUrl: data.avatarUrl || ''
       };
-      
-      setProfileData(profile); 
+
+      setProfileData(profile);
 
       setEditData({
         fullName: profile.fullName,
         phoneNumber: profile.phoneNumber,
         address: profile.address,
-        avatarUrl: profile.avatarUrl 
+        streetNumber: profile.streetNumber,
+        streetName: profile.streetName,
+        ward: profile.ward,
+        district: profile.district,
+        city: profile.city,
+        avatarUrl: profile.avatarUrl
       });
-      
+
     } catch (error) {
       console.error('Error fetching profile:', error);
       toast.error('Failed to load profile');
@@ -68,11 +92,11 @@ const Profile = () => {
     }
   }, [updateUser]);
 
-useEffect(() => {
-  if (hasFetchedRef.current) return;
-  hasFetchedRef.current = true;
-  fetchProfile();
-}, [fetchProfile]);
+  useEffect(() => {
+    if (hasFetchedRef.current) return;
+    hasFetchedRef.current = true;
+    fetchProfile();
+  }, [fetchProfile]);
 
 
   const handleAvatarChange = async (e) => {
@@ -94,7 +118,7 @@ useEffect(() => {
       setMessage({ type: '', text: '' });
 
       const previewUrl = URL.createObjectURL(file);
-      
+
       setEditData(prev => ({
         ...prev,
         avatarUrl: previewUrl,
@@ -116,6 +140,11 @@ useEffect(() => {
       fullName: profileData.fullName,
       phoneNumber: profileData.phoneNumber,
       address: profileData.address,
+      streetNumber: profileData.streetNumber,
+      streetName: profileData.streetName,
+      ward: profileData.ward,
+      district: profileData.district,
+      city: profileData.city,
       avatarUrl: profileData.avatarUrl
     });
     setMessage({ type: '', text: '' });
@@ -127,136 +156,153 @@ useEffect(() => {
       fullName: profileData.fullName,
       phoneNumber: profileData.phoneNumber,
       address: profileData.address,
+      streetNumber: profileData.streetNumber,
+      streetName: profileData.streetName,
+      ward: profileData.ward,
+      district: profileData.district,
+      city: profileData.city,
       avatarUrl: profileData.avatarUrl
     });
     setMessage({ type: '', text: '' });
-    
+
     if (editData.avatarFile) {
       URL.revokeObjectURL(editData.avatarUrl);
     }
   };
 
-const handleProfileUpdate = async (e) => {
-  e.preventDefault();
+  const handleProfileUpdate = async (e) => {
+    e.preventDefault();
 
-  if (
-    editData.phoneNumber &&
-    (editData.phoneNumber.length < 6 || editData.phoneNumber.length > 11)
-  ) {
-    toast.error('Phone number must be between 6 and 11 digits.');
-    return;
-  }
-  try {
-    setLoading(true);
+    if (
+      editData.phoneNumber &&
+      (editData.phoneNumber.length < 6 || editData.phoneNumber.length > 11)
+    ) {
+      toast.error('Phone number must be between 6 and 11 digits.');
+      return;
+    }
+    try {
+      setLoading(true);
 
-    let newAvatarUrl = editData.avatarUrl;
-    if (editData.avatarFile) {
-      try {
-        toast.info('Uploading avatar...');
-        const uploadResponse = await profileService.uploadAvatar(editData.avatarFile);
-        newAvatarUrl = uploadResponse.avatarUrl;
-        updateUser({ avatarUrl: newAvatarUrl });
-        if (editData.avatarUrl && editData.avatarUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(editData.avatarUrl);
+      let newAvatarUrl = editData.avatarUrl;
+      if (editData.avatarFile) {
+        try {
+          toast.info('Uploading avatar...');
+          const uploadResponse = await profileService.uploadAvatar(editData.avatarFile);
+          newAvatarUrl = uploadResponse.avatarUrl;
+          updateUser({ avatarUrl: newAvatarUrl });
+          if (editData.avatarUrl && editData.avatarUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(editData.avatarUrl);
+          }
+        } catch (uploadError) {
+          console.error('Avatar upload failed:', uploadError);
+          toast.error('Failed to upload avatar: ' + (uploadError.message || 'Unknown error'));
+          setLoading(false);
+          return;
         }
-      } catch (uploadError) {
-        console.error('Avatar upload failed:', uploadError);
-        toast.error('Failed to upload avatar: ' + (uploadError.message || 'Unknown error'));
-        setLoading(false);
-        return;
       }
+
+      const profilePayload = {
+        fullName: editData.fullName,
+        phoneNumber: editData.phoneNumber ? editData.phoneNumber : null,
+        address: editData.address ? editData.address : null,
+        streetNumber: editData.streetNumber || null,
+        streetName: editData.streetName || null,
+        ward: editData.ward || null,
+        district: editData.district || null,
+        city: editData.city || null
+      };
+
+
+      const updatedProfileResponse = await profileService.updateProfile(profilePayload);
+
+      const returned = (updatedProfileResponse && updatedProfileResponse.data) ? updatedProfileResponse.data : updatedProfileResponse || {};
+
+      const updatedFullProfile = {
+        fullName: returned.fullName ?? profilePayload.fullName,
+        phoneNumber: returned.phoneNumber ?? profilePayload.phoneNumber,
+        address: returned.address ?? profilePayload.address,
+        streetNumber: returned.streetNumber ?? profilePayload.streetNumber,
+        streetName: returned.streetName ?? profilePayload.streetName,
+        ward: returned.ward ?? profilePayload.ward,
+        district: returned.district ?? profilePayload.district,
+        city: returned.city ?? profilePayload.city,
+        latitude: returned.latitude ?? profileData.latitude,
+        longitude: returned.longitude ?? profileData.longitude,
+        avatarUrl: newAvatarUrl ?? returned.avatarUrl ?? profileData.avatarUrl,
+        email: returned.email ?? profileData.email
+      };
+
+      // Update auth context and local storage with the new values
+      updateUser({
+        fullName: updatedFullProfile.fullName,
+        avatarUrl: updatedFullProfile.avatarUrl,
+        phoneNumber: updatedFullProfile.phoneNumber,
+        address: updatedFullProfile.address
+      });
+
+      // Update local profile state so the UI shows the new address/phone immediately
+      setProfileData(updatedFullProfile);
+
+
+      toast.success('Profile updated successfully!');
+      setIsEditing(false);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      toast.error(error.message || 'Failed to update profile');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+  const handlePasswordUpdate = async (e) => {
+    e.preventDefault();
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      toast.error('New passwords do not match');
+      return;
     }
 
-    const profilePayload = {
-      fullName: editData.fullName,
-      phoneNumber: editData.phoneNumber ? editData.phoneNumber : null,
-      address: editData.address ? editData.address : null
-    };
+    if (passwordData.newPassword.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+
+    try {
+      setLoading(true);
 
 
-    const updatedProfileResponse = await profileService.updateProfile(profilePayload);
-
-    const returned = (updatedProfileResponse && updatedProfileResponse.data) ? updatedProfileResponse.data : updatedProfileResponse || {};
-
-    const updatedFullProfile = {
-      fullName: returned.fullName ?? profilePayload.fullName,
-      phoneNumber: returned.phoneNumber ?? profilePayload.phoneNumber,
-      address: returned.address ?? profilePayload.address,
-      avatarUrl: newAvatarUrl ?? returned.avatarUrl ?? profileData.avatarUrl,
-      email: returned.email ?? profileData.email
-    };
-
-    // Update auth context and local storage with the new values
-    updateUser({
-      fullName: updatedFullProfile.fullName,
-      avatarUrl: updatedFullProfile.avatarUrl,
-      phoneNumber: updatedFullProfile.phoneNumber,
-      address: updatedFullProfile.address
-    });
-
-    // Update local profile state so the UI shows the new address/phone immediately
-    setProfileData(updatedFullProfile);
+      toast.success('Password updated successfully!');
+      setPasswordData({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      });
+      setShowPasswordForm(false);
+    } catch (error) {
+      console.error('Error updating password:', error);
+      toast.error(error.message || 'Failed to update password');
+    } finally {
+      setLoading(false);
+    }
+  };
 
 
-    toast.success('Profile updated successfully!');
-    setIsEditing(false);
-  } catch (error) {
-    console.error('Error updating profile:', error);
-    toast.error(error.message || 'Failed to update profile');
-  } finally {
-    setLoading(false);
-  }
-};
+  const handleDeleteAccount = async () => {
+    if (!window.confirm('Are you sure you want to delete your account?')) return;
 
+    try {
+      setLoading(true);
+      await profileService.deleteAccount();
 
-  // const handlePasswordUpdate = async (e) => {
-  //   e.preventDefault();
+      logout();
+      navigate('/login', { replace: true });
 
-  //   if (passwordData.newPassword !== passwordData.confirmPassword) {
-  //     toast.error('New passwords do not match');
-  //     return;
-  //   }
-
-  //   if (passwordData.newPassword.length < 8) {
-  //     toast.error('Password must be at least 8 characters');
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoading(true);
-
-
-  //     toast.success('Password updated successfully!');
-  //     setPasswordData({
-  //       currentPassword: '',
-  //       newPassword: '',
-  //       confirmPassword: ''
-  //     });
-  //     setShowPasswordForm(false);
-  //   } catch (error) {
-  //     console.error('Error updating password:', error);
-  //     toast.error(error.message || 'Failed to update password');
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
-
-
-const handleDeleteAccount = async () => {
-  if (!window.confirm('Are you sure you want to delete your account?')) return;
-
-  try {
-    setLoading(true);
-    await profileService.deleteAccount();
-
-    logout(); 
-    navigate('/login', { replace: true });
-
-  } catch (error) {
-    toast.error(error.message || 'Failed to delete account');
-    setLoading(false);
-  }
-};
+    } catch (error) {
+      toast.error(error.message || 'Failed to delete account');
+      setLoading(false);
+    }
+  };
 
 
   if (loading && !profileData.email) {
@@ -285,13 +331,12 @@ const handleDeleteAccount = async () => {
 
         {/* Message Alert */}
         {message.text && (
-          <div className={`mb-6 p-4 rounded-lg ${
-            message.type === 'success' 
-              ? 'bg-green-50 text-green-800 border border-green-200' 
-              : message.type === 'info'
+          <div className={`mb-6 p-4 rounded-lg ${message.type === 'success'
+            ? 'bg-green-50 text-green-800 border border-green-200'
+            : message.type === 'info'
               ? 'bg-blue-50 text-blue-800 border border-blue-200'
               : 'bg-red-50 text-red-800 border border-red-200'
-          }`}>
+            }`}>
             {message.text}
           </div>
         )}
@@ -322,7 +367,7 @@ const handleDeleteAccount = async () => {
                     ) : null}
                     <div className="w-full h-full flex items-center justify-center bg-purple-500" style={{ display: (isEditing ? editData.avatarUrl : profileData.avatarUrl) ? 'none' : 'flex' }}>
                       <svg className="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                       </svg>
                     </div>
                   </div>
@@ -331,9 +376,8 @@ const handleDeleteAccount = async () => {
                   {isEditing && (
                     <label
                       htmlFor="avatar-upload"
-                      className={`absolute bottom-0 right-0 bg-white rounded-full p-2 cursor-pointer hover:bg-gray-50 shadow-lg transition-all ${
-                        uploading ? 'opacity-50 cursor-not-allowed' : ''
-                      }`}
+                      className={`absolute bottom-0 right-0 bg-white rounded-full p-2 cursor-pointer hover:bg-gray-50 shadow-lg transition-all ${uploading ? 'opacity-50 cursor-not-allowed' : ''
+                        }`}
                       title="Upload photo"
                     >
                       <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -445,26 +489,70 @@ const handleDeleteAccount = async () => {
                     </div>
                   </div>
 
-                  {/* Address */}
+                  {/* Structured Address Fields */}
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-3">
                       Address
                     </label>
-                    <div className="relative">
-                      <div className="absolute top-3 left-3 pointer-events-none">
-                        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Street Number */}
+                      <div>
+                        <input
+                          type="text"
+                          value={editData.streetNumber}
+                          onChange={(e) => setEditData({ ...editData, streetNumber: e.target.value })}
+                          placeholder="Street Number (e.g., 1014)"
+                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
                       </div>
-                      <textarea
-                        value={editData.address}
-                        onChange={(e) => setEditData({ ...editData, address: e.target.value })}
-                        placeholder="Enter your address"
-                        rows="3"
-                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
-                      />
+
+                      {/* Street Name */}
+                      <div>
+                        <input
+                          type="text"
+                          value={editData.streetName}
+                          onChange={(e) => setEditData({ ...editData, streetName: e.target.value })}
+                          placeholder="Street Name (e.g., Pham Van Dong)"
+                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                      </div>
+
+                      {/* Ward */}
+                      <div>
+                        <input
+                          type="text"
+                          value={editData.ward}
+                          onChange={(e) => setEditData({ ...editData, ward: e.target.value })}
+                          placeholder="Ward (e.g., Hiep Binh Chanh)"
+                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                      </div>
+
+                      {/* District */}
+                      <div>
+                        <input
+                          type="text"
+                          value={editData.district}
+                          onChange={(e) => setEditData({ ...editData, district: e.target.value })}
+                          placeholder="District (e.g., Thu Duc)"
+                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                      </div>
+
+                      {/* City */}
+                      <div className="md:col-span-2">
+                        <input
+                          type="text"
+                          value={editData.city}
+                          onChange={(e) => setEditData({ ...editData, city: e.target.value })}
+                          placeholder="City (e.g., Ho Chi Minh City)"
+                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                      </div>
                     </div>
+                    <p className="text-xs text-gray-500 mt-2">
+                      These fields help provide more detailed location information
+                    </p>
                   </div>
                 </div>
 
@@ -537,12 +625,26 @@ const handleDeleteAccount = async () => {
                   <label className="block text-sm font-medium text-gray-500 mb-2">
                     Address
                   </label>
-                  <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
-                    <svg className="w-5 h-5 text-gray-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <span className="text-gray-900">{profileData.address || 'Not set'}</span>
+                  <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                    {(profileData.streetNumber || profileData.streetName || profileData.ward || profileData.district || profileData.city) ? (
+                      <>
+                        <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span className="text-gray-900">
+                          {[
+                            profileData.streetNumber,
+                            profileData.streetName,
+                            profileData.ward,
+                            profileData.district,
+                            profileData.city
+                          ].filter(Boolean).join(', ')}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-gray-500">Not set</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -653,7 +755,7 @@ const handleDeleteAccount = async () => {
           <div className="p-8">
             <div className="flex items-center gap-2 mb-4">
               <svg className="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2L1 21h22L12 2zm0 3.5L19.5 19h-15L12 5.5zM11 10v4h2v-4h-2zm0 5v2h2v-2h-2z"/>
+                <path d="M12 2L1 21h22L12 2zm0 3.5L19.5 19h-15L12 5.5zM11 10v4h2v-4h-2zm0 5v2h2v-2h-2z" />
               </svg>
               <h2 className="text-xl font-semibold text-red-600">Warning</h2>
             </div>
@@ -675,7 +777,7 @@ const handleDeleteAccount = async () => {
           </div>
         </div>
       </div>
-    </AppLayout>
+    </AppLayout >
   );
 };
 

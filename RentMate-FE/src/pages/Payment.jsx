@@ -4,11 +4,14 @@ import AppLayout from '../components/common/AppLayout';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import paymentService from '../services/paymentService';
+import invoiceService from '../services/invoiceService';
 import {
   MakePaymentModal,
   TenantPaymentView,
   LandlordPaymentView,
 } from '../components/payment';
+// Backend handles notification creation - commented out frontend fallback
+// import { notifyPaymentReceived } from '../components/notification';
 
 // -----------------------------------------------------------------------------
 // Main Payment Page Component
@@ -17,8 +20,19 @@ function PaymentPage() {
   const { user } = useAuth();
   const toast = useToast();
   
+  // Payment data state
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  
+  // Invoice data state (for tenants)
+  const [unpaidInvoices, setUnpaidInvoices] = useState([]);
+  const [loadingInvoices, setLoadingInvoices] = useState(false);
+  
+  // Landlord report state
+  const [paymentReport, setPaymentReport] = useState(null);
+  const [loadingReport, setLoadingReport] = useState(false);
+  
+  // Modal state
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -31,45 +45,112 @@ function PaymentPage() {
   const fetchPayments = useCallback(async () => {
     setLoading(true);
     try {
-      // let data;
-      // if (isTenant) {
-      //   data = await paymentService.getPaymentsByTenant();
-      // } else if (isLandlord || isPropertyManager) {
-      //   data = await paymentService.getPaymentsByLandlord();
-      // }
-      // setPayments(Array.isArray(data) ? data : []);
-      setPayments(getMockPayments(isTenant));
+      let data;
+      if (isTenant) {
+        data = await paymentService.getPaymentsByTenant();
+      } else if (isLandlord) {
+        data = await paymentService.getPaymentsByLandlord(true);
+      } else if (isPropertyManager) {
+        // Use manager-specific endpoint
+        data = await paymentService.getPaymentsByManager();
+      }
+      // Normalize payment data for display
+      const normalizedPayments = normalizePayments(Array.isArray(data) ? data : []);
+      setPayments(normalizedPayments);
     } catch (error) {
       console.error('Failed to fetch payments:', error);
       toast.error('Failed to load payment data');
-      // Use mock data for demo if API not available
+      setPayments([]);
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isTenant, isLandlord, isPropertyManager]);
+  }, [isTenant, isLandlord, isPropertyManager, toast]);
 
+  // Fetch unpaid invoices for tenants
+  const fetchUnpaidInvoices = useCallback(async () => {
+    if (!isTenant) return;
+    
+    setLoadingInvoices(true);
+    try {
+      const data = await invoiceService.getUnpaidInvoices();
+      setUnpaidInvoices(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Failed to fetch unpaid invoices:', error);
+      // Don't show error toast for invoices - they might just not exist yet
+      setUnpaidInvoices([]);
+    } finally {
+      setLoadingInvoices(false);
+    }
+  }, [isTenant]);
+
+  // Fetch landlord/manager payment report
+  const fetchLandlordReport = useCallback(async () => {
+    if (!isLandlord && !isPropertyManager) return;
+    
+    setLoadingReport(true);
+    try {
+      let data;
+      if (isLandlord) {
+        data = await invoiceService.getLandlordReport();
+      } else if (isPropertyManager) {
+        // Use manager-specific report endpoint
+        data = await invoiceService.getManagerReport();
+      }
+      setPaymentReport(data);
+    } catch (error) {
+      console.error('Failed to fetch payment report:', error);
+      setPaymentReport(null);
+    } finally {
+      setLoadingReport(false);
+    }
+  }, [isLandlord, isPropertyManager]);
+
+  // Initial data fetch
   useEffect(() => {
     fetchPayments();
-  }, [fetchPayments]);
+    
+    if (isTenant) {
+      fetchUnpaidInvoices();
+    } else if (isLandlord || isPropertyManager) {
+      fetchLandlordReport();
+    }
+  }, [fetchPayments, fetchUnpaidInvoices, fetchLandlordReport, isTenant, isLandlord, isPropertyManager]);
 
-  // Handle making a payment (Tenant only)
+  // Handle making a payment from invoice (Tenant only)
   const handleMakePayment = async (paymentData) => {
     setIsSubmitting(true);
     try {
-      await paymentService.createPayment({
-        ...paymentData,
-        amount: parseFloat(paymentData.amount),
+      // Use the new createPaymentFromInvoice method per business flow
+      const paymentResult = await paymentService.createPaymentFromInvoice({
+        invoiceId: paymentData.invoiceId,
+        paymentMethod: paymentData.paymentMethod,
       });
+      
+      // Backend handles notification creation - commented out frontend fallback
+      // if (paymentResult?.receiverId || paymentData.landlordId) {
+      //   notifyPaymentReceived(paymentResult?.receiverId || paymentData.landlordId, {
+      //     amount: paymentResult?.amount || paymentData.amount,
+      //     invoiceId: paymentData.invoiceId,
+      //   });
+      // }
+      
       toast.success('Payment submitted successfully!');
       setIsPaymentModalOpen(false);
-      fetchPayments(); // Refresh payments
+      
+      // Refresh data after successful payment
+      fetchPayments();
+      fetchUnpaidInvoices();
     } catch (error) {
       console.error('Payment failed:', error);
-      toast.error('Payment failed. Please try again.');
+      toast.error(error.response?.data?.message || 'Payment failed. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // Open payment modal (invoices already loaded on page mount)
+  const handleOpenPaymentModal = () => {
+    setIsPaymentModalOpen(true);
   };
 
   return (
@@ -79,12 +160,17 @@ function PaymentPage() {
           <TenantPaymentView
             payments={payments}
             loading={loading}
-            onMakePayment={() => setIsPaymentModalOpen(true)}
+            onMakePayment={handleOpenPaymentModal}
+            unpaidInvoices={unpaidInvoices}
+            loadingInvoices={loadingInvoices}
           />
         ) : (
           <LandlordPaymentView
             payments={payments}
             loading={loading}
+            paymentReport={paymentReport}
+            loadingReport={loadingReport}
+            user={user}
           />
         )}
       </div>
@@ -96,6 +182,8 @@ function PaymentPage() {
           onClose={() => setIsPaymentModalOpen(false)}
           onSubmit={handleMakePayment}
           isSubmitting={isSubmitting}
+          unpaidInvoices={unpaidInvoices}
+          loadingInvoices={loadingInvoices}
         />
       )}
     </AppLayout>
@@ -103,97 +191,47 @@ function PaymentPage() {
 }
 
 // -----------------------------------------------------------------------------
-// Mock data for demo (when API is not available)
+// Helper function to normalize payment data from API
 // -----------------------------------------------------------------------------
-const getMockPayments = (isTenant) => {
-  const basePayments = [
-    {
-      id: 1,
-      date: 'Dec 01, 2025',
-      description: 'December Rent',
-      methodType: 'card',
-      methodLabel: 'Visa •• 4242',
-      amount: 15000000,
-      status: 'due',
-      propertyTitle: 'Modern Apartment D1',
-      tenantName: 'John Doe',
-    },
-    {
-      id: 2,
-      date: 'Nov 15, 2025',
-      description: 'Late Fee',
-      methodType: 'bank',
-      methodLabel: 'Bank transfer',
-      amount: 500000,
-      status: 'paid',
-      propertyTitle: 'Modern Apartment D1',
-      tenantName: 'John Doe',
-    },
-    {
-      id: 3,
-      date: 'Nov 01, 2025',
-      description: 'November Rent',
-      methodType: 'card',
-      methodLabel: 'Visa •• 4242',
-      amount: 15000000,
-      status: 'paid',
-      propertyTitle: 'Modern Apartment D1',
-      tenantName: 'John Doe',
-    },
-    {
-      id: 4,
-      date: 'Oct 01, 2025',
-      description: 'October Rent',
-      methodType: 'wallet',
-      methodLabel: 'MoMo Wallet',
-      amount: 15000000,
-      status: 'paid',
-      propertyTitle: 'Modern Apartment D1',
-      tenantName: 'John Doe',
-    },
-    {
-      id: 5,
-      date: 'Sep 01, 2025',
-      description: 'September Rent',
-      methodType: 'card',
-      methodLabel: 'Visa •• 4242',
-      amount: 15000000,
-      status: 'failed',
-      propertyTitle: 'Cozy Studio Q3',
-      tenantName: 'Jane Smith',
-    },
-  ];
+const normalizePayments = (payments) => {
+  return payments.map((payment) => ({
+    id: payment.id || payment.transactionId,
+    date: payment.createdAt || payment.date || payment.paidDate,
+    description: payment.description || getPaymentDescription(payment),
+    methodType: getMethodType(payment.paymentMethod),
+    methodLabel: payment.paymentMethod || 'Unknown',
+    amount: payment.amount || 0,
+    status: normalizeStatus(payment.status),
+    propertyTitle: payment.propertyTitle || payment.property?.title,
+    tenantName: payment.tenantName || payment.tenant?.fullName,
+    invoiceId: payment.invoiceId,
+    invoiceUrl: payment.invoiceUrl,
+  }));
+};
 
-  // For landlord view, add more variety
-  if (!isTenant) {
-    return [
-      ...basePayments,
-      {
-        id: 6,
-        date: 'Dec 01, 2025',
-        description: 'December Rent',
-        methodType: 'bank',
-        methodLabel: 'Bank transfer',
-        amount: 12000000,
-        status: 'due',
-        propertyTitle: 'Cozy Studio Q3',
-        tenantName: 'Jane Smith',
-      },
-      {
-        id: 7,
-        date: 'Nov 01, 2025',
-        description: 'November Rent',
-        methodType: 'bank',
-        methodLabel: 'Bank transfer',
-        amount: 12000000,
-        status: 'paid',
-        propertyTitle: 'Cozy Studio Q3',
-        tenantName: 'Jane Smith',
-      },
-    ];
-  }
+const getPaymentDescription = (payment) => {
+  if (payment.description) return payment.description;
+  if (payment.invoiceId) return `Invoice Payment`;
+  return 'Rent Payment';
+};
 
-  return basePayments;
+const getMethodType = (method) => {
+  if (!method) return 'card';
+  const lowerMethod = method.toLowerCase();
+  if (lowerMethod.includes('bank') || lowerMethod.includes('transfer')) return 'bank';
+  if (lowerMethod.includes('wallet') || lowerMethod.includes('momo')) return 'wallet';
+  if (lowerMethod.includes('cash')) return 'cash';
+  return 'card';
+};
+
+const normalizeStatus = (status) => {
+  if (!status) return 'paid';
+  const lowerStatus = status.toLowerCase();
+  if (lowerStatus === 'paid' || lowerStatus === 'completed' || lowerStatus === 'success') return 'paid';
+  if (lowerStatus === 'unpaid' || lowerStatus === 'due' || lowerStatus === 'pending') return 'due';
+  if (lowerStatus === 'overdue') return 'overdue';
+  if (lowerStatus === 'failed' || lowerStatus === 'rejected') return 'failed';
+  return 'paid';
 };
 
 export default PaymentPage;
