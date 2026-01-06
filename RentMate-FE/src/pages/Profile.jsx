@@ -9,7 +9,7 @@ import Input from '../components/common/Input';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user,logout, updateUser } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const toast = useToast();
   const hasFetchedRef = useRef(false);
   const [loading, setLoading] = useState(true);

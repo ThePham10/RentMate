@@ -43,7 +43,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     "https://*.amplifyapp.com",
                     "https://api.rentmate.online",
                     "https://rentmate.online",
-                    "https://www.rentmate.online"
+                    "https://www.rentmate.online" 
                 )
                 .addInterceptors(handshakeAuthInterceptor)
                 .withSockJS();
