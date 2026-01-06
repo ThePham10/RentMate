@@ -3,8 +3,10 @@ import { HomeIcon } from './DashboardIcons';
 
 /**
  * Top Properties Card (placeholder with mock data)
+ * @param {string} variant - 'dark' or 'light' theme
  */
-const TopPropertiesCard = ({ properties }) => {
+const TopPropertiesCard = ({ properties, variant = 'dark' }) => {
+  const isDark = variant === 'dark';
   // TODO: Replace with actual property income data from API
   // const propertyIncome = await propertyService.getPropertyIncomeStats();
   const mockTopProperties = properties.slice(0, 3).map((prop, index) => ({
@@ -16,7 +18,7 @@ const TopPropertiesCard = ({ properties }) => {
 
   if (mockTopProperties.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-400">
+      <div className={`text-center py-8 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
         <HomeIcon className="w-10 h-10 mx-auto mb-2" />
         <p className="text-sm">Add properties to see performance</p>
       </div>
@@ -34,8 +36,8 @@ const TopPropertiesCard = ({ properties }) => {
             {index + 1}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white truncate">{prop.name}</p>
-            <p className="text-xs text-gray-400">${prop.income}/mo</p>
+            <p className={`text-sm font-medium truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{prop.name}</p>
+            <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>${prop.income}/mo</p>
           </div>
           <div className="text-right">
             <span className={`text-xs px-2 py-1 rounded-full ${

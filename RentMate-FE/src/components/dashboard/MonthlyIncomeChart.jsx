@@ -4,8 +4,10 @@ import React, { useMemo } from 'react';
  * Bar Chart for Monthly Income
  * @param {Array} incomeData - Array of payment objects with createdAt/paidAt and amount
  * @param {boolean} loading - Whether data is still loading
+ * @param {string} variant - 'dark' or 'light' theme
  */
-const MonthlyIncomeChart = ({ incomeData = [], loading = false }) => {
+const MonthlyIncomeChart = ({ incomeData = [], loading = false, variant = 'dark' }) => {
+  const isDark = variant === 'dark';
   // Process payment data into monthly totals for the last 6 months
   const { chartData, totalIncome, growthPercent } = useMemo(() => {
     const now = new Date();
@@ -71,10 +73,10 @@ const MonthlyIncomeChart = ({ incomeData = [], loading = false }) => {
     <div>
       <div className="flex items-baseline justify-between mb-4">
         <div>
-          <p className="text-2xl font-bold text-white">
+          <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
             ${totalIncome.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
           </p>
-          <p className="text-xs text-gray-400">Last 6 months total</p>
+          <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Last 6 months total</p>
         </div>
         {hasData && (
           <span
@@ -94,7 +96,7 @@ const MonthlyIncomeChart = ({ incomeData = [], loading = false }) => {
               className={`w-full rounded-t-md transition-all duration-500 ${
                 data.amount > 0
                   ? 'bg-gradient-to-t from-purple-600 to-purple-400 hover:from-purple-500 hover:to-purple-300'
-                  : 'bg-gray-700'
+                  : isDark ? 'bg-gray-700' : 'bg-gray-200'
               }`}
               style={{
                 height: hasData ? `${(data.amount / maxAmount) * 100}%` : '8px',
@@ -102,12 +104,12 @@ const MonthlyIncomeChart = ({ incomeData = [], loading = false }) => {
               }}
               title={`$${data.amount.toLocaleString()}`}
             ></div>
-            <span className="text-xs text-gray-500">{data.month}</span>
+            <span className={`text-xs whitespace-nowrap ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>{data.month}</span>
           </div>
         ))}
       </div>
       {!hasData && (
-        <p className="text-xs text-gray-500 mt-3 text-center italic">No payment data yet</p>
+        <p className={`text-xs mt-3 text-center italic ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>No payment data yet</p>
       )}
     </div>
   );
