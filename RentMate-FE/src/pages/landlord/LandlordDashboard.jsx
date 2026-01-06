@@ -221,32 +221,33 @@ const LandlordDashboard = () => {
             {/* Charts Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
               {/* Property Status Distribution */}
-              <div className="bg-gray-800 rounded-2xl p-6">
-                <h3 className="text-lg font-semibold text-white mb-4">Property Status</h3>
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Property Status</h3>
                 <PropertyStatusChart
                   rented={stats.rented}
                   available={stats.available}
                   total={stats.total}
+                  variant="light"
                 />
               </div>
 
               {/* Monthly Income Chart */}
-              <div className="bg-gray-800 rounded-2xl p-6">
-                <h3 className="text-lg font-semibold text-white mb-4">Monthly Income</h3>
-                <MonthlyIncomeChart incomeData={incomeData} loading={incomeLoading} />
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Monthly Income</h3>
+                <MonthlyIncomeChart incomeData={incomeData} loading={incomeLoading} variant="light" />
               </div>
 
               {/* Occupancy + Top Properties */}
-              <div className="bg-gray-800 rounded-2xl p-6">
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-white">Performance</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">Performance</h3>
                 </div>
                 <div className="flex justify-center mb-6">
-                  <OccupancyGauge rented={stats.rented} total={stats.total} />
+                  <OccupancyGauge rented={stats.rented} total={stats.total} variant="light" />
                 </div>
-                <div className="border-t border-gray-700 pt-4">
-                  <h4 className="text-sm font-medium text-gray-400 mb-3">Top Properties</h4>
-                  <TopPropertiesCard properties={properties} />
+                <div className="border-t border-gray-200 pt-4">
+                  <h4 className="text-sm font-medium text-gray-500 mb-3">Top Properties</h4>
+                  <TopPropertiesCard properties={properties} variant="light" />
                 </div>
               </div>
             </div>

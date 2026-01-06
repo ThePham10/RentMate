@@ -3,10 +3,12 @@ import { BuildingIcon } from './DashboardIcons';
 
 /**
  * Simple Donut Chart for property status distribution
+ * @param {string} variant - 'dark' or 'light' theme
  */
-const PropertyStatusChart = ({ rented, available, total }) => {
+const PropertyStatusChart = ({ rented, available, total, variant = 'dark' }) => {
   const rentedPercent = total > 0 ? (rented / total) * 100 : 0;
   const availablePercent = total > 0 ? (available / total) * 100 : 0;
+  const isDark = variant === 'dark';
   
   // SVG donut chart calculations
   const radius = 60;
@@ -33,7 +35,7 @@ const PropertyStatusChart = ({ rented, available, total }) => {
             cy="80"
             r={radius}
             fill="none"
-            stroke="#374151"
+            stroke={isDark ? '#374151' : '#e5e7eb'}
             strokeWidth="20"
           />
           {/* Available segment */}
@@ -64,18 +66,18 @@ const PropertyStatusChart = ({ rented, available, total }) => {
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-bold text-white">{total}</span>
-          <span className="text-xs text-gray-400">Properties</span>
+          <span className={`text-3xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{total}</span>
+          <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Properties</span>
         </div>
       </div>
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-          <span className="text-sm text-gray-300">Rented ({rented})</span>
+          <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Rented ({rented})</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-          <span className="text-sm text-gray-300">Available ({available})</span>
+          <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Available ({available})</span>
         </div>
       </div>
     </div>

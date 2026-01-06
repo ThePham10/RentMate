@@ -135,6 +135,7 @@ const PropertyDetailPage = () => {
   // Get user's primary role
   const primaryRole = getUserRoleLabel(user);
   const isManager = primaryRole === 'Property Manager';
+  const isTenant = primaryRole === 'Tenant';
 
   // Check ownership by comparing current user's userId with landlord's userId
   // Both landlord and currentUserProfile must be loaded before comparison
@@ -401,6 +402,7 @@ const PropertyDetailPage = () => {
                       longitude={property.longitude}
                       address={property.address}
                       city={property.city}
+                      showUserLocation={isTenant}
                     />
                     <p className="text-xs text-gray-500 mt-2">
                       Lat: {formatCoordinate(property.latitude)} | Lng: {formatCoordinate(property.longitude)}
