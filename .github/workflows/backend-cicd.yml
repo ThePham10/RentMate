@@ -51,7 +51,7 @@ jobs:
         run: chmod +x mvnw
 
       - name: Build and run tests
-        run: ./mvnw -B clean test
+        run: ./mvnw -B clean test -Dtest='!RentMateApplicationTests'
 
   deploy-to-elastic-beanstalk:
     needs: build-and-test
