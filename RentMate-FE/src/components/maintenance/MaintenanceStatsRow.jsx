@@ -14,7 +14,7 @@ function MaintenanceStatsRow({ stats, isLandlord }) {
       <StatsCard
         label="Total Requests"
         value={stats.total}
-        helper={isLandlord ? 'This month' : 'All time'}
+        helper={isLandlord ? 'All requests' : 'All time'}
         icon={ClipboardIcon}
       />
       <StatsCard
@@ -26,13 +26,13 @@ function MaintenanceStatsRow({ stats, isLandlord }) {
       <StatsCard
         label="Pending"
         value={stats.pending}
-        helper="Awaiting review"
+        helper={isLandlord ? 'Needs attention' : 'Awaiting review'}
         icon={PendingIcon}
       />
       <StatsCard
         label="Resolved"
         value={stats.resolved}
-        helper={isLandlord ? 'This month' : 'Completed'}
+        helper={isLandlord ? 'Completed' : 'Completed'}
         icon={CheckCircleIcon}
       />
     </div>

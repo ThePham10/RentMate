@@ -39,7 +39,7 @@ export const profileService = {
         API_ENDPOINTS.UPLOAD_AVATAR,
         formData
       );
-      
+
       console.log('Upload response:', response);
       return response;
     } catch (error) {
@@ -59,7 +59,7 @@ export const profileService = {
     }
   },
 
- getPublicProfile: async (userId) => {
+  getPublicProfile: async (userId) => {
     try {
       const response = await httpClient.get(`${API_ENDPOINTS.PUBLIC_PROFILE}${userId}`);
       return response.data || response;

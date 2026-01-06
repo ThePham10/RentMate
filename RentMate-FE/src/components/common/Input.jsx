@@ -1,12 +1,12 @@
 import { forwardRef, useState } from 'react';
 
-const Input = forwardRef(({ 
-  label, 
-  error, 
-  type = 'text', 
+const Input = forwardRef(({
+  label,
+  error,
+  type = 'text',
   icon: Icon,
-  className = '', 
-  ...props 
+  className = '',
+  ...props
 }, ref) => {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === 'password';

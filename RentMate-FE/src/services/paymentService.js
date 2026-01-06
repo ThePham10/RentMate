@@ -1,88 +1,163 @@
 import httpClient from './httpClient';
 import { API_ENDPOINTS } from '../utils/constants';
-import { getUser } from '../utils/storage';
+import { getUserID } from '../utils/storage';
 import profileService from './profileService';
+import propertyService from './propertyService';
+import leaseService from './leaseService';
 
 /**
  * Payment Service - handles all payment-related API calls
+ * Based on the business flow:
+ * - Tenants pay invoices via POST /api/payment/from-invoice
+ * - Payment history can be retrieved for tenants and landlords
  */
 const paymentService = {
+  /**
+   * Format payments with property and sender (tenant) details
+   * Similar to leaseService.formatLease
+   * @param {Array} payments - List of payment objects
+   * @returns {Promise<Array>} Formatted payments with property and tenant details
+   */
+  formatPayment: async (payments) => {
+    if (!Array.isArray(payments)) return [];
+
+    const formatted = [];
+    const profileCache = new Map();
+
+    for (const payment of payments) {
+      let senderData = null;
+
+      // Get sender (tenant) info
+      const senderId = payment.senderId || payment.senderID || payment.tenantId || payment.tenantID;
+      if (senderId) {
+        if (profileCache.has(senderId)) {
+          senderData = profileCache.get(senderId);
+        } else {
+          try {
+            const profile = await profileService.getPublicProfile(senderId);
+            profileCache.set(senderId, profile);
+            senderData = profile;
+          } catch (error) {
+            console.error('[PAYMENT SERVICE WARN] Unable to fetch sender profile', senderId, error?.message || error);
+          }
+        }
+      }
+
+      formatted.push({
+        ...payment,
+        sender: senderData,
+        tenantName: senderData?.fullName || senderData?.email || null,
+      });
+    }
+
+    return formatted;
+  },
+
   /**
    * Get all payments for the currently logged-in tenant
    * @returns {Promise<Array>} List of tenant's payments
    */
-    getPaymentsByTenant: async () => {
-        try {
-            const user = getUser();
-            if (!user?.email) {
-                throw new Error('User not logged in');
-            }
-            const tenant = await profileService.searchUserByEmail(user.email);
-            const response = await httpClient.get(`${API_ENDPOINTS.TENANT_PAYMENT}/${tenant.userId}`);
-            return response.data || response || [];
-        } catch (error) {
-            console.error('Failed to fetch tenant payments:', error);
-            throw error;
-        }
-    },
+  getPaymentsByTenant: async () => {
+    try {
+      const tenantId = getUserID();
+      const response = await httpClient.get(`${API_ENDPOINTS.TENANT_PAYMENT}/${tenantId}`);
+      return response.data || response || [];
+    } catch (error) {
+      console.error('[PAYMENT SERVICE] Failed to fetch tenant payments:', error);
+      throw error;
+    }
+  },
 
   /**
-   * Get all payments for properties owned by the logged-in landlord
+   * Get all payments for properties owned by the logged-in landlord (with formatting)
+   * @param {boolean} format - Whether to format payments with property/tenant details
    * @returns {Promise<Array>} List of payments for landlord's properties
    */
-    getPaymentsByLandlord: async () => {
-        try {
-            const user = getUser();
-            if (!user?.email) {
-                throw new Error('User not logged in');
-            }
-            const landlord = await profileService.searchUserByEmail(user.email);
-            const response = await httpClient.get(`${API_ENDPOINTS.LANDLORD_PAYMENT}/${landlord.userId}`);
-            return response.data || response || [];
-        } catch (error) {
-            console.error('Failed to fetch landlord payments:', error);
-            throw error;
-        }
-    },
+  getPaymentsByLandlord: async (format = false) => {
+    try {
+      const landlordId = getUserID();
+      const response = await httpClient.get(`${API_ENDPOINTS.LANDLORD_PAYMENT}/${landlordId}`);
+      const payments = response.data || response || [];
+      
+      if (format) {
+        const response = await paymentService.formatPayment(payments);
+        console.log(response);
+        return response;
+      }
+      return payments;
+    } catch (error) {
+      console.error('[PAYMENT SERVICE] Failed to fetch landlord payments:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Get all payments for properties managed by the logged-in property manager (with formatting)
+   * @param {boolean} format - Whether to format payments with property/tenant details
+   * @returns {Promise<Array>} List of payments for managed properties
+   */
+  getPaymentsByManager: async (format = false) => {
+    try {
+      const managerId = getUserID();
+      // TODO: Replace with manager-specific endpoint when available
+      const response = await httpClient.get(`${API_ENDPOINTS.LANDLORD_PAYMENT}/${managerId}`);
+      const payments = response.data || response || [];
+      
+      if (format) {
+        return await paymentService.formatPayment(payments);
+      }
+      return payments;
+    } catch (error) {
+      console.error('[PAYMENT SERVICE] Failed to fetch manager payments:', error);
+      throw error;
+    }
+  },
 
   /**
    * Get a specific payment by ID
    * @param {string|number} paymentId - The payment ID
    * @returns {Promise<Object>} Payment details
    */
-    getPaymentById: async (paymentId) => {
-        try {
-            const response = await httpClient.get(`${API_ENDPOINTS.PAYMENT}/${paymentId}`);
-            return response.data || response;
-        } catch (error) {
-            console.error('Failed to fetch payment:', error);
-            throw error;
-        }
-    },
+  getPaymentById: async (paymentId) => {
+    try {
+      const response = await httpClient.get(`${API_ENDPOINTS.PAYMENT}/${paymentId}`);
+      return response.data || response;
+    } catch (error) {
+      console.error('[PAYMENT SERVICE] Failed to fetch payment:', error);
+      throw error;
+    }
+  },
 
   /**
-   * Create a new payment (tenant makes a payment)
-   * @param {Object} paymentData - Payment details
-   * @param {string} paymentData.leaseId - The lease ID
-   * @param {number} paymentData.amount - Payment amount
-   * @param {string} paymentData.paymentMethod - Payment method (card, bank, etc.)
-   * @param {string} paymentData.description - Payment description
-   * @returns {Promise<Object>} Created payment
+   * Get payment by invoice ID
+   * @param {string} invoiceId - The invoice ID
+   * @returns {Promise<Object>} Payment details for the invoice
    */
-    createPayment: async (paymentData) => {
-        try {
-            const response = await httpClient.post(API_ENDPOINTS.PAYMENT, paymentData);
-            return response.data || response;
-        } catch (error) {
-            console.error('Failed to create payment:', error);
-            throw error;
-        }
-    },
+  getPaymentByInvoice: async (invoiceId) => {
+    try {
+      const response = await httpClient.get(`${API_ENDPOINTS.INVOICE_PAYMENT}/${invoiceId}`);
+      return response.data || response;
+    } catch (error) {
+      console.error('[PAYMENT SERVICE] Failed to fetch payment by invoice:', error);
+      throw error;
+    }
+  },
 
-  // TODO: Add more payment methods as needed
-  // updatePaymentStatus: async (paymentId, status) => { ... },
-  // getPaymentsByProperty: async (propertyId) => { ... },
-  // getPaymentsByLease: async (leaseId) => { ... },
+  /**
+   * Create a payment from an invoice (tenant makes a payment)
+   * This is the main payment method per business flow
+   * @param {Object} paymentData - Payment details { invoiceId, paymentMethod }
+   * @returns {Promise<Object>} Created payment transaction
+   */
+  createPaymentFromInvoice: async (paymentData) => {
+    try {
+      const response = await httpClient.post(API_ENDPOINTS.PAYMENT_FROM_INVOICE, paymentData);
+      return response.data || response;
+    } catch (error) {
+      console.error('[PAYMENT SERVICE] Failed to create payment from invoice:', error);
+      throw error;
+    }
+  },
 };
 
 export default paymentService;

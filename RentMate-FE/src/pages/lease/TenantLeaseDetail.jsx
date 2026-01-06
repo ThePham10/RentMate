@@ -7,10 +7,15 @@ import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
 import MetaBlock from '../../components/lease/MetaBlock';
 import { ExternalLinkIcon } from '../../components/common/GeneralIcon';
 import profileService from '../../services/profileService';
+import invoiceService from '../../services/invoiceService';
+import documentService from '../../services/documentService';
+import { formatPrice } from '../../utils/constants';
 
 const invoiceStatusClasses = {
   PAID: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+  UNPAID: 'bg-amber-50 text-amber-700 border-amber-100',
   DUE: 'bg-amber-50 text-amber-700 border-amber-100',
+  OVERDUE: 'bg-rose-50 text-rose-700 border-rose-100',
   FAILED: 'bg-rose-50 text-rose-700 border-rose-100',
 };
 
@@ -19,8 +24,35 @@ function TenantLeaseDetail() {
   const location = useLocation();
   const toast = useToast();
   const [landlord, setLandlord] = useState(null);
+  const [invoices, setInvoices] = useState([]);
+  const [loadingInvoices, setLoadingInvoices] = useState(false);
+  const [documents, setDocuments] = useState([]);
+  const [loadingDocs, setLoadingDocs] = useState(false);
   const lease = location.state?.lease || null;
 
+  // Load lease documents
+  const loadDocuments = async (leaseIdToLoad) => {
+    try {
+      setLoadingDocs(true);
+      const docs = await documentService.getLeaseDocuments(leaseIdToLoad);
+      setDocuments(docs);
+    } catch (err) {
+      console.error('Failed to load documents', err);
+    } finally {
+      setLoadingDocs(false);
+    }
+  };
+
+  // Fetch documents on mount
+  useEffect(() => {
+    if (!lease) return;
+    const leaseId = lease.id || lease.leaseId;
+    if (leaseId) {
+      loadDocuments(leaseId);
+    }
+  }, [lease]);
+
+  // Fetch landlord info
   useEffect(() => {
     if (!lease) return;
     const landlordId = lease.landlordID || lease.landlordId;
@@ -38,7 +70,27 @@ function TenantLeaseDetail() {
     fetchLandlordInfo();
   }, [lease, toast]);
 
-
+  // Fetch invoices for this lease
+  useEffect(() => {
+    if (!lease) return;
+    const leaseId = lease.id || lease.leaseId;
+    if (!leaseId) return;
+    
+    const fetchInvoices = async () => {
+      setLoadingInvoices(true);
+      try {
+        const data = await invoiceService.getInvoicesByLease(leaseId);
+        setInvoices(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error('Failed to load invoices:', err);
+        // Don't show error toast - invoices might not exist yet
+        setInvoices([]);
+      } finally {
+        setLoadingInvoices(false);
+      }
+    };
+    fetchInvoices();
+  }, [lease]);
 
   if (!lease) {
     return (
@@ -55,7 +107,6 @@ function TenantLeaseDetail() {
 
 
   const property = lease.property || {};
-  const docUrl = lease.documentURL || lease.documentUrl || null;
   const rentPerMonth = property.price || lease.rentPerMonth;
   const targetLandlordEmail = landlord?.email ||  null;
 
@@ -156,29 +207,45 @@ function TenantLeaseDetail() {
               </div>
             </section>
 
-            {/* Lease document */}
-            <section className="bg-white rounded-2xl shadow-sm p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-gray-900">Lease document</h2>
-              </div>
-              {docUrl ? (
+            {/* Lease Documents */}
+            <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+              <h2 className="text-sm font-semibold text-gray-900">
+                Lease Documents
+              </h2>
+              
+              {loadingDocs ? (
+                <p className="text-sm text-gray-500">Loading documents...</p>
+              ) : documents.length > 0 ? (
                 <ul className="divide-y divide-gray-100">
-                  <li className="py-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Lease document</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="text-primary-600 hover:text-primary-700"
-                      onClick={() => window.open(docUrl, '_blank', 'noopener')}
-                      aria-label="Open document in new tab"
-                    >
-                      <ExternalLinkIcon className="h-6 w-6" />
-                    </button>
-                  </li>
+                  {documents.map((doc) => {
+                    // Extract file name from URL or use name field
+                    const fileName = doc.name || doc.fileName || (doc.url ? doc.url.split('/').pop()?.split('?')[0] : 'Document');
+                    
+                    return (
+                      <li key={doc.id} className="py-3 flex items-center justify-between group">
+                        <div className="flex-1 min-w-0 pr-4">
+                          {/* File name - distinctive styling */}
+                          <p className="text-sm font-medium text-gray-900 truncate" title={fileName}>
+                            {fileName}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {/* Open in new tab button */}
+                          <button
+                            type="button"
+                            className="p-1.5 text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded-lg transition-colors"
+                            onClick={() => window.open(doc.url || doc.fileUrl, '_blank', 'noopener')}
+                            aria-label="Open document in new tab"
+                          >
+                            <ExternalLinkIcon className="h-5 w-5" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
-                <p className="text-sm text-gray-500">No document uploaded for this lease.</p>
+                <p className="text-sm text-gray-500">No documents uploaded for this lease.</p>
               )}
             </section>
           </div>
@@ -188,35 +255,48 @@ function TenantLeaseDetail() {
             <section className="bg-white rounded-2xl shadow-sm p-5">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-gray-900">Invoices</h2>
-                <span className="text-xs text-gray-500">{lease.invoices?.length || 0} total</span>
+                <span className="text-xs text-gray-500">{invoices.length} total</span>
               </div>
-              {!lease.invoices || lease.invoices.length === 0 ? (
+              {loadingInvoices ? (
+                <div className="flex justify-center py-4">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600"></div>
+                </div>
+              ) : invoices.length === 0 ? (
                 <p className="text-sm text-gray-500">No invoices yet.</p>
               ) : (
-                <div className="space-y-2">
-                  {lease.invoices.map((inv) => (
-                    <div
-                      key={inv.id}
-                      className="border border-gray-100 rounded-lg px-3 py-2 flex items-center justify-between"
-                    >
-                      <div>
-                        <p className="text-xs font-medium text-gray-900">{inv.id}</p>
-                        <p className="text-xs text-gray-500">
-                          {inv.date} · {inv.description}
-                        </p>
+                <div className="space-y-2 max-h-80 overflow-y-auto">
+                  {invoices.map((inv) => {
+                    const dueDate = inv.dueDate ? new Date(inv.dueDate).toLocaleDateString('en-GB') : '';
+                    return (
+                      <div
+                        key={inv.id}
+                        className={`border rounded-lg px-3 py-2 flex items-center justify-between ${
+                          inv.status === 'OVERDUE' ? 'border-rose-200 bg-rose-50' : 'border-gray-100'
+                        }`}
+                      >
+                        <div>
+                          <p className="text-xs font-medium text-gray-900">
+                            {inv.description || 'Monthly Rent'}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            Due: {dueDate}
+                          </p>
+                        </div>
+                        <div className="flex flex-col items-end gap-1">
+                          <p className="text-sm font-semibold text-gray-900">
+                            {formatPrice(inv.amount)}
+                          </p>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                              invoiceStatusClasses[inv.status] || invoiceStatusClasses.UNPAID
+                            }`}
+                          >
+                            {inv.status}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <p className="text-sm font-semibold text-gray-900">${inv.amount.toLocaleString()}</p>
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                            invoiceStatusClasses[inv.status] || invoiceStatusClasses.DUE
-                          }`}
-                        >
-                          {inv.status}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

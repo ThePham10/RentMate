@@ -47,8 +47,10 @@ const LoginForm = () => {
       toast.success('Welcome back!', 'Login Successful');
       if (user && user.roles && user.roles.includes('ROLE_TENANT')) {
         navigate('/browse-properties');
-      } else {
+      } else if (user && user.roles && user.roles.includes('ROLE_LANDLORD')) {
         navigate('/landlord/dashboard');
+      } else {
+        navigate('/manager/dashboard');
       }
     } catch (error) {
       console.log('🔥 Login catch block, about to show toast:', error.message);

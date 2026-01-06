@@ -9,7 +9,7 @@ on:
       - ".github/workflows/frontend-cicd.yml"
 
   push:
-    branches: [ main ]
+    branches: [ main]
     paths:
       - "RentMate-FE/src/**"
       - "RentMate-FE/package.json"
@@ -41,6 +41,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run tests
+        run: npm test --  --watchAll=false
 
       - name: Build application
         run: npm run build

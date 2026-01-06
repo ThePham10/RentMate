@@ -1,82 +1,118 @@
 // MaintenancePage.jsx
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 
-import TenantRequestList from '../components/maintenance/TenantRequestList';
-import LandlordRequestTable from '../components/maintenance/LandlordRequestTable';
-import MaintenanceStatsRow from '../components/maintenance/MaintenanceStatsRow';
-import MaintenanceFilterDropdown from '../components/maintenance/MaintenanceFilterDropdown';
-import NewMaintenanceRequestModal from '../components/maintenance/NewMaintenanceRequestModal';
+import {
+  TenantRequestList,
+  LandlordRequestTable,
+  MaintenanceStatsRow,
+  MaintenanceFilterDropdown,
+  NewMaintenanceRequestModal,
+} from '../components/maintenance';
 import { PlusIcon} from '../components/common/GeneralIcon';
 import { getUserRoleLabel } from '../utils/constants';
-import { getUser } from '../utils/storage';
+import { useAuth } from '../context/AuthContext';
+import maintenanceService from '../services/maintenanceService';
+import { useToast } from '../context/ToastContext';
 
 // -----------------------------------------------------------------------------
-// Mock data for now
+// Helper functions
 // -----------------------------------------------------------------------------
 
-const MOCK_REQUESTS = [
-  {
-    id: 1,
-    title: 'Leaking Kitchen Faucet',
-    description: 'The kitchen faucet has been dripping constantly',
-    unit: 'Apt 204',
-    property: 'Apt 204',
-    priority: 'high',
-    status: 'in_progress',
-    tenantName: 'John Smith',
-    submittedAt: 'Nov 3, 2025',
-    submittedRelative: '2 hours ago',
-    lastUpdate: '2 hours ago',
-    resolvedAt: null,
-  },
-  {
-    id: 2,
-    title: 'AC Not Cooling Properly',
-    description: 'Air conditioning unit not cooling the apartment adequately',
-    unit: 'Apt 204',
-    property: 'Apt 204',
-    priority: 'medium',
-    status: 'pending',
-    tenantName: 'Mike Chen',
-    submittedAt: 'Oct 30, 2025',
-    submittedRelative: '5 days ago',
-    lastUpdate: '5 days ago',
-    resolvedAt: null,
-  },
-  {
-    id: 3,
-    title: 'Garbage Disposal Jam',
-    description: 'Disposal stopped; makes humming noise when switched on',
-    unit: 'Apt 204',
-    property: 'Condo 12B',
-    priority: 'low',
-    status: 'resolved',
-    tenantName: 'Emily Davis',
-    submittedAt: 'Sep 14, 2025',
-    submittedRelative: '1 week ago',
-    lastUpdate: 'Sep 16, 2025',
-    resolvedAt: 'Sep 16, 2025',
-  },
-];
+/**
+ * Transform API response to component-friendly format
+ * API returns: id, propertyID, title, description, priority, status, createdAt, updatedAt, imageUrls, images
+ */
+const transformRequest = (request) => {
+  
+  // Map status from API (e.g., "PENDING", "IN_PROGRESS", "DONE") to UI format
+  const statusMap = {
+    'PENDING': 'pending',
+    'DONE': 'resolved',
+  };
+  const normalizedStatus = statusMap[request.status?.toUpperCase()] || request.status?.toLowerCase()?.replace(' ', '_') || 'pending';
+  
+  return {
+    id: request.id,
+    title: 'Maintenance Request',
+    description: request.description,
+    property: request.property,
+    propertyId: request.propertyID,
+    propertyTitle: request.propertyTitle || request.property?.title || 'Unknown Property',
+    status: normalizedStatus,
+    imageUrls: request.imageUrls || [],
+    images: request.images || [],
+  };
+};
 
 // -----------------------------------------------------------------------------
 // Main page component
 // -----------------------------------------------------------------------------
 
 function MaintenancePage() {
-  const user = getUser();
+  const { user, userID} = useAuth();
+  const toast = useToast();
   const primaryRole = getUserRoleLabel(user);
-  
+
   // Determine user role for conditional rendering
-  // Uses strict equality for type-safe comparison
-  console.log("Role: ", primaryRole);
   const isLandlord = primaryRole === 'Landlord';
-  const isTenant = !isLandlord;
-  const [requests, setRequests] = useState(MOCK_REQUESTS);
+  const isManager = primaryRole === 'Property Manager';
+  const isLandlordOrManager = isLandlord || isManager;
+  const isTenant = primaryRole === 'Tenant';
+
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [filter, setFilter] = useState('all');
   const [showNewModal, setShowNewModal] = useState(false);
+
+  // Fetch maintenance requests based on user role
+  const fetchRequests = useCallback(async () => {
+    if (!userID) return;
+    
+    setLoading(true);
+    try {
+      let data;
+      if (isLandlord) {
+        // Use landlord-specific endpoint
+        data = await maintenanceService.getLandlordMaintenanceRequests();
+      } else if (isManager) {
+        // Use manager-specific endpoint
+        data = await maintenanceService.getManagerMaintenanceRequests();
+      } else {
+        // Tenant
+        data = await maintenanceService.getTenantMaintenanceRequests();
+      }
+      
+      // Format maintenance requests with property details
+      const dataWithProperties = await maintenanceService.formatMaintenance(
+        Array.isArray(data) ? data : []
+      );
+      
+      const formattedRequests = dataWithProperties.map(transformRequest);
+      setRequests(formattedRequests);
+    } catch (error) {
+      console.error('Failed to fetch maintenance requests:', error);
+      setRequests([]);
+      return { error: true };
+    } finally {
+      setLoading(false);
+    }
+    return { error: false };
+  }, [isLandlord, isManager, userID]);
+
+  // Initial fetch on mount
+  useEffect(() => {
+    const loadData = async () => {
+      const result = await fetchRequests();
+      if (result?.error) {
+        toast.error('Failed to load maintenance requests');
+      }
+    };
+    loadData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userID, isLandlord, isManager]);
 
   const filteredRequests = useMemo(() => {
     if (filter === 'all') return requests;
@@ -95,36 +131,107 @@ function MaintenancePage() {
     const total = requests.length;
     const inProgress = requests.filter((r) => r.status === 'in_progress').length;
     const pending = requests.filter((r) => r.status === 'pending').length;
-    const resolved = requests.filter((r) => r.status === 'resolved').length;
+    const resolved = requests.filter((r) => r.status === 'resolved' || r.status === 'done').length;
     return { total, inProgress, pending, resolved };
   }, [requests]);
 
-  const handleCreateRequest = (payload) => {
-    const newRequest = {
-      id: requests.length + 1,
-      title: payload.title,
-      description: payload.description,
-      unit: 'Apt 204',
-      property: 'Apt 204',
-      priority: payload.priority,
-      status: 'pending',
-      tenantName: user?.fullName || 'You',
-      submittedAt: new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        day: '2-digit',
-        year: 'numeric',
-      }),
-      submittedRelative: 'Just now',
-      lastUpdate: 'Just now',
-      resolvedAt: null,
-    };
+  // Handle creating a new maintenance request
+  const handleCreateRequest = async (payload) => {
+    setIsSubmitting(true);
+    try {
+      const requestData = {
+        propertyID: payload.propertyId,
+        description: payload.description,
+      };
 
-    setRequests((prev) => [newRequest, ...prev]);
-    setShowNewModal(false);
+      const createdRequest = await maintenanceService.createMaintenanceRequest(requestData);
+      
+      // If images were provided, upload them
+      if (payload.images && payload.images.length > 0 && createdRequest?.id) {
+        const formData = new FormData();
+        payload.images.forEach((image) => {
+          formData.append('images', image);
+        });
+        
+        try {
+          await maintenanceService.uploadMaintenanceImages(createdRequest.id, formData);
+        } catch (uploadError) {
+          // Check for payload too large error (413)
+          if (uploadError?.response?.status === 413 || uploadError?.status === 413) {
+            toast.error('Images are too large. Maximum upload size is 10MB. Request created without images.');
+          } else {
+            toast.warning('Request created, but failed to upload images. You can add them later.');
+          }
+          console.error('Failed to upload images:', uploadError);
+        }
+      }
+
+      // Backend handles notification creation - commented out frontend fallback
+      // try {
+      //   const property = await propertyService.getPropertyById(payload.propertyId);
+      //   if (property?.landlordID) {
+      //     notifyMaintenanceCreated(property.landlordID, {
+      //       propertyId: payload.propertyId,
+      //       description: payload.description,
+      //     });
+      //   }
+      //   // Also notify property manager if different from landlord
+      //   if (property?.managerId && property.managerId !== property.landlordID) {
+      //     notifyMaintenanceCreated(property.managerId, {
+      //       propertyId: payload.propertyId,
+      //       description: payload.description,
+      //     });
+      //   }
+      // } catch (notifyError) {
+      //   console.error('Failed to send maintenance notification:', notifyError);
+      // }
+
+      toast.success('Maintenance request submitted successfully!');
+      setShowNewModal(false);
+      fetchRequests(); // Refresh the list
+    } catch (error) {
+      console.error('Failed to create maintenance request:', error);
+      toast.error('Failed to submit maintenance request. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const titleText = isLandlord ? 'Maintenance Management' : 'Maintenance Requests';
-  const subtitleText = isLandlord
+  // Handle completing/resolving a maintenance request (landlord only)
+  const handleCompleteRequest = async (requestId) => {
+    try {
+      await maintenanceService.completeMaintenanceRequest(requestId);
+      
+      // Backend handles notification creation - commented out frontend fallback
+      // try {
+      //   // Get the request details to find the property and then the tenant
+      //   const request = requests.find(r => r.id === requestId);
+      //   if (request?.propertyId) {
+      //     const property = await propertyService.getPropertyById(request.propertyId);
+      //     // Get active lease for the property to find tenant
+      //     const leases = await leaseService.getPropertyLeases(request.propertyId);
+      //     const activeLease = leases?.find(l => l.status === 'ACTIVE');
+      //     if (activeLease?.tenantID || activeLease?.tenantId) {
+      //       notifyMaintenanceCompleted(activeLease.tenantID || activeLease.tenantId, {
+      //         requestId: requestId,
+      //         propertyTitle: property?.title,
+      //       });
+      //     }
+      //   }
+      // } catch (notifyError) {
+      //   console.error('Failed to send maintenance completion notification:', notifyError);
+      // }
+      
+      toast.success('Maintenance request marked as completed!');
+      fetchRequests(); // Refresh the list
+    } catch (error) {
+      console.error('Failed to complete maintenance request:', error);
+      toast.error('Failed to complete request. Please try again.');
+    }
+  };
+
+  const titleText = isLandlordOrManager ? 'Maintenance Management' : 'Maintenance Requests';
+  const subtitleText = isLandlordOrManager
     ? 'Manage maintenance requests from tenants'
     : 'Submit and track maintenance issues';
 
@@ -138,12 +245,6 @@ function MaintenancePage() {
               {titleText}
             </h1>
             <p className="mt-1 text-sm text-slate-500">{subtitleText}</p>
-
-            {isTenant && (
-              <div className="mt-3 inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700">
-                Your unit: <span className="ml-1 font-semibold">Apt 204</span>
-              </div>
-            )}
           </div>
 
           {isTenant && (
@@ -164,14 +265,25 @@ function MaintenancePage() {
             <MaintenanceFilterDropdown value={filter} onChange={setFilter} />
           </div>
 
-          <MaintenanceStatsRow stats={stats} isLandlord={isLandlord} />
+          <MaintenanceStatsRow stats={stats} isLandlord={isLandlordOrManager} />
         </div>
 
         {/* Content */}
-        {isLandlord ? (
-          <LandlordRequestTable requests={filteredRequests} />
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+            <span className="ml-3 text-slate-600">Loading requests...</span>
+          </div>
+        ) : isLandlordOrManager ? (
+          <LandlordRequestTable 
+            requests={filteredRequests} 
+            onCompleteRequest={handleCompleteRequest}
+          />
         ) : (
-          <TenantRequestList requests={filteredRequests} />
+          <TenantRequestList 
+            requests={filteredRequests} 
+            onRequestUpdated={fetchRequests}
+          />
         )}
 
         {/* New request modal (tenant only) */}
@@ -179,6 +291,7 @@ function MaintenancePage() {
           <NewMaintenanceRequestModal
             onClose={() => setShowNewModal(false)}
             onSubmit={handleCreateRequest}
+            isSubmitting={isSubmitting}
           />
         )}
       </div>

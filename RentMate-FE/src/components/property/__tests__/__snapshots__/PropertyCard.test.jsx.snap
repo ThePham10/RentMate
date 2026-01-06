@@ -1,0 +1,110 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`PropertyCard Component Rendering should match snapshot 1`] = `
+<div>
+  <div
+    class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-purple-500 relative"
+    role="button"
+    tabindex="0"
+  >
+    <div
+      class="relative h-48 bg-gray-100 flex items-center justify-center overflow-hidden"
+    >
+      <img
+        alt="Modern 2BR Apartment"
+        class="w-full h-full object-cover"
+        src="https://example.com/image1.jpg"
+      />
+      <div
+        class="flex flex-col items-center justify-center text-gray-400 hidden"
+        data-image-placeholder="true"
+      >
+        <svg
+          class="w-12 h-12 mb-2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M3 14l4-4 3 3 4-4 7 7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M14 7h.01"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span
+          class="text-sm"
+        >
+          No images yet
+        </span>
+      </div>
+      <div
+        class="absolute top-3 right-3"
+      >
+        <span
+          class="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800"
+        >
+          Available
+        </span>
+      </div>
+    </div>
+    <div
+      class="p-4"
+    >
+      <h3
+        class="text-lg font-semibold text-gray-900 line-clamp-1 mb-2"
+      >
+        Modern 2BR Apartment
+      </h3>
+      <p
+        class="text-sm text-gray-600 mb-2 flex items-center"
+      >
+        <svg
+          class="w-4 h-4 mr-1 flex-shrink-0"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          />
+          <path
+            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          />
+        </svg>
+        <span
+          class="line-clamp-1"
+        >
+          123 Nguyen Hue, District 1, Vietnam
+        </span>
+      </p>
+      <p
+        class="text-xl font-bold text-purple-600"
+      >
+        5.000.000 ₫
+        <span
+          class="text-sm font-normal text-gray-600"
+        >
+          /month
+        </span>
+      </p>
+    </div>
+  </div>
+</div>
+`;
