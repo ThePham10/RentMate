@@ -121,6 +121,7 @@ jobs:
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
       - name: Generate Dockerrun.aws.json
+        working-directory: RentMate-BE
         env:
           AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -146,12 +147,10 @@ jobs:
           cat Dockerrun.aws.json
 
       - name: Create deployment package
+        working-directory: RentMate-BE
         run: |
-          cp -r RentMate-BE/.platform . 2>/dev/null || echo "⚠️  No .platform folder found"
-          zip -r deploy.zip Dockerrun.aws.json
-          if [ -d ".platform" ]; then
-            zip -r deploy.zip .platform
-          fi
+          cp -r .platform . 2>/dev/null || echo "⚠️  No .platform folder"
+          zip -r deploy.zip Dockerrun.aws.json .platform
           
           echo "📦 Deployment package contents:"
           unzip -l deploy.zip
@@ -165,7 +164,7 @@ jobs:
           environment_name: RentMate-BE-env
           version_label: backend-${{ github.sha }}-manual
           region: ${{ secrets.AWS_REGION }}
-          deployment_package: deploy.zip
+          deployment_package: RentMate-BE/deploy.zip
           wait_for_deployment: true
           wait_for_environment_recovery: 300
 
