@@ -151,7 +151,7 @@ public class SecurityConfig {
             "https://api.rentmate.online"
         ));
         
-        // 3. Cho phép tất cả
+
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
         
@@ -164,4 +164,5 @@ public class SecurityConfig {
         
         return bean;
     }
+    
 }
