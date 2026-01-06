@@ -39,11 +39,11 @@ const PropertyMap = ({ latitude, longitude, address, city, showUserLocation = fa
 
   // Format duration from seconds to readable string
   const formatDuration = (seconds) => {
-    if (seconds < 60) return `${Math.round(seconds)} giây`;
-    if (seconds < 3600) return `${Math.round(seconds / 60)} phút`;
+    if (seconds < 60) return `${Math.round(seconds)} sec`;
+    if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
     const hours = Math.floor(seconds / 3600);
     const mins = Math.round((seconds % 3600) / 60);
-    return `${hours} giờ ${mins} phút`;
+    return `${hours} hr ${mins} min`;
   };
 
   // Format distance from meters to readable string
@@ -165,7 +165,7 @@ const PropertyMap = ({ latitude, longitude, address, city, showUserLocation = fa
     if (showUserLocation && userLocation) {
       const userPopupHtml = `
         <div style="font-size:12px;">
-          <strong>Vị trí của bạn</strong>
+          <strong>Your Location</strong>
         </div>
       `;
 
@@ -241,9 +241,9 @@ const PropertyMap = ({ latitude, longitude, address, city, showUserLocation = fa
 
   // Travel mode icons
   const travelModes = [
-    { id: 'driving', label: 'Lái xe', icon: '🚗' },
-    { id: 'walking', label: 'Đi bộ', icon: '🚶' },
-    { id: 'cycling', label: 'Xe đạp', icon: '🚴' }
+    { id: 'driving', label: 'Driving', icon: '🚗' },
+    { id: 'walking', label: 'Walking', icon: '🚶' },
+    { id: 'cycling', label: 'Cycling', icon: '🚴' }
   ];
 
   const renderStatus = () => {
@@ -296,7 +296,7 @@ const PropertyMap = ({ latitude, longitude, address, city, showUserLocation = fa
 
           {/* Route information */}
           {isLoadingRoute ? (
-            <div className="text-sm text-gray-500">Đang tìm đường...</div>
+            <div className="text-sm text-gray-500">Finding route...</div>
           ) : routeInfo ? (
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
@@ -305,7 +305,7 @@ const PropertyMap = ({ latitude, longitude, address, city, showUserLocation = fa
                   <div className="text-lg font-semibold text-indigo-600">
                     {formatDuration(routeInfo.duration)}
                   </div>
-                  <div className="text-xs text-gray-500">Thời gian</div>
+                  <div className="text-xs text-gray-500">Duration</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -314,7 +314,7 @@ const PropertyMap = ({ latitude, longitude, address, city, showUserLocation = fa
                   <div className="text-lg font-semibold text-gray-700">
                     {formatDistance(routeInfo.distance)}
                   </div>
-                  <div className="text-xs text-gray-500">Khoảng cách</div>
+                  <div className="text-xs text-gray-500">Distance</div>
                 </div>
               </div>
               <a
@@ -324,22 +324,22 @@ const PropertyMap = ({ latitude, longitude, address, city, showUserLocation = fa
                 className="ml-auto flex items-center gap-1 px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
               >
                 <span>🗺️</span>
-                <span>Mở Google Maps</span>
+                <span>Open Google Maps</span>
               </a>
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Không thể tìm đường đi</div>
+            <div className="text-sm text-gray-500">Unable to find route</div>
           )}
 
           {/* Legend */}
           <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-200 text-xs text-gray-500">
             <div className="flex items-center gap-1">
               <span className="w-3 h-3 rounded-full bg-violet-600"></span>
-              <span>Bất động sản</span>
+              <span>Property</span>
             </div>
             <div className="flex items-center gap-1">
               <span className="w-3 h-3 rounded-full bg-red-500"></span>
-              <span>Vị trí của bạn</span>
+              <span>Your Location</span>
             </div>
           </div>
         </div>
