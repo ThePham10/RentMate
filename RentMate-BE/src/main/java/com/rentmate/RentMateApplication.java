@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class RentMateApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(RentMateApplication.class, args);  
+		SpringApplication.run(RentMateApplication.class, args);   
 	}
 
 }

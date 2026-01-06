@@ -51,13 +51,12 @@ jobs:
         run: chmod +x mvnw
 
       - name: Build and run tests 
-        run: ./mvnw -B clean test -Dtest="**/*Test.java, !**/RentMateApplicationTests.java"
+        run: ./mvnw -B clean test -Dsurefire.excludes=**/RentMateApplicationTests.java
 
   deploy-to-elastic-beanstalk:
     needs: build-and-test
     runs-on: ubuntu-latest
     
-
     if: |
       github.repository == 'Tonytai2611/team-project-group-13' && 
       github.event_name == 'workflow_dispatch'
@@ -87,8 +86,8 @@ jobs:
         working-directory: RentMate-BE
         run: |
           echo "🔨 Building application..."
-          ./mvnw -B clean package
-          echo "✅ Build completed with tests!"
+          ./mvnw -B clean package -DskipTests
+          echo "✅ Build completed (tests skipped)!"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -136,7 +135,7 @@ jobs:
             },
             "Ports": [
               {
-                "ContainerPort": 9090,
+                "ContainerPort": 9090
               }
             ],
             "Logging": "/var/log/rentmate"
