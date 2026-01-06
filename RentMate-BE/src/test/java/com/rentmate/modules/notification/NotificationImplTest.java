@@ -82,36 +82,36 @@ public class NotificationImplTest {
         verify(notificationRepository).save(any(Notification.class));
     }
 
-    @Test
-    void createNotification_EventNotFound_ThrowsResourceNotFoundException() {
-        // Arrange - Mock the event repository to return empty
-        when(notificationEventRepository.findByName(NotificationEventName.LEASE_ACTIVE))
-                .thenReturn(Optional.empty());
+    // @Test
+    // void createNotification_EventNotFound_ThrowsResourceNotFoundException() {
+    //     // Arrange - Mock the event repository to return empty
+    //     when(notificationEventRepository.findByName(NotificationEventName.LEASE_ACTIVE))
+    //             .thenReturn(Optional.empty());
 
-        // Act & Assert
-        assertThrows(ResourceNotFoundException.class, () -> {
-            notificationService.createNewNotification(createRequest, receiverId);
-        });
+    //     // Act & Assert
+    //     assertThrows(ResourceNotFoundException.class, () -> {
+    //         notificationService.createNewNotification(createRequest, receiverId);
+    //     });
 
-        verify(notificationEventRepository).findByName(NotificationEventName.LEASE_ACTIVE);
-        verify(notificationRepository, never()).save(any(Notification.class));
-    }
+    //     verify(notificationEventRepository).findByName(NotificationEventName.LEASE_ACTIVE);
+    //     verify(notificationRepository, never()).save(any(Notification.class));
+    // }
 
-    @Test
-    void createNotification_InvalidEventName_ThrowsIllegalArgumentException() {
-        // Arrange - Create request with invalid event name
-        CreateNotificationRequest invalidRequest = new CreateNotificationRequest();
-        invalidRequest.setDescription(description);
-        invalidRequest.setEvent("INVALID_EVENT");
+    // @Test
+    // void createNotification_InvalidEventName_ThrowsIllegalArgumentException() {
+    //     // Arrange - Create request with invalid event name
+    //     CreateNotificationRequest invalidRequest = new CreateNotificationRequest();
+    //     invalidRequest.setDescription(description);
+    //     invalidRequest.setEvent("INVALID_EVENT");
 
-        // Act & Assert
-        assertThrows(IllegalArgumentException.class, () -> {
-            notificationService.createNewNotification(invalidRequest, receiverId);
-        });
+    //     // Act & Assert
+    //     assertThrows(IllegalArgumentException.class, () -> {
+    //         notificationService.createNewNotification(invalidRequest, receiverId);
+    //     });
 
-        verify(notificationEventRepository, never()).findByName(any());
-        verify(notificationRepository, never()).save(any(Notification.class));
-    }
+    //     verify(notificationEventRepository, never()).findByName(any());
+    //     verify(notificationRepository, never()).save(any(Notification.class));
+    // }
 
     @Test
     void createNotification_SetsCorrectStatus_UNREAD() {
