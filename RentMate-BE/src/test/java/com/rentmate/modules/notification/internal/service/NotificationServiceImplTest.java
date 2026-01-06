@@ -1,4 +1,4 @@
-package com.rentmate.modules.notification;
+package com.rentmate.modules.notification.internal.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,7 +16,6 @@ import com.rentmate.modules.notification.api.dto.NotificationResponse;
 import com.rentmate.modules.notification.api.dto.UpdateNotificationStatusRequest;
 import com.rentmate.modules.notification.internal.repository.NotificationEventRepository;
 import com.rentmate.modules.notification.internal.repository.NotificationRepository;
-import com.rentmate.modules.notification.internal.service.NotificationServiceImpl;
 import com.rentmate.modules.notification.internal.model.Notification;
 import com.rentmate.modules.notification.internal.model.NotificationEvent;
 import com.rentmate.modules.notification.internal.model.NotificationEventName;
@@ -29,7 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
-public class NotificationImplTest {
+public class NotificationServiceImplTest {
 
     @Mock
     private NotificationRepository notificationRepository;
@@ -324,3 +323,4 @@ public class NotificationImplTest {
         assertEquals(NotificationStatusName.UNREAD, notification.getStatus());
     }
 }
+
