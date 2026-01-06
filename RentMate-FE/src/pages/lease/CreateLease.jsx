@@ -1,22 +1,28 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import profileService from '../../services/profileService'
 import propertyService from '../../services/propertyService';
+import { SearchIcon } from '../../components/common/GeneralIcon';
 import leaseService from '../../services/leaseService';
 import SummaryRow from '../../components/lease/SummaryRow';
-import { formatPrice } from '../../utils/constants';
+import { formatPrice, getUserRoleLabel } from '../../utils/constants';
+// Backend handles notification creation - commented out frontend fallback
+// import { notifyLeaseCreated } from '../../components/notification';
 
 function CreateLease() {
   const { propertyId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
     
   const [property, setProperty] = useState(null);
   const [loadingProperty, setLoadingProperty] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
 
   const [title, setTitle] = useState('');
   const [tenantEmail, setTenantEmail] = useState('');
@@ -32,15 +38,46 @@ function CreateLease() {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Get user role
+  const primaryRole = getUserRoleLabel(user);
+  const isManager = primaryRole === 'Property Manager';
+
   // Lock rent input when the property already defines a price
   const isRentLocked = property?.price != null;
 
-  // Load property details
+  // Load property details and verify access
   useEffect(() => {
-    const fetchProperty = async () => {
+    const verifyAccessAndFetchProperty = async () => {
+      if (!user) return;
+      
       try {
         setLoadingProperty(true);
+        setAccessDenied(false);
+        
         const data = await propertyService.getPropertyById(propertyId);
+        
+        if (!data) {
+          setProperty(null);
+          toast.error('Property not found.');
+          navigate(-1);
+          return;
+        }
+
+        // Get current user's profile to compare IDs
+        const currentUserProfile = await profileService.searchUserByEmail(user.email);
+        const currentUserId = currentUserProfile?.userId;
+
+        // Check if user is owner or manager
+        const isOwner = data.landlordID === currentUserId;
+        const isPropertyManagerOfThis = isManager && data.managerId === currentUserId;
+
+        if (!isOwner && !isPropertyManagerOfThis) {
+          setAccessDenied(true);
+          toast.error('Access denied. You do not own or manage this property.');
+          navigate(-1);
+          return;
+        }
+
         setProperty(data);
         if (data?.price) {
           setRentPerMonth(String(data.price));
@@ -51,12 +88,14 @@ function CreateLease() {
       } catch (error) {
         console.error('Failed to fetch property:', error);
         setProperty(null);
+        toast.error('Failed to load property.');
       } finally {
         setLoadingProperty(false);
       }
     };
-    fetchProperty();
-  }, [propertyId]);
+    
+    verifyAccessAndFetchProperty();
+  }, [propertyId, user, isManager, navigate, toast]);
 
   // Derived: number of months between start & end
   const months = useMemo(() => {
@@ -91,10 +130,16 @@ function CreateLease() {
     try {
       setTenantSearchLoading(true);
       const user = await profileService.searchUserByEmail(tenantEmail.trim());
-      setTenantResult(user);
+      if (user) {
+        setTenantResult(user);
+      } else {
+        setTenantResult(null);
+        toast.error('No tenant found with this email address.');
+      }
     } catch (error) {
       console.error('Tenant search failed:', error);
       setTenantResult(null);
+      toast.error('No tenant found with this email address.');
     } finally {
       setTenantSearchLoading(false);
     }
@@ -103,7 +148,7 @@ function CreateLease() {
   const validate = () => {
     const nextErrors = {};
     if (!title.trim()) nextErrors.title = 'Please enter a lease title';
-    if (!tenantEmail.trim()) nextErrors.tenantEmail = 'Please enter tenant email';
+    if (!tenantResult) nextErrors.tenantEmail = 'Please search and select a tenant';
     if (!startDate) nextErrors.startDate = 'Please select a start date';
     if (!endDate) nextErrors.endDate = 'Please select an end date';
     if (!rentPerMonth || Number(rentPerMonth) <= 0) {
@@ -125,7 +170,7 @@ function CreateLease() {
       setIsSubmitting(true);
       await leaseService.createLease({
         property,
-        tenantEmail,
+        tenantResult,
         title,
         startDate: new Date(startDate).toISOString(),
         endDate: new Date(endDate).toISOString(),
@@ -134,6 +179,16 @@ function CreateLease() {
         // deposit: Number(deposit) || 0,
         // totalRent,
       });
+
+      // Backend handles notification creation - commented out frontend fallback
+      // if (tenantResult?.userId) {
+      //   notifyLeaseCreated(tenantResult.id, {
+      //     propertyId: property?.id,
+      //     propertyTitle: property?.title,
+      //     startDate: new Date(startDate).toISOString(),
+      //     endDate: new Date(endDate).toISOString(),
+      //   });
+      // }
 
       toast.success('Lease created successfully!');
       // For now, navigate to property leases page
@@ -213,23 +268,39 @@ function CreateLease() {
                   Tenant email
                 </label>
                 <div className="flex gap-2">
-                  <input
-                    type="email"
-                    value={tenantEmail}
-                    onChange={(e) => setTenantEmail(e.target.value)}
-                    placeholder="tenant@example.com"
-                    className={`flex-1 input-field ${
-                      errors.tenantEmail ? 'input-error' : ''
-                    }`}
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleSearchTenant}
-                    loading={tenantSearchLoading}
-                  >
-                    Search
-                  </Button>
+                  <div className="relative flex-1">
+                    <input
+                      type="email"
+                      value={tenantEmail}
+                      onChange={(e) => setTenantEmail(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleSearchTenant(e);
+                        }
+                      }}
+                      placeholder="tenant@example.com"
+                      className={`w-full input-field pr-10 ${
+                        errors.tenantEmail ? 'input-error' : ''
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSearchTenant}
+                      disabled={tenantSearchLoading}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                      aria-label="Search tenant"
+                    >
+                      {tenantSearchLoading ? (
+                        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                      ) : (
+                        <SearchIcon className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
                 {errors.tenantEmail && (
                   <p className="mt-1 text-xs text-red-600">
@@ -390,9 +461,6 @@ function CreateLease() {
                     value={firstPaymentAmount ? formatPrice(firstPaymentAmount) : '—'}
                     highlight
                   />
-                  <p className="mt-1 text-xs text-gray-500">
-                    Typically deposit + first month&apos;s rent.
-                  </p>
                 </div>
               </div>
             </div>

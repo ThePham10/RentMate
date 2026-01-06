@@ -1,5 +1,4 @@
 package com.rentmate.modules.property.dto;
-
 import com.rentmate.modules.property.internal.model.PropertyImage;
 import lombok.Data;
 

@@ -6,6 +6,7 @@ import com.rentmate.modules.user.api.dto.UserApiDto;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -24,6 +25,7 @@ public interface ProfileService {
     // Return ID, fullName, email, avatar, phone num of user
     Optional<UserApiDto> findUserById(UUID userId);
     Optional<UserApiDto> findUserByEmail(String email);
+    List<UserApiDto> findUserByRole(String role);
 
     // Check if user has role specify or not
     boolean userHasRole(UUID userId, String roleName);

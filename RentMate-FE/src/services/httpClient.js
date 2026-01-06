@@ -87,6 +87,17 @@ class HttpClient {
     });
   }
 
+    patch(endpoint, data, options = {}) {
+
+    const body = data instanceof FormData ? data : JSON.stringify(data);
+    
+    return this.request(endpoint, {
+      method: 'PATCH',
+      body,
+      ...options
+    });
+  }
+
   delete(endpoint, options = {}) {
     return this.request(endpoint, { method: 'DELETE', ...options });
   }

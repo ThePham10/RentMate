@@ -1,6 +1,7 @@
 package com.rentmate.modules.payment.controller;
 
 import com.rentmate.modules.payment.api.PaymentService;
+import com.rentmate.modules.payment.dto.CreatePaymentFromInvoiceRequest;
 import com.rentmate.modules.payment.dto.CreatePaymentRequest;
 import com.rentmate.modules.payment.dto.PaymentResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,10 +26,19 @@ public class PaymentController {
 
     private final PaymentService paymentService;
 
-    @Operation(summary = "Create a new payment transaction")
+    @Operation(summary = "Create a new payment transaction (legacy - use invoice-based payment instead)")
     @PostMapping
     public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody CreatePaymentRequest request) {
         PaymentResponse createdPayment = paymentService.createPayment(request);
+        return ResponseEntity
+                .created(URI.create("/api/payment/" + createdPayment.getId()))
+                .body(createdPayment);
+    }
+
+    @Operation(summary = "Create a payment from an invoice (fake payment - updates invoice status to PAID)")
+    @PostMapping("/from-invoice")
+    public ResponseEntity<PaymentResponse> createPaymentFromInvoice(@Valid @RequestBody CreatePaymentFromInvoiceRequest request) {
+        PaymentResponse createdPayment = paymentService.createPaymentFromInvoice(request);
         return ResponseEntity
                 .created(URI.create("/api/payment/" + createdPayment.getId()))
                 .body(createdPayment);
@@ -58,6 +68,15 @@ public class PaymentController {
             @Parameter(description = "Landlord ID (receiver_id)", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable UUID landlordId) {
         List<PaymentResponse> payments = paymentService.getListPaymentByLandlordId(landlordId);
+        return ResponseEntity.ok(payments);
+    }
+
+    @Operation(summary = "Get payment transactions for a specific invoice")
+    @GetMapping("/invoice/{invoiceId}")
+    public ResponseEntity<List<PaymentResponse>> getPaymentsByInvoiceId(
+            @Parameter(description = "Invoice ID", required = true)
+            @PathVariable UUID invoiceId) {
+        List<PaymentResponse> payments = paymentService.getPaymentsByInvoiceId(invoiceId);
         return ResponseEntity.ok(payments);
     }
 }

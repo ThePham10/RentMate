@@ -61,25 +61,6 @@ public class LeaseController {
                 .body(createdLease);
     }
 
-    // ?????? co can controller hay khong ????????
-    // @Operation(summary = "Update an existing lease request transaction id")
-    // @PatchMapping("/{leaseId}/transaction/{transactionId}")
-    // public ResponseEntity<LeaseResponse> updateLeaseTransactionId(
-    //         @PathVariable UUID leaseId,
-    //         @PathVariable UUID transactionId,
-    //         Authentication authentication) {
-    //     if (authentication == null || !authentication.isAuthenticated()) {
-    //         throw new SecurityException("Need authenticated user.");
-    //     }
-
-    //     LeaseResponse updatedLease = leaseService.updateLeaseTransactionId(
-    //             leaseId,
-    //             transactionId
-    //     );
-
-    //     return ResponseEntity.ok(updatedLease);
-    // }
-
     @Operation(summary = "Get all lease of landlord by landlord ID")
     @GetMapping("/all-landlord-leases/{landlordId}")
     public ResponseEntity<List<LeaseResponse>> getAllLandlordLeases(
@@ -118,5 +99,29 @@ public class LeaseController {
         @PathVariable UUID tenantId){
         List<LeaseResponse> leases = leaseService.getAllActiveLeasesByTenantIdAndStatus(tenantId, leaseStatusName);
         return ResponseEntity.ok(leases);
+    }
+
+    @Operation(
+        summary = "Manually activate a lease (change status from INACTIVE to ACTIVE)",
+        description = "Only the landlord or property manager assigned to the property can activate the lease. " +
+                     "This will automatically create recurring invoices for the lease period."
+    )
+    @PatchMapping("/{leaseId}/activate")
+    public ResponseEntity<LeaseResponse> activateLease(
+            @Parameter(description = "Lease ID to activate", required = true)
+            @PathVariable UUID leaseId,
+            Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Need authenticated user.");
+        }
+
+        String userEmail = authentication.getName();
+        UserApiDto currentUser = profileService.findUserByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        UUID currentUserId = currentUser.getUserId();
+
+        LeaseResponse activatedLease = leaseService.activateLease(leaseId, currentUserId);
+        return ResponseEntity.ok(activatedLease);
     }
 }

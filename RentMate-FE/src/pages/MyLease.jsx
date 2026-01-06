@@ -25,7 +25,7 @@ const MyLease = () => {
       try {
         setLoading(true);
         setError(null);
-        const response = await leaseService.getTenantLeases(user);
+        const response = await leaseService.getTenantLeases();
         console.log(response);
         setLeases(Array.isArray(response) ? response : []);
       } catch (err) {

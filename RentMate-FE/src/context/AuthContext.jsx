@@ -14,6 +14,7 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
+  const [userID, setUserID] = useState(null);
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false); // For login/register operations
   const [isInitializing, setIsInitializing] = useState(true); // For initial auth check only
@@ -24,6 +25,7 @@ export const AuthProvider = ({ children }) => {
       try {
         const hasToken = authService.isAuthenticated();
         const userData = authService.getUser();
+        const userId = authService.getUserID();
         
         if (hasToken) {
           // Validate token by fetching current user
@@ -33,12 +35,14 @@ export const AuthProvider = ({ children }) => {
             if (currentUser) {
               // Token is valid, user is authenticated
               setUser(currentUser);
+              setUserID(userId);
               setIsAuthenticated(true);
               console.log('[AuthContext] Token validated, user authenticated on refresh');
             } else {
               // Token exists but is invalid, clear it
               console.log('[AuthContext] Token invalid, clearing auth');
               authService.logout();
+              setUserID(null);
               setUser(null);
               setIsAuthenticated(false);
             }
@@ -46,12 +50,14 @@ export const AuthProvider = ({ children }) => {
             // Token validation failed (401, network error, etc.)
             console.log('[AuthContext] Token validation failed:', error);
             authService.logout();
+            setUserID(null);
             setUser(null);
             setIsAuthenticated(false);
           }
         } else if (userData) {
           // No token but user data exists - clear stale data
           authService.logout();
+          setUserID(null);
           setUser(null);
           setIsAuthenticated(false);
         }
@@ -59,6 +65,7 @@ export const AuthProvider = ({ children }) => {
         console.error('Auth initialization error:', error);
         // On any error, clear auth state
         authService.logout();
+        setUserID(null);
         setUser(null);
         setIsAuthenticated(false);
       } finally {
@@ -76,8 +83,11 @@ export const AuthProvider = ({ children }) => {
       // authService.login() already calls getCurrentUser() internally and sets user in storage
       // So we just need to get it from storage and update our state
       const userData = authService.getUser();
+      const userId = authService.getUserID();
+      
       if (userData) {
         setUser(userData);
+        setUserID(userId);
         setIsAuthenticated(true);
       } else {
         // Login succeeded but couldn't get user data - clear token
@@ -99,9 +109,10 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await authService.register(userData);
       const user = authService.getUser();
-      
+      const userId = authService.getUserID();
       if (user) {
         setUser(user);
+        setUserID(userId);
         setIsAuthenticated(true);
       }
       
@@ -116,6 +127,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     await authService.logout();
+    setUserID(null);
     setUser(null);
     setIsAuthenticated(false);
   };
@@ -138,6 +150,7 @@ const updateUser = (userData) => {
 
   const value = {
     user,
+    userID,
     isLoading,
     isAuthenticated,
     login,

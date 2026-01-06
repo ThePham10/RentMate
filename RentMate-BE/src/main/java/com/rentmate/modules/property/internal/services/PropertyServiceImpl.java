@@ -1,21 +1,5 @@
 package com.rentmate.modules.property.internal.services;
 
-import com.rentmate.core.exception.ResourceNotFoundException;
-import com.rentmate.core.mapbox.MapboxService;
-import com.rentmate.core.storage.FileStorageService;
-import com.rentmate.modules.property.api.PropertyService;
-import com.rentmate.modules.property.dto.CreatePropertyRequest;
-import com.rentmate.modules.property.dto.PropertyResponse;
-import com.rentmate.modules.property.dto.UpdatePropertyRequest;
-import com.rentmate.modules.property.internal.model.*;
-import com.rentmate.modules.property.internal.repository.*;
-import com.rentmate.modules.user.api.ProfileService;
-import org.springframework.transaction.annotation.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
@@ -23,6 +7,37 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.rentmate.core.exception.ResourceNotFoundException;
+import com.rentmate.core.mapbox.MapboxService;
+import com.rentmate.core.storage.FileStorageService;
+import com.rentmate.modules.property.api.PropertyService;
+import com.rentmate.modules.property.dto.CreatePropertyRequest;
+import com.rentmate.modules.property.dto.PropertyResponse;
+import com.rentmate.modules.property.dto.UpdatePropertyRequest;
+import com.rentmate.modules.property.internal.model.Amenity;
+import com.rentmate.modules.property.internal.model.AmenityName;
+import com.rentmate.modules.property.internal.model.Property;
+import com.rentmate.modules.property.internal.model.PropertyAmenity;
+import com.rentmate.modules.property.internal.model.PropertyImage;
+import com.rentmate.modules.property.internal.model.Status;
+import com.rentmate.modules.property.internal.model.StatusName;
+import com.rentmate.modules.property.internal.model.Type;
+import com.rentmate.modules.property.internal.model.TypeName;
+import com.rentmate.modules.property.internal.repository.AmenityRepository;
+import com.rentmate.modules.property.internal.repository.PropertyAmenityRepository;
+import com.rentmate.modules.property.internal.repository.PropertyImageRepository;
+import com.rentmate.modules.property.internal.repository.PropertyRepository;
+import com.rentmate.modules.property.internal.repository.StatusRepository;
+import com.rentmate.modules.property.internal.repository.TypeRepository;
+import com.rentmate.modules.user.api.ProfileService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
@@ -80,11 +95,21 @@ public class PropertyServiceImpl implements PropertyService {
         newProperty.setTitle(createPropertyRequest.getTitle());
         newProperty.setDescription(createPropertyRequest.getDescription());
         newProperty.setAddress(validatedAddress);
+        newProperty.setStreetNumber(createPropertyRequest.getStreetNumber());
+        newProperty.setStreetName(createPropertyRequest.getStreetName());
+        newProperty.setWard(createPropertyRequest.getWard());
+        newProperty.setDistrict(createPropertyRequest.getDistrict());
         newProperty.setCity(validatedCity);
         newProperty.setType(typeEntity);
         newProperty.setPrice(createPropertyRequest.getPrice());
         newProperty.setLandlordID(currentUserId);
         newProperty.setStatus(statusEntity);
+
+        // If the creator is a Property Manager, also set them as the manager
+        boolean isPropertyManager = profileService.userHasRole(currentUserId, "ROLE_PROPERTY_MANAGER");
+        if (isPropertyManager) {
+            newProperty.setManagerID(currentUserId);
+        }
 
         if (mapboxResult.containsKey("latitude") && mapboxResult.containsKey("longitude")) {
             newProperty.setLatitude(((Number) mapboxResult.get("latitude")).doubleValue());
@@ -328,7 +353,7 @@ public class PropertyServiceImpl implements PropertyService {
         // Reorder remaining images to fill the gap
         List<PropertyImage> remainingImages = propertyImageRepository
                 .findByPropertyOrderByDisplayOrderAsc(property);
-        
+
         // Update display orders to be sequential starting from 0
         for (int i = 0; i < remainingImages.size(); i++) {
             PropertyImage img = remainingImages.get(i);
@@ -371,7 +396,8 @@ public class PropertyServiceImpl implements PropertyService {
         // Check if property already has maximum 4 amenities
         long currentAmenityCount = propertyAmenityRepository.countByProperty(property);
         if (currentAmenityCount >= 4) {
-            throw new IllegalStateException("Property already has maximum 4 amenities. Please remove an amenity first.");
+            throw new IllegalStateException(
+                    "Property already has maximum 4 amenities. Please remove an amenity first.");
         }
 
         // Validate and convert amenity name
@@ -379,7 +405,7 @@ public class PropertyServiceImpl implements PropertyService {
         try {
             amenityNameEnum = AmenityName.valueOf(amenityName.toUpperCase().trim());
         } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("Invalid amenity name: " + amenityName + 
+            throw new IllegalStateException("Invalid amenity name: " + amenityName +
                     ". Available amenities: WIFI, AIR_CONDITIONING, PARKING, GYM, POOL, ELEVATOR, SECURITY, FURNISHED, PET_FRIENDLY, BALCONY");
         }
 
@@ -394,7 +420,7 @@ public class PropertyServiceImpl implements PropertyService {
         // Check if amenity already exists for this property
         Optional<PropertyAmenity> existingPropertyAmenity = propertyAmenityRepository
                 .findByPropertyAndAmenity(property, amenity);
-        
+
         if (existingPropertyAmenity.isPresent()) {
             throw new IllegalStateException("Amenity '" + amenityName + "' already exists for this property.");
         }
@@ -432,30 +458,31 @@ public class PropertyServiceImpl implements PropertyService {
 
         // Force load amenities collection to ensure it's initialized
         property.getAmenities().size();
-        
+
         // Find the property amenity
         PropertyAmenity propertyAmenity = propertyAmenityRepository
                 .findByPropertyAndAmenity(property, amenity)
                 .orElseThrow(() -> new IllegalStateException(
                         "Amenity '" + amenityName + "' does not exist for this property."));
 
-        // Remove from property's collection first (important for bidirectional relationship)
+        // Remove from property's collection first (important for bidirectional
+        // relationship)
         property.getAmenities().remove(propertyAmenity);
         propertyAmenity.setProperty(null);
-        
+
         // Delete the property amenity
         propertyAmenityRepository.delete(propertyAmenity);
-        
+
         // Save the property to ensure changes are persisted
         propertyRepository.save(property);
 
         // Fetch fresh property with updated amenities list
         Property updatedProperty = propertyRepository.findById(propertyId)
                 .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
-        
+
         // Force load amenities to ensure they're refreshed from database
         updatedProperty.getAmenities().size();
-        
+
         return PropertyResponse.fromProperty(updatedProperty);
     }
 
@@ -473,5 +500,171 @@ public class PropertyServiceImpl implements PropertyService {
         return properties.stream()
                 .map(PropertyResponse::fromProperty)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> getAllPropertiesByManagerId(UUID managerId) {
+        // Verify user is a manager
+        boolean isManager = profileService.userHasRole(managerId, "ROLE_PROPERTY_MANAGER");
+        if (!isManager) {
+            throw new IllegalStateException("User is not a property manager.");
+        }
+
+        List<Property> properties = propertyRepository.findByManagerID(managerId);
+
+        return properties.stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public List<PropertyResponse> getAllRentedPropertiesByLandlordId(UUID landlordId,
+            String propertyStatusNameParameter) {
+        // Verify user is a landlord
+        boolean isLandlord = profileService.userHasRole(landlordId, "ROLE_LANDLORD");
+        if (!isLandlord) {
+            throw new IllegalStateException("User is not a landlord.");
+        }
+
+        StatusName statusName;
+        try {
+            statusName = StatusName.valueOf(propertyStatusNameParameter);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Status '" + propertyStatusNameParameter + "' not valid.");
+        }
+
+        Status status = statusRepository.findByName(statusName)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Status '" + propertyStatusNameParameter + "' cannot be found."));
+
+        List<Property> rentedProperties = propertyRepository.findByLandlordIDAndStatus(landlordId, status);
+
+        return rentedProperties.stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public List<PropertyResponse> getAllRentedPropertiesByManagerId(UUID managerId,
+            String propertyStatusNameParameter) {
+        // Verify user is a manager
+        boolean isManager = profileService.userHasRole(managerId, "ROLE_PROPERTY_MANAGER");
+        if (!isManager) {
+            throw new IllegalStateException("User is not a property manager.");
+        }
+
+        StatusName statusName;
+        try {
+            statusName = StatusName.valueOf(propertyStatusNameParameter);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Status '" + propertyStatusNameParameter + "' not valid.");
+        }
+
+        Status status = statusRepository.findByName(statusName)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Status '" + propertyStatusNameParameter + "' cannot be found."));
+
+        List<Property> rentedProperties = propertyRepository.findByManagerIDAndStatus(managerId, status);
+
+        return rentedProperties.stream()
+                .map(PropertyResponse::fromProperty)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> searchPropertiesOnMap(Double latitude, Double longitude, Double radiusKm,
+            String city, Long minPrice, Long maxPrice, String propertyType) {
+        if (latitude == null || longitude == null) {
+            throw new IllegalStateException("Latitude and longitude are required for map search");
+        }
+
+        // Default radius: 10km
+        double radius = (radiusKm != null && radiusKm > 0) ? radiusKm : 10.0;
+
+        // Get all properties (or filter by city if provided)
+        List<Property> allProperties = (city != null && !city.isBlank())
+                ? propertyRepository.findByCity(city)
+                : propertyRepository.findAll();
+
+        // Filter properties by distance, price, and type
+        return allProperties.stream()
+                .filter(property -> {
+                    // Filter by coordinates (must have valid coordinates)
+                    if (property.getLatitude() == null || property.getLongitude() == null) {
+                        return false;
+                    }
+
+                    // Calculate distance using Haversine formula
+                    double distance = calculateDistance(latitude, longitude,
+                            property.getLatitude(), property.getLongitude());
+
+                    // Filter by radius
+                    if (distance > radius) {
+                        return false;
+                    }
+
+                    // Filter by price
+                    if (minPrice != null && property.getPrice() < minPrice) {
+                        return false;
+                    }
+                    if (maxPrice != null && property.getPrice() > maxPrice) {
+                        return false;
+                    }
+
+                    // Filter by property type
+                    if (propertyType != null && !propertyType.isBlank()) {
+                        try {
+                            TypeName typeName = TypeName.valueOf(propertyType.toUpperCase());
+                            if (!property.getType().getName().equals(typeName)) {
+                                return false;
+                            }
+                        } catch (IllegalArgumentException e) {
+                            // Invalid type, skip this filter
+                        }
+                    }
+
+                    return true;
+                })
+                .map(PropertyResponse::fromProperty)
+                .toList();
+    }
+
+    /**
+     * Calculate distance between two coordinates using Haversine formula
+     * 
+     * @param lat1 Latitude of first point
+     * @param lon1 Longitude of first point
+     * @param lat2 Latitude of second point
+     * @param lon2 Longitude of second point
+     * @return Distance in kilometers
+     */
+    private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
+        final int R = 6371; // Earth's radius in kilometers
+
+        double latDistance = Math.toRadians(lat2 - lat1);
+        double lonDistance = Math.toRadians(lon2 - lon1);
+
+        double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                        * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
+
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+        return R * c;
+    }
+
+    @Override
+    public PropertyResponse updatePropertyManagerId(UUID propertyId, UUID managerId) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new IllegalStateException("Property with id " + propertyId + " does not exist."));
+
+        property.setManagerID(managerId);
+        propertyRepository.save(property);
+
+        return PropertyResponse.fromProperty(property);
     }
 }

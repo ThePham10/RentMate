@@ -1,40 +1,80 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import AppLayout from '../../components/common/AppLayout';
 import Button from '../../components/common/Button';
 import propertyService from '../../services/propertyService';
 import leaseService from '../../services/leaseService';
+import profileService from '../../services/profileService';
 import LeaseStatusBadge from '../../components/lease/LeaseStatusBadge';
 import SummaryCard from '../../components/lease/SummaryCard';
-import { formatPrice } from '../../utils/constants';
+import { formatPrice, getUserRoleLabel } from '../../utils/constants';
 
 function PropertyLeases() {
   const { propertyId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
 
   const [property, setProperty] = useState(null);
   const [loadingProperty, setLoadingProperty] = useState(true);
   const [leases, setLeases] = useState([]);
   const [loadingLeases, setLoadingLeases] = useState(true);
   const [leasesError, setLeasesError] = useState(null);
+  const [accessDenied, setAccessDenied] = useState(false);
 
+  // Get user role
+  const primaryRole = getUserRoleLabel(user);
+  const isManager = primaryRole === 'Property Manager';
+  const isLandlord = primaryRole === 'Landlord';
+
+  // Verify property access - user must be owner or manager of the property
   useEffect(() => {
-    const fetchProperty = async () => {
+    const verifyAccessAndFetchProperty = async () => {
+      if (!user) return;
+      
       try {
         setLoadingProperty(true);
+        setAccessDenied(false);
+        
+        // Fetch the property details
         const data = await propertyService.getPropertyById(propertyId);
+        
+        if (!data) {
+          setProperty(null);
+          toast.error('Property not found.');
+          navigate(-1);
+          return;
+        }
+
+        // Get current user's profile to compare IDs
+        const currentUserProfile = await profileService.searchUserByEmail(user.email);
+        const currentUserId = currentUserProfile?.userId;
+
+        // Check if user is owner or manager
+        const isOwner = data.landlordID === currentUserId;
+        const isPropertyManagerOfThis = isManager && data.managerId === currentUserId;
+
+        if (!isOwner && !isPropertyManagerOfThis) {
+          setAccessDenied(true);
+          toast.error('Access denied. You do not own or manage this property.');
+          navigate(-1);
+          return;
+        }
+
         setProperty(data);
       } catch (error) {
         console.error('Failed to fetch property for leases:', error);
         setProperty(null);
+        toast.error('Failed to load property.');
       } finally {
         setLoadingProperty(false);
       }
     };
-    fetchProperty();
-  }, [propertyId]);
+    
+    verifyAccessAndFetchProperty();
+  }, [propertyId, user, isManager, navigate, toast]);
 
   useEffect(() => {
     const fetchLeases = async () => {
