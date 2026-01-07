@@ -41,4 +41,4 @@ jobs:
         run: chmod +x mvnw
 
       - name: Build and run tests 
-        run: ./mvnw -B clean test -Dsurefire.excludes=**/RentMateApplicationTests.java
+        run: ./mvnw -B clean test 
