@@ -12,21 +12,15 @@ on:
           - production
 
 jobs:
-  deploy-to-elastic-beanstalk:
+  build-and-test:
     runs-on: ubuntu-latest
-    
-    if: |
-      github.repository == 'Tonytai2611/team-project-group-13' && 
-      github.event_name == 'workflow_dispatch'
+
+    defaults:
+      run:
+        working-directory: RentMate-BE
 
     steps:
-      - name: Validate manual deployment
-        run: |
-          echo " Manual deployment triggered by: ${{ github.actor }}"
-          echo " Target environment: ${{ github.event.inputs.environment }}"
-
-
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
@@ -37,16 +31,26 @@ jobs:
           cache: maven
 
       - name: Make mvnw executable
-        working-directory: RentMate-BE
         run: chmod +x mvnw
 
-      - name: Build application
-        working-directory: RentMate-BE
-        run: |
-          echo " Building application..."
-          ./mvnw -B clean package -DskipTests
-          echo " Build completed!"
+      - name: Build and run tests
+        run: ./mvnw -B clean test
 
+  docker-build-push-ecr:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: RentMate-BE
+      
+    if: github.repository == 'Tonytai2611/team-project-group-13'
+    outputs:
+      image: ${{ steps.build-image.outputs.image }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -58,38 +62,52 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push Docker image to ECR
+      - name: Build, tag, and push image to Amazon ECR
         id: build-image
-        working-directory: RentMate-BE
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: rentmate-be
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          echo " Building Docker image..."
+          echo "🔨 Building Docker image..."
           docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
           docker tag $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG $ECR_REGISTRY/$ECR_REPOSITORY:latest
           
-          echo " Pushing to ECR..."
+          echo "📦 Pushing to ECR..."
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
           
-          echo " Image pushed to ECR!"
-          echo " Image: $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          echo "✅ Image pushed successfully!"
+          echo "📦 Image: $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          echo "🏷️  Latest: $ECR_REGISTRY/$ECR_REPOSITORY:latest"
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+  deploy-to-elastic-beanstalk:
+    needs: docker-build-push-ecr
+    runs-on: ubuntu-latest
+    if: github.repository == 'Tonytai2611/team-project-group-13'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Generate Dockerrun.aws.json
         working-directory: RentMate-BE
         env:
           AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           AWS_REGION: ${{ secrets.AWS_REGION }}
-          IMAGE_TAG: ${{ github.sha }}
         run: |
           cat > Dockerrun.aws.json <<EOF
           {
             "AWSEBDockerrunVersion": "1",
             "Image": {
-              "Name": "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/rentmate-be:$IMAGE_TAG",
+              "Name": "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/rentmate-be:latest",
               "Update": "true"
             },
             "Ports": [
@@ -101,18 +119,16 @@ jobs:
           }
           EOF
           
-          echo " Generated Dockerrun.aws.json:"
+          echo "📄 Generated Dockerrun.aws.json:"
           cat Dockerrun.aws.json
-
       - name: Create deployment package
         working-directory: RentMate-BE
         run: |
-          cp -r .platform . 2>/dev/null || echo "  No .platform folder"
+          cp -r .platform . 2>/dev/null || echo "No .platform folder"
           zip -r deploy.zip Dockerrun.aws.json .platform
           
-          echo " Deployment package contents:"
-          unzip -l deploy.zip
-
+          echo "📦 Created deployment package containing:"
+          unzip -l deploy.zip 
       - name: Deploy to Elastic Beanstalk
         uses: einaregilsson/beanstalk-deploy@v22
         with:
@@ -120,7 +136,7 @@ jobs:
           aws_secret_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           application_name: RentMate-BE
           environment_name: RentMate-BE-env
-          version_label: backend-${{ github.sha }}-manual
+          version_label: backend-${{ github.sha }}
           region: ${{ secrets.AWS_REGION }}
           deployment_package: RentMate-BE/deploy.zip
           wait_for_deployment: true
@@ -128,7 +144,7 @@ jobs:
 
       - name: Deployment successful
         run: |
-          echo " Manual deployment completed successfully!"
-          echo " Environment: ${{ github.event.inputs.environment }}"
-          echo " Image: ${{ steps.build-image.outputs.image }}"
-          echo " URL: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com"
+          echo "🎉 Deployment completed successfully!"
+          echo "🌿 Branch: ${{ github.ref_name }}"
+          echo "🔗 Backend URL: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com"
+          echo "🏥 Health: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com/actuator/health"
