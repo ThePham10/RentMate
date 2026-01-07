@@ -73,7 +73,70 @@ Open your browser at:
 http://localhost:5173
 ```
 
-## 3. General Notes
+---
+
+## 3. Running with Docker (Deployment)
+
+This project is containerized using Docker and Docker Compose, allowing you to run the entire application stack with a single command.
+
+### Prerequisites
+- **Docker** (version 20.10+)
+- **Docker Compose** (version 2.0+)
+
+### Step 1: Build and run all services
+From the project root directory, run:
+```shell
+docker-compose up --build
+```
+
+This command will:
+- Build Docker images for both backend and frontend
+- Start both services in containers
+- Set up networking between services automatically
+
+### Step 2: Access the application
+
+**Frontend (React + Vite):**
+```
+http://localhost:5173
+```
+
+**Backend API (Spring Boot + Swagger):**
+```
+http://localhost:9090
+```
+
+### Step 3: Stop the containers
+To stop all running containers, press `Ctrl+C` in the terminal, or run:
+```shell
+docker-compose down
+```
+
+### Additional Docker Commands
+
+**Run in detached mode (background):**
+```shell
+docker-compose up -d --build
+```
+
+**View logs:**
+```shell
+docker-compose logs -f
+```
+
+**Rebuild only (without starting):**
+```shell
+docker-compose build
+```
+
+**Remove containers and volumes:**
+```shell
+docker-compose down -v
+```
+
+---
+
+## 4. General Notes
 - You may modify the provided starter code as needed.
 - Ensure both backend and frontend build and run successfully before submission.
 - Do not remove the pom.xml file from the backend project.
