@@ -69,17 +69,17 @@ jobs:
           ECR_REPOSITORY: rentmate-be
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          echo "🔨 Building Docker image..."
+          echo " Building Docker image..."
           docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
           docker tag $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG $ECR_REGISTRY/$ECR_REPOSITORY:latest
           
-          echo "📦 Pushing to ECR..."
+          echo " Pushing to ECR..."
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
           
-          echo "✅ Image pushed successfully!"
-          echo "📦 Image: $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
-          echo "🏷️  Latest: $ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          echo " Image pushed successfully!"
+          echo " Image: $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          echo "  Latest: $ECR_REGISTRY/$ECR_REPOSITORY:latest"
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
   deploy-to-elastic-beanstalk:
     needs: docker-build-push-ecr
@@ -119,7 +119,7 @@ jobs:
           }
           EOF
           
-          echo "📄 Generated Dockerrun.aws.json:"
+          echo " Generated Dockerrun.aws.json:"
           cat Dockerrun.aws.json
       - name: Create deployment package
         working-directory: RentMate-BE
@@ -127,7 +127,7 @@ jobs:
           cp -r .platform . 2>/dev/null || echo "No .platform folder"
           zip -r deploy.zip Dockerrun.aws.json .platform
           
-          echo "📦 Created deployment package containing:"
+          echo " Created deployment package containing:"
           unzip -l deploy.zip 
       - name: Deploy to Elastic Beanstalk
         uses: einaregilsson/beanstalk-deploy@v22
@@ -145,7 +145,7 @@ jobs:
 
       - name: Deployment successful
         run: |
-          echo "🎉 Deployment completed successfully!"
-          echo "🌿 Branch: ${{ github.ref_name }}"
-          echo "🔗 Backend URL: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com"
-          echo "🏥 Health: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com/actuator/health"
+          echo " Deployment completed successfully!"
+          echo " Branch: ${{ github.ref_name }}"
+          echo " Backend URL: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com"
+          echo " Health: http://rentmate-be-env.eba-jbqgu9yu.ap-southeast-1.elasticbeanstalk.com/actuator/health"
