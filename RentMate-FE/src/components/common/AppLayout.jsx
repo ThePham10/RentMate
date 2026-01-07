@@ -8,7 +8,7 @@ import Logo from './Logo';
 import { getUserRoleLabel } from '../../utils/constants';
 import { NotificationPanel } from '../notification';
 
-const AppLayout = ({ children, showTabs = false }) => {
+const AppLayout = ({ children }) => {
   const { user, logout } = useAuth();
   // const { unreadCount } = useNotification();
   const navigate = useNavigate();

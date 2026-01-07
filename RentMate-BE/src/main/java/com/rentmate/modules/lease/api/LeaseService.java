@@ -28,5 +28,5 @@ public interface LeaseService {
      * Manually update lease status from INACTIVE to ACTIVE
      * Only landlord or property manager can perform this action
      */
-    LeaseResponse activateLease(UUID leaseId, UUID currentUserId);
+    LeaseResponse activateLease(UUID leaseId, UUID currentUserId);      
 }

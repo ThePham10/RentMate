@@ -3,8 +3,11 @@ package com.rentmate.core.config;
 import com.rentmate.core.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.filter.CorsFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -66,13 +69,15 @@ public class SecurityConfig {
 
                         .anyRequest().authenticated()
                 )
+                .headers(headers -> headers
+                        .frameOptions(frameOptions -> frameOptions.disable())
+                )
+                // ------------------------------------------------
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
-
                         .logoutSuccessHandler((request, response, authentication) -> {
                             response.setStatus(HttpServletResponse.SC_OK);
                             response.setContentType("application/json");
@@ -80,10 +85,10 @@ public class SecurityConfig {
                             response.getWriter().flush();
                         })
                 );
+                
 
         return http.build();
     }
-
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration config) throws Exception {
@@ -104,7 +109,11 @@ public class SecurityConfig {
         // Use origin patterns for more flexibility (matches WebSocketConfig approach)
         configuration.setAllowedOriginPatterns(List.of(
             "http://127.0.0.1:*",
-            "http://localhost:*"
+            "http://localhost:*",
+            "https://*.amplifyapp.com",
+            "https://rentmate.online",
+            "https://www.rentmate.online",
+            "https://api.rentmate.online"
         ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
@@ -120,7 +129,40 @@ public class SecurityConfig {
         // Apply CORS to both API endpoints and WebSocket endpoints
         source.registerCorsConfiguration("/api/**", configuration);
         source.registerCorsConfiguration("/ws/**", configuration);
+        source.registerCorsConfiguration("/**", configuration);
 
         return source;
     }
+    @Bean
+    public FilterRegistrationBean<CorsFilter> corsFilter() {
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        CorsConfiguration config = new CorsConfiguration();
+        
+
+        config.setAllowCredentials(true);
+        
+
+        config.setAllowedOriginPatterns(List.of(
+            "http://127.0.0.1:*",
+            "http://localhost:*",
+            "https://*.amplifyapp.com",
+            "https://rentmate.online",
+            "https://www.rentmate.online",
+            "https://api.rentmate.online"
+        ));
+        
+
+        config.addAllowedHeader("*");
+        config.addAllowedMethod("*");
+        
+        source.registerCorsConfiguration("/**", config);
+        
+        FilterRegistrationBean<CorsFilter> bean = new FilterRegistrationBean<>(new CorsFilter(source));
+        
+
+        bean.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        
+        return bean;
+    }
+    
 }

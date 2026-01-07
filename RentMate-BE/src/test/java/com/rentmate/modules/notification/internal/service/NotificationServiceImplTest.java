@@ -323,4 +323,3 @@ public class NotificationServiceImplTest {
         assertEquals(NotificationStatusName.UNREAD, notification.getStatus());
     }
 }
-
