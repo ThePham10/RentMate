@@ -84,7 +84,7 @@ jobs:
   deploy-to-elastic-beanstalk:
     needs: docker-build-push-ecr
     runs-on: ubuntu-latest
-    if: github.repository == 'Tonytai2611/team-project-group-13'
+    if: github.repository == 'RMIT-SEPT-2025/team-project-group-13'
 
     steps:
       - name: Checkout code
