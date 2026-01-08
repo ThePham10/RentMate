@@ -29,6 +29,10 @@ const STATUS_CONFIG = {
     label: 'resolved',
     classes: 'bg-emerald-50 text-emerald-700 border-emerald-100',
   },
+  done: {
+    label: 'completed',
+    classes: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+  },
 };
 
 export function PriorityBadge({ priority }) {
@@ -56,7 +60,7 @@ export function StatusPill({ status }) {
 
 function StatusDot({ status }) {
   const base = 'h-2 w-2 rounded-full';
-  if (status === 'resolved') return <span className={`${base} bg-emerald-500`} />;
+  if (status === 'resolved' || status === 'done') return <span className={`${base} bg-emerald-500`} />;
   if (status === 'in_progress') return <span className={`${base} bg-primary-500`} />;
   return <span className={`${base} bg-slate-400`} />;
 }

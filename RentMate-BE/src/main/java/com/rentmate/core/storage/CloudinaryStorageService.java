@@ -33,15 +33,52 @@ public class CloudinaryStorageService implements FileStorageService {
             throw new IllegalArgumentException("File cannot be empty or null.");
         }
 
+        // Determine file type
+        String contentType = file.getContentType();
+        String fileName = file.getOriginalFilename();
+        boolean isPdf = (contentType != null && contentType.equals("application/pdf")) ||
+                       (fileName != null && fileName.toLowerCase().endsWith(".pdf"));
+
+        // For PDF files, use "raw" resource type to avoid q_auto transformation issues
+        // PDF files should be uploaded as raw files without any transformations
+        String resourceType = isPdf ? "raw" : "auto";
+
         @SuppressWarnings("unchecked")
         Map<String, Object> options = (Map<String, Object>) ObjectUtils.asMap(
                 "folder", folderName,
-                "resource_type", "auto"
+                "resource_type", resourceType
         );
 
-        Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
+        // For PDF files, ensure no quality transformations are applied
+        // Cloudinary doesn't support q_auto for PDF in synchronous mode
+        if (isPdf) {
+            // Don't set any quality parameter for PDF - upload as-is
+            // resource_type="raw" already handles this, but we make it explicit
+        }
 
-        return uploadResult.get("secure_url").toString();
+        try {
+            Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
+            String url = uploadResult.get("secure_url").toString();
+            log.info("Successfully uploaded file to Cloudinary: {} (resource_type: {})", fileName, resourceType);
+            return url;
+        } catch (RuntimeException e) {
+            // If still fails with q_auto error for PDF, try with async upload
+            if (isPdf && e.getMessage() != null && e.getMessage().contains("q_auto")) {
+                log.warn("PDF upload failed with q_auto error, retrying with async mode: {}", e.getMessage());
+                options.put("async", true);
+                try {
+                    Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
+                    String url = uploadResult.get("secure_url").toString();
+                    log.info("Successfully uploaded PDF with async mode: {}", fileName);
+                    return url;
+                } catch (Exception asyncError) {
+                    log.error("PDF upload failed even with async mode: {}", asyncError.getMessage(), asyncError);
+                    throw new IOException("Failed to upload PDF file: " + asyncError.getMessage(), asyncError);
+                }
+            }
+            log.error("Failed to upload file to Cloudinary: {}", e.getMessage(), e);
+            throw new IOException("Failed to upload file to Cloudinary: " + e.getMessage(), e);
+        }
     }
 
     @Override

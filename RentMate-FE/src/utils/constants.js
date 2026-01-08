@@ -99,7 +99,7 @@ export const USER_ROLES = [
   { value: 'ROLE_PROPERTY_MANAGER', label: 'Property Manager' }
 ];
 
-// Helper function to get user role labelý 
+// Helper function to get user role label
 export const getUserRoleLabel = (user) => {
   if (!user || !user.roles || user.roles.length === 0) {
     return 'User';
@@ -111,25 +111,50 @@ export const getUserRoleLabel = (user) => {
 };
 
 export const API_ENDPOINTS = {
+  // Auth
   LOGIN: '/api/auth/login',
   REGISTER: '/api/auth/register',
   LOGOUT: '/api/auth/logout',
   REFRESH_TOKEN: '/api/auth/refresh',
   ME: '/api/profile/my-profile',
+  // Profile
   UPDATE_PASSWORD: '/api/auth/update-password',
   UPDATE_PROFILE: '/api/profile/my-profile',
   DELETE_ACCOUNT: '/api/profile/my-profile',
   UPLOAD_AVATAR: '/api/profile/my-profile/upload-avatar',
   PUBLIC_PROFILE: '/api/profile/',
   PROFILE: '/api/profile',
+  // Property
   PROPERTY: '/api/property',
   AMENITIES: '/api/amenities',
+  // Lease
   CREATE_LEASE: '/api/lease',
+  LEASE: '/api/lease',
   LANDLORD_LEASE: '/api/lease/all-landlord-leases',
   TENANT_LEASE: '/api/lease/all-tenant-leases',
+  // Payment
   PAYMENT: '/api/payment',
+  PAYMENT_FROM_INVOICE: '/api/payment/from-invoice',
   LANDLORD_PAYMENT: '/api/payment/landlord',
-  TENANT_PAYMENT: 'api/payment/tenant'
+  TENANT_PAYMENT: '/api/payment/tenant',
+  INVOICE_PAYMENT: '/api/payment/invoice',
+  // Invoice
+  INVOICE: '/api/invoices',
+  LEASE_INVOICES: '/api/invoices/lease',
+  TENANT_INVOICES: '/api/invoices/tenant',
+  LANDLORD_INVOICES: '/api/invoices/landlord',
+  LANDLORD_INVOICE_REPORT: '/api/invoices/landlord/report',
+  // Maintenance Request
+  REQUEST: '/api/maintenance',
+  COMPLETE_REQUEST: '/api/maintenance/complete-maintenance-request',
+  TENANT_REQUESTS: '/api/maintenance/all-tenant-maintenance-requests',
+  PROPERTY_REQUESTS: '/api/maintenance/all-property-maintenance-requests',
+  LANDLORD_REQUESTS: '/api/maintenance/all-landlord-maintenance-requests',
+  // Document
+  DOCUMENT: '/api/documents',
+  DOCUMENT_BY_ENTITY: '/api/documents/entity',
+  // Notification
+  NOTIFICATION: '/api/notification',
 };
 
 export const STORAGE_KEYS = {
@@ -218,6 +243,37 @@ export const formatPrice = (price) => {
     style: 'currency',
     currency: 'VND'
   }).format(price);
+};
+
+/**
+ * Format date to readable string
+ * @param {string|Date} date - The date to format
+ * @returns {string} Formatted date string
+ */
+export const formatDate = (date) => {
+  if (!date) return '';
+  
+  // Handle ISO strings with too many decimal places (e.g., from .NET backend)
+  let dateString = date;
+  if (typeof date === 'string') {
+    // Truncate milliseconds to 3 digits if there are more
+    dateString = date.replace(/(\.\d{3})\d+/, '$1');
+  }
+  
+  const d = new Date(dateString);
+  
+  // Check if date is valid
+  if (isNaN(d.getTime())) {
+    console.warn('[formatDate] Invalid date:', date);
+    return '';
+  }
+  
+  return d.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 };
 
 export const formatAddress = (property) => {

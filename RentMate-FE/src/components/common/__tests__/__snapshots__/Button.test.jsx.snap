@@ -1,0 +1,218 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Button Component Snapshots matches snapshot for disabled state 1`] = `
+<button
+  aria-busy="false"
+  aria-disabled="true"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-primary focus:ring-primary-500
+        px-6 py-3 text-base
+        opacity-50 cursor-not-allowed
+        
+      "
+  disabled=""
+>
+  Disabled
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for each size 1`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-primary focus:ring-primary-500
+        px-4 py-2 text-sm
+        cursor-pointer
+        
+      "
+>
+  sm
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for each size 2`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-primary focus:ring-primary-500
+        px-6 py-3 text-base
+        cursor-pointer
+        
+      "
+>
+  md
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for each size 3`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-primary focus:ring-primary-500
+        px-8 py-4 text-lg
+        cursor-pointer
+        
+      "
+>
+  lg
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for each variant 1`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-primary focus:ring-primary-500
+        px-6 py-3 text-base
+        cursor-pointer
+        
+      "
+>
+  primary
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for each variant 2`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-secondary focus:ring-gray-500
+        px-6 py-3 text-base
+        cursor-pointer
+        
+      "
+>
+  secondary
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for each variant 3`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        border-2 border-primary-600 text-primary-600 bg-transparent hover:bg-primary-50 focus:ring-primary-500
+        px-6 py-3 text-base
+        cursor-pointer
+        
+      "
+>
+  outline
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for each variant 4`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        text-gray-700 hover:bg-gray-100 focus:ring-gray-500
+        px-6 py-3 text-base
+        cursor-pointer
+        
+      "
+>
+  ghost
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for each variant 5`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-lg shadow-red-500/30
+        px-6 py-3 text-base
+        cursor-pointer
+        
+      "
+>
+  danger
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot for loading state 1`] = `
+<button
+  aria-busy="true"
+  aria-disabled="true"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-primary focus:ring-primary-500
+        px-6 py-3 text-base
+        opacity-50 cursor-not-allowed
+        
+      "
+  disabled=""
+>
+  <svg
+    class="animate-spin -ml-1 mr-3 h-5 w-5"
+    fill="none"
+    viewBox="0 0 24 24"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <circle
+      class="opacity-25"
+      cx="12"
+      cy="12"
+      r="10"
+      stroke="currentColor"
+      stroke-width="4"
+    />
+    <path
+      class="opacity-75"
+      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+      fill="currentColor"
+    />
+  </svg>
+  Loading...
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot with default props 1`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-primary focus:ring-primary-500
+        px-6 py-3 text-base
+        cursor-pointer
+        
+      "
+>
+  Default Button
+</button>
+`;
+
+exports[`Button Component Snapshots matches snapshot with icon 1`] = `
+<button
+  aria-busy="false"
+  aria-disabled="false"
+  class="
+        inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 transform active:scale-95
+        btn-primary focus:ring-primary-500
+        px-6 py-3 text-base
+        cursor-pointer
+        
+      "
+>
+  <span>
+    Icon
+  </span>
+  With Icon
+</button>
+`;

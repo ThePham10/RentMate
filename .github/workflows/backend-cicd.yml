@@ -5,14 +5,14 @@ on:
     paths:
       - "RentMate-BE/src/**"
       - "RentMate-BE/pom.xml"
-      - ".github/workflows/backend-cicd.yml"
+      - ".github/workflows/backend-ci.yml"
 
   push:
-    branches: [ main]
+    branches: [main, dev]
     paths:
       - "RentMate-BE/src/**"
       - "RentMate-BE/pom.xml"
-      - ".github/workflows/backend-cicd.yml"
+      - ".github/workflows/backend-ci.yml"
 
 concurrency:
   group: backend-ci-${{ github.ref }}
@@ -40,5 +40,5 @@ jobs:
       - name: Make mvnw executable
         run: chmod +x mvnw
 
-      - name: Build and run tests
-        run: ./mvnw -B clean test
+      - name: Build and run tests 
+        run: ./mvnw -B clean test 

@@ -2,6 +2,7 @@ package com.rentmate.modules.lease.internal.services;
 
 import com.rentmate.core.exception.ResourceNotFoundException;
 import com.rentmate.core.storage.FileStorageService;
+import com.rentmate.modules.lease.api.dto.LeaseStatusChangeEvent;
 import com.rentmate.modules.lease.dto.CreateLeaseRequest;
 import com.rentmate.modules.lease.dto.LeasePaymentInfoDTO;
 import com.rentmate.modules.lease.dto.LeaseResponse;
@@ -10,6 +11,7 @@ import com.rentmate.modules.lease.internal.model.LeaseStatus;
 import com.rentmate.modules.lease.internal.model.LeaseStatusName;
 import com.rentmate.modules.lease.internal.repository.LeaseRepository;
 import com.rentmate.modules.lease.internal.repository.LeaseStatusRepository;
+import com.rentmate.modules.notification.api.NotificationService;
 import com.rentmate.modules.property.api.PropertyService;
 import com.rentmate.modules.property.dto.PropertyResponse;
 import com.rentmate.modules.user.api.ProfileService;
@@ -53,6 +55,12 @@ class LeaseServiceImplTest {
 
     @Mock
     private FileStorageService fileStorageService;
+
+    @Mock
+    private LeaseEventProducer leaseEventProducer;
+
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private LeaseServiceImpl leaseService;
@@ -392,6 +400,166 @@ class LeaseServiceImplTest {
         // Act & Assert
         assertThrows(IllegalStateException.class, 
                 () -> leaseService.getAllActiveLeasesByTenantIdAndStatus(tenantId, "ACTIVE"));
+    }
+
+    // Feature 8: activateLease
+    @Test
+    void activateLease_HappyPath_Landlord_ActivatesLease() {
+        // Arrange
+        lease.setDocumentUrl("http://example.com/lease.pdf");
+        // propertyService.getPropertyById is NOT called when isLandlord = true
+
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+        doNothing().when(leaseEventProducer).publishLeaseStatusChange(any(LeaseStatusChangeEvent.class));
+        // Mock second findById call after event publishing
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+
+        // Act
+        LeaseResponse result = leaseService.activateLease(leaseId, landlordId);
+
+        // Assert
+        assertNotNull(result);
+        verify(leaseEventProducer).publishLeaseStatusChange(any(LeaseStatusChangeEvent.class));
+    }
+
+    @Test
+    void activateLease_HappyPath_PropertyManager_ActivatesLease() {
+        // Arrange
+        UUID managerId = UUID.randomUUID();
+        lease.setDocumentUrl("http://example.com/lease.pdf");
+        PropertyResponse property = new PropertyResponse();
+        property.setId(propertyId);
+        property.setManagerID(managerId);
+
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+        when(propertyService.getPropertyById(propertyId)).thenReturn(property);
+        doNothing().when(leaseEventProducer).publishLeaseStatusChange(any(LeaseStatusChangeEvent.class));
+        // Mock second findById call after event publishing
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+
+        // Act
+        LeaseResponse result = leaseService.activateLease(leaseId, managerId);
+
+        // Assert
+        assertNotNull(result);
+        verify(leaseEventProducer).publishLeaseStatusChange(any(LeaseStatusChangeEvent.class));
+    }
+
+    @Test
+    void activateLease_LeaseNotFound_ThrowsResourceNotFoundException() {
+        // Arrange
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThrows(ResourceNotFoundException.class,
+                () -> leaseService.activateLease(leaseId, landlordId));
+        verify(leaseEventProducer, never()).publishLeaseStatusChange(any());
+    }
+
+    @Test
+    void activateLease_AlreadyActive_ThrowsIllegalStateException() {
+        // Arrange
+        lease.setStatus(activeStatus);
+        lease.setDocumentUrl("http://example.com/lease.pdf");
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+
+        // Act & Assert
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> leaseService.activateLease(leaseId, landlordId)
+        );
+        assertTrue(exception.getMessage().contains("already ACTIVE"));
+        verify(leaseEventProducer, never()).publishLeaseStatusChange(any());
+    }
+
+    @Test
+    void activateLease_NotInactiveStatus_ThrowsIllegalStateException() {
+        // Arrange
+        // Lease is already ACTIVE, which is not INACTIVE
+        lease.setStatus(activeStatus);
+        lease.setDocumentUrl("http://example.com/lease.pdf");
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+
+        // Act & Assert
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> leaseService.activateLease(leaseId, landlordId)
+        );
+        // When lease is ACTIVE, message is "Lease is already ACTIVE"
+        assertTrue(exception.getMessage().contains("ACTIVE"));
+        verify(leaseEventProducer, never()).publishLeaseStatusChange(any());
+    }
+
+    @Test
+    void activateLease_UnauthorizedUser_ThrowsIllegalStateException() {
+        // Arrange
+        UUID unauthorizedUserId = UUID.randomUUID();
+        lease.setDocumentUrl("http://example.com/lease.pdf");
+        PropertyResponse property = new PropertyResponse();
+        property.setId(propertyId);
+        property.setManagerID(null);
+
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+        when(propertyService.getPropertyById(propertyId)).thenReturn(property);
+
+        // Act & Assert
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> leaseService.activateLease(leaseId, unauthorizedUserId)
+        );
+        assertTrue(exception.getMessage().contains("landlord") || exception.getMessage().contains("property manager"));
+        verify(leaseEventProducer, never()).publishLeaseStatusChange(any());
+    }
+
+    @Test
+    void activateLease_NoDocumentUrl_ThrowsIllegalStateException() {
+        // Arrange
+        lease.setDocumentUrl(null);
+        // propertyService.getPropertyById is NOT called when isLandlord = true
+
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+
+        // Act & Assert
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> leaseService.activateLease(leaseId, landlordId)
+        );
+        assertTrue(exception.getMessage().contains("lease agreement document"));
+        verify(leaseEventProducer, never()).publishLeaseStatusChange(any());
+    }
+
+    @Test
+    void activateLease_PendingDocumentUrl_ThrowsIllegalStateException() {
+        // Arrange
+        lease.setDocumentUrl("pending");
+        // propertyService.getPropertyById is NOT called when isLandlord = true
+
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+
+        // Act & Assert
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> leaseService.activateLease(leaseId, landlordId)
+        );
+        assertTrue(exception.getMessage().contains("lease agreement document"));
+        verify(leaseEventProducer, never()).publishLeaseStatusChange(any());
+    }
+
+    @Test
+    void activateLease_BlankDocumentUrl_ThrowsIllegalStateException() {
+        // Arrange
+        lease.setDocumentUrl("   ");
+        // propertyService.getPropertyById is NOT called when isLandlord = true
+
+        when(leaseRepository.findById(leaseId)).thenReturn(Optional.of(lease));
+
+        // Act & Assert
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> leaseService.activateLease(leaseId, landlordId)
+        );
+        assertTrue(exception.getMessage().contains("lease agreement document"));
+        verify(leaseEventProducer, never()).publishLeaseStatusChange(any());
     }
 }
 

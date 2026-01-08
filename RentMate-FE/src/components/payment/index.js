@@ -4,7 +4,7 @@ export { default as PaymentMethod } from './PaymentMethod';
 export { PlusIcon, CardIcon, BankIcon, AchIcon, WalletIcon } from './PaymentIcons';
 
 // Utilities
-export { formatCurrency, formatDateShort, statusConfig } from './paymentUtils';
+export { statusConfig } from './paymentUtils';
 
 // View Components
 export { default as MakePaymentModal } from './MakePaymentModal';

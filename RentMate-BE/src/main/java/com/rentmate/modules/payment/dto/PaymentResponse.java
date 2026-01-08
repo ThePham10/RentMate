@@ -15,6 +15,8 @@ public class PaymentResponse {
     private Long amount;
     private String currency;
     private String invoiceUrl;
+    private UUID invoiceId;
+    private String paymentMethod;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -27,6 +29,8 @@ public class PaymentResponse {
         response.setAmount(transaction.getAmount());
         response.setCurrency(transaction.getCurrency());
         response.setInvoiceUrl(transaction.getInvoiceUrl());
+        response.setInvoiceId(transaction.getInvoiceId());
+        response.setPaymentMethod(transaction.getPaymentMethod());
         response.setCreatedAt(transaction.getCreatedAt());
         response.setUpdatedAt(transaction.getUpdatedAt());
         return response;

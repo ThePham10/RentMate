@@ -68,7 +68,8 @@ public class WebSocketAuthenticator implements ChannelInterceptor {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(email);
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         userDetails, null, userDetails.getAuthorities());
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                SecurityContextHolder.getContext().setAuthentication(authentication); 
+                
                 accessor.setUser(authentication);
                 log.info("WebSocket: Successfully authorized user {}", email);
             } catch (SecurityException e) {

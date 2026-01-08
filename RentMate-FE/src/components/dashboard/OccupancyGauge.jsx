@@ -2,10 +2,12 @@ import React from 'react';
 
 /**
  * Occupancy Rate Gauge - circular progress indicator
+ * @param {string} variant - 'dark' or 'light' theme
  */
-const OccupancyGauge = ({ rented, total }) => {
+const OccupancyGauge = ({ rented, total, variant = 'dark' }) => {
   const occupancyRate = total > 0 ? Math.round((rented / total) * 100) : 0;
   const strokeDashoffset = 283 - (283 * occupancyRate) / 100;
+  const isDark = variant === 'dark';
 
   return (
     <div className="flex flex-col items-center">
@@ -16,7 +18,7 @@ const OccupancyGauge = ({ rented, total }) => {
             cy="60"
             r="45"
             fill="none"
-            stroke="#374151"
+            stroke={isDark ? '#374151' : '#e5e7eb'}
             strokeWidth="12"
           />
           <circle
@@ -33,10 +35,10 @@ const OccupancyGauge = ({ rented, total }) => {
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-bold text-white">{occupancyRate}%</span>
+          <span className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{occupancyRate}%</span>
         </div>
       </div>
-      <p className="text-sm text-gray-400 mt-2">Occupancy Rate</p>
+      <p className={`text-sm mt-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Occupancy Rate</p>
     </div>
   );
 };

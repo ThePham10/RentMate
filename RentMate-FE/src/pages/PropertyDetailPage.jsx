@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import AppLayout from '../components/common/AppLayout';
 import Button from '../components/common/Button';
 import propertyService from '../services/propertyService';
-import { getStatusColor, getStatusLabel, getAmenityLabel, getAmenityDescription, formatPrice, PROPERTY_TYPE_OPTIONS, PROPERTY_AMENITY_OPTIONS } from '../utils/constants';
+import { getStatusColor, getStatusLabel, getAmenityLabel, getAmenityDescription, formatPrice, PROPERTY_TYPE_OPTIONS, PROPERTY_AMENITY_OPTIONS, getUserRoleLabel } from '../utils/constants';
 import profileService from '../services/profileService';
 import PropertyMap from '../components/property/PropertyMap';
 
@@ -15,26 +15,18 @@ const PropertyDetailPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const toast = useToast();
-  
+
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('description');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [landlord, setLandlord] = useState(null);
+  const [landlordInfo, setLandlordInfo] = useState(null);
+  const [managerInfo, setManagerInfo] = useState(null);
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
   const [activeAmenity, setActiveAmenity] = useState(null);
   const fallbackImages = ['🏢', '🛋️', '🍳', '🛏️', '🚿', '🌳'];
 
-  // Fetch landlord profile data by landlord ID
-  const fetchLandlordInfo = useCallback(async (landlordID) => {
-    try {
-      const data = await profileService.getPublicProfile(landlordID);
-      setLandlord(data);
-    } catch (error) {
-      console.error('Failed to fetch landlord info', error);
-      setLandlord(null);
-    }
-  }, []);
+  // Fetch landlord and manager profiles separately using existing API
 
   // Fetch property details by route param ID
   const fetchPropertyDetail = useCallback(async () => {
@@ -61,12 +53,41 @@ const PropertyDetailPage = () => {
     setCurrentImageIndex(0);
   }, [property?.id]);
 
-  // Load landlord profile when the property has a landlord ID
+  // Fetch landlord profile when property has landlordID
   useEffect(() => {
-    if (property?.landlordID) {
-      fetchLandlordInfo(property.landlordID);
-    }
-  }, [property, fetchLandlordInfo]);
+    const fetchLandlord = async () => {
+      if (property?.landlordID) {
+        try {
+          const data = await profileService.getPublicProfile(property.landlordID);
+          setLandlordInfo(data);
+        } catch (error) {
+          console.error('Failed to fetch landlord info:', error);
+          setLandlordInfo(null);
+        }
+      } else {
+        setLandlordInfo(null);
+      }
+    };
+    fetchLandlord();
+  }, [property?.landlordID]);
+
+  // Fetch manager profile when property has managerID
+  useEffect(() => {
+    const fetchManager = async () => {
+      if (property?.managerID) {
+        try {
+          const data = await profileService.getPublicProfile(property.managerID);
+          setManagerInfo(data);
+        } catch (error) {
+          console.error('Failed to fetch manager info:', error);
+          setManagerInfo(null);
+        }
+      } else {
+        setManagerInfo(null);
+      }
+    };
+    fetchManager();
+  }, [property?.managerID]);
 
   // Clear amenity highlight when switching tabs away from Description
   useEffect(() => {
@@ -111,14 +132,29 @@ const PropertyDetailPage = () => {
   }, [user?.email]);
 
 
+  // Get user's primary role
+  const primaryRole = getUserRoleLabel(user);
+  const isManager = primaryRole === 'Property Manager';
+  const isTenant = primaryRole === 'Tenant';
+
   // Check ownership by comparing current user's userId with landlord's userId
-  // Both landlord and currentUserProfile must be loaded  before comparison
+  // Both landlord and currentUserProfile must be loaded before comparison
   const isOwner = Boolean(
-    landlord?.userId && 
-    currentUserProfile?.userId && 
-    landlord.userId === currentUserProfile.userId
+    landlordInfo?.userId &&
+    currentUserProfile?.userId &&
+    landlordInfo.userId === currentUserProfile.userId
   );
-  
+  // Check if user is the property manager of this property
+  const isPropertyManager = Boolean(
+    isManager &&
+    property?.managerId &&
+    currentUserProfile?.userId &&
+    property.managerId === currentUserProfile.userId
+  );
+
+  // User can manage property if they are owner OR assigned manager
+  const canManageProperty = isOwner || isPropertyManager;
+
 
   const imageGallery = property?.imageUrls?.length ? property.imageUrls : fallbackImages;
   const hasRealImages = Boolean(property?.imageUrls?.length);
@@ -135,7 +171,7 @@ const PropertyDetailPage = () => {
     setCurrentImageIndex((prev) => (prev - 1 + imageGallery.length) % imageGallery.length);
   };
 
-  
+
   if (loading) {
     return (
       <AppLayout>
@@ -195,7 +231,7 @@ const PropertyDetailPage = () => {
                 ) : (
                   <span className="text-9xl">{imageGallery[currentImageIndex]}</span>
                 )}
-                
+
                 {/* Navigation Arrows */}
                 <button
                   onClick={prevImage}
@@ -221,11 +257,10 @@ const PropertyDetailPage = () => {
                   <button
                     key={index}
                     onClick={() => setCurrentImageIndex(index)}
-                    className={`flex-shrink-0 w-20 h-20 rounded-lg flex items-center justify-center ${
-                      currentImageIndex === index
-                        ? 'ring-2 ring-purple-600 bg-purple-50'
-                        : 'bg-gray-100 hover:bg-gray-200'
-                    }`}
+                    className={`flex-shrink-0 w-20 h-20 rounded-lg flex items-center justify-center ${currentImageIndex === index
+                      ? 'ring-2 ring-purple-600 bg-purple-50'
+                      : 'bg-gray-100 hover:bg-gray-200'
+                      }`}
                   >
                     {hasRealImages ? (
                       <img
@@ -272,21 +307,19 @@ const PropertyDetailPage = () => {
                 <div className="flex space-x-8">
                   <button
                     onClick={() => setActiveTab('description')}
-                    className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                      activeTab === 'description'
-                        ? 'border-purple-600 text-purple-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700'
-                    }`}
+                    className={`py-2 px-1 border-b-2 font-medium text-sm ${activeTab === 'description'
+                      ? 'border-purple-600 text-purple-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700'
+                      }`}
                   >
                     Description
                   </button>
                   <button
                     onClick={() => setActiveTab('location')}
-                    className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                      activeTab === 'location'
-                        ? 'border-purple-600 text-purple-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700'
-                    }`}
+                    className={`py-2 px-1 border-b-2 font-medium text-sm ${activeTab === 'location'
+                      ? 'border-purple-600 text-purple-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700'
+                      }`}
                   >
                     Location
                   </button>
@@ -316,11 +349,10 @@ const PropertyDetailPage = () => {
                                   onClick={() => setActiveAmenity(isActive ? null : amenity)}
                                   tabIndex={0}
                                   aria-pressed={isActive}
-                                  className={`px-3 py-1 text-sm rounded-full border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-purple-300 ${
-                                    isActive
-                                      ? 'bg-purple-600 text-white border-transparent shadow-sm'
-                                      : 'bg-purple-50 text-purple-700 border-purple-100 hover:bg-purple-100'
-                                  }`}
+                                  className={`px-3 py-1 text-sm rounded-full border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-purple-300 ${isActive
+                                    ? 'bg-purple-600 text-white border-transparent shadow-sm'
+                                    : 'bg-purple-50 text-purple-700 border-purple-100 hover:bg-purple-100'
+                                    }`}
                                 >
                                   {getAmenityLabel(amenity)}
                                 </button>
@@ -370,6 +402,7 @@ const PropertyDetailPage = () => {
                       longitude={property.longitude}
                       address={property.address}
                       city={property.city}
+                      showUserLocation={isTenant}
                     />
                     <p className="text-xs text-gray-500 mt-2">
                       Lat: {formatCoordinate(property.latitude)} | Lng: {formatCoordinate(property.longitude)}
@@ -392,15 +425,15 @@ const PropertyDetailPage = () => {
               </div>
 
               <div className="space-y-3">
-                {isOwner ? (
+                {canManageProperty ? (
                   <>
-                    <Button 
+                    <Button
                       onClick={() => navigate(`/landlord/properties/${id}/leases/new`)}
                       className="w-full"
                     >
                       Create Lease
                     </Button>
-                    <Button 
+                    <Button
                       variant="outline"
                       onClick={() => navigate(`/landlord/properties/${id}/leases`)}
                       className="w-full"
@@ -410,17 +443,31 @@ const PropertyDetailPage = () => {
                   </>
                 ) : (
                   <>
-                    <Button
-                      className="w-full"
-                      onClick={() => {
-                        if (landlord?.email) {
-                          navigate('/message', { state: { targetEmail: landlord.email } });
-                        }
-                      }}
-                      disabled={!landlord?.email}
-                    >
-                      Contact Landlord
-                    </Button>
+                    {managerInfo ? (
+                      <Button
+                        className="w-full"
+                        onClick={() => {
+                          if (managerInfo?.email) {
+                            navigate('/message', { state: { targetEmail: managerInfo.email } });
+                          }
+                        }}
+                        disabled={!managerInfo?.email}
+                      >
+                        Contact Property Manager
+                      </Button>
+                    ) : (
+                      <Button
+                        className="w-full"
+                        onClick={() => {
+                          if (landlordInfo?.email) {
+                            navigate('/message', { state: { targetEmail: landlordInfo.email } });
+                          }
+                        }}
+                        disabled={!landlordInfo?.email}
+                      >
+                        Contact Landlord
+                      </Button>
+                    )}
                     <Button variant="outline" className="w-full">Schedule Viewing</Button>
                   </>
                 )}
@@ -443,20 +490,46 @@ const PropertyDetailPage = () => {
                   </div>
                 </div>
               </div>
-              {landlord && (
+              {/* Property Manager Information (if assigned) */}
+              {managerInfo && (
                 <div className="mt-6 pt-6 border-t border-gray-200">
-                  <h4 className="font-semibold text-gray-900 mb-4">Landlord Information</h4>
-                  
-                  {/* Avatar and Name */}
+                  <h4 className="font-semibold text-gray-900 mb-4">Property Manager</h4>
                   <div className="flex items-center gap-4">
                     <img
-                      src={landlord.avatarUrl}
-                      alt={landlord.fullName}
-                      className="w-14 h-14 rounded-full object-cover border-2 border-gray-100"
+                      src={managerInfo.avatarUrl || '/default-avatar.png'}
+                      alt={managerInfo.fullName}
+                      className="w-14 h-14 rounded-full object-cover border-2 border-blue-100"
+                      onError={(e) => {
+                        e.currentTarget.src = '/default-avatar.png';
+                      }}
                     />
                     <div>
-                      <div className="font-bold text-gray-900">{landlord.fullName}</div>
-                      <div className="text-sm text-green-600 font-medium">{landlord.email}</div>
+                      <div className="font-bold text-gray-900">{managerInfo.fullName}</div>
+                      <div className="text-sm text-blue-600 font-medium">{managerInfo.email}</div>
+                      {managerInfo.phoneNumber && (
+                        <div className="text-xs text-gray-500 mt-1">📞 {managerInfo.phoneNumber}</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Landlord Information */}
+              {landlordInfo && (
+                <div className="mt-6 pt-6 border-t border-gray-200">
+                  <h4 className="font-semibold text-gray-900 mb-4">Landlord Information</h4>
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={landlordInfo.avatarUrl || '/default-avatar.png'}
+                      alt={landlordInfo.fullName}
+                      className="w-14 h-14 rounded-full object-cover border-2 border-gray-100"
+                      onError={(e) => {
+                        e.currentTarget.src = '/default-avatar.png';
+                      }}
+                    />
+                    <div>
+                      <div className="font-bold text-gray-900">{landlordInfo.fullName}</div>
+                      <div className="text-sm text-green-600 font-medium">{landlordInfo.email}</div>
                     </div>
                   </div>
                 </div>

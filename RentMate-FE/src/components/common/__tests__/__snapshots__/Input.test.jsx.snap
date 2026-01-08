@@ -1,0 +1,173 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Input Component Snapshots matches snapshot for password input 1`] = `
+<div
+  class="w-full"
+>
+  <label
+    class="block text-sm font-semibold text-gray-700 mb-2"
+  >
+    Password
+  </label>
+  <div
+    class="relative"
+  >
+    <input
+      class="
+            input-field
+            
+            pr-10
+            
+            
+          "
+      type="password"
+    />
+    <button
+      class="absolute inset-y-0 right-0 pr-3 flex items-center"
+      type="button"
+    >
+      <svg
+        class="h-5 w-5 text-gray-400 hover:text-gray-600"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        />
+        <path
+          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        />
+      </svg>
+    </button>
+  </div>
+</div>
+`;
+
+exports[`Input Component Snapshots matches snapshot with all props 1`] = `
+<div
+  class="w-full"
+>
+  <label
+    class="block text-sm font-semibold text-gray-700 mb-2"
+  >
+    Test Input
+  </label>
+  <div
+    class="relative"
+  >
+    <div
+      class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"
+    >
+      <span>
+        Icon
+      </span>
+    </div>
+    <input
+      class="
+            input-field
+            pl-10
+            
+            input-error
+            custom
+          "
+      placeholder="Enter value"
+      type="text"
+    />
+  </div>
+  <div
+    class="flex items-center mt-2"
+  >
+    <svg
+      class="h-4 w-4 text-red-500 mr-1"
+      fill="currentColor"
+      viewBox="0 0 20 20"
+    >
+      <path
+        clip-rule="evenodd"
+        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+        fill-rule="evenodd"
+      />
+    </svg>
+    <p
+      class="text-sm text-red-600"
+    >
+      Error message
+    </p>
+  </div>
+</div>
+`;
+
+exports[`Input Component Snapshots matches snapshot with default props 1`] = `
+<div
+  class="w-full"
+>
+  <div
+    class="relative"
+  >
+    <input
+      class="
+            input-field
+            
+            
+            
+            
+          "
+      placeholder="Default"
+      type="text"
+    />
+  </div>
+</div>
+`;
+
+exports[`Input Component Snapshots matches snapshot with error state 1`] = `
+<div
+  class="w-full"
+>
+  <label
+    class="block text-sm font-semibold text-gray-700 mb-2"
+  >
+    Email
+  </label>
+  <div
+    class="relative"
+  >
+    <input
+      class="
+            input-field
+            
+            
+            input-error
+            
+          "
+      type="text"
+    />
+  </div>
+  <div
+    class="flex items-center mt-2"
+  >
+    <svg
+      class="h-4 w-4 text-red-500 mr-1"
+      fill="currentColor"
+      viewBox="0 0 20 20"
+    >
+      <path
+        clip-rule="evenodd"
+        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+        fill-rule="evenodd"
+      />
+    </svg>
+    <p
+      class="text-sm text-red-600"
+    >
+      Invalid email format
+    </p>
+  </div>
+</div>
+`;

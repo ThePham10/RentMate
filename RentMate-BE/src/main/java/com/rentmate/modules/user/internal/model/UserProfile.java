@@ -27,7 +27,28 @@ public class UserProfile {
 
     private String avatarUrl;
     private String phoneNumber;
-    private String address;
+    private String address; // Full address string (for backward compatibility)
+    
+    @Column(name = "street_number", length = 50)
+    private String streetNumber;
+    
+    @Column(name = "street_name", length = 200)
+    private String streetName;
+    
+    @Column(name = "ward", length = 200)
+    private String ward;
+    
+    @Column(name = "district", length = 200)
+    private String district;
+    
+    @Column(name = "city", length = 200)
+    private String city;
+    
+    @Column(name = "latitude")
+    private Double latitude;
+    
+    @Column(name = "longitude")
+    private Double longitude;
 
     public UserProfile(User user, String fullName) {
         this.user = user;

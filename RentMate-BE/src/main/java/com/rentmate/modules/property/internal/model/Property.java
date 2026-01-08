@@ -30,6 +30,18 @@ public class Property extends BaseEntity {
     @Column(name = "address", nullable = false, length = 500)
     private String address;
 
+    @Column(name = "street_number", length = 50)
+    private String streetNumber;
+
+    @Column(name = "street_name", length = 200)
+    private String streetName;
+
+    @Column(name = "ward", length = 200)
+    private String ward;
+
+    @Column(name = "district", length = 200)
+    private String district;
+
     @Column(name = "city", nullable = false, length = 500)
     private String city;
 

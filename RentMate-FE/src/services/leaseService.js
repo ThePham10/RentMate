@@ -2,25 +2,14 @@ import { API_ENDPOINTS } from "../utils/constants";
 import httpClient from "./httpClient";
 import profileService from "./profileService";
 import propertyService from "./propertyService";
+import { getUserID } from "../utils/storage";
+import { formatDate } from "../utils/constants";
 
 // Lease API helpers
 const leaseService = {
 
   formatLease: async (leases, { source } = {}) => {
     if (!Array.isArray(leases)) return [];
-
-    const formatDate = (value) => {
-      if (!value) return "";
-      const parsed = new Date(value);
-      return Number.isNaN(parsed.getTime())
-        ? value
-        : parsed.toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            timeZone: "UTC",
-          });
-    };
 
     const formatted = [];
     // simple cache to avoid refetching the same property when formatting tenant leases
@@ -33,8 +22,9 @@ const leaseService = {
         const tenantId = lease.tenantID ?? lease.tenantId ?? lease.tenant?.id;
         try {
           extra.tenantProfile = tenantId ? await profileService.getPublicProfile(tenantId) : null;
-        } catch (err) {
-          console.log("[LEASE SERVICE WARN] Unable to fetch tenant profile", tenantId, err?.message || err);
+        } catch (error) {
+          console.error("[LEASE SERVICE] Unable to fetch tenant profile", tenantId, error?.message || error);
+          throw error;
         }
       }
 
@@ -48,8 +38,9 @@ const leaseService = {
               const prop = await propertyService.getPropertyById(propertyId);
               propertyCache.set(propertyId, prop);
               extra.property = prop;
-            } catch (err) {
-              console.log("[LEASE SERVICE WARN] Unable to fetch property", propertyId, err?.message || err);
+            } catch (error) {
+              console.error("[LEASE SERVICE] Unable to fetch property", propertyId, error?.message || error);
+              throw error;
             }
           }
         }
@@ -67,25 +58,31 @@ const leaseService = {
 
   },
 
-
+  activateLease: async (leaseId) => {
+    try {
+      return await httpClient.patch(`${API_ENDPOINTS.LEASE}/${leaseId}/activate`);
+    } catch (error) {
+      console.error("[LEASE SERVICE] Failed to activate lease: ", error);
+      throw error;
+    }
+  },
 
 
   // Create a lease 
   createLease: async (payload) => {
     try {
-      const tenantProfile = await profileService.searchUserByEmail(payload.tenantEmail);
-      const tenantId = tenantProfile?.userId || tenantProfile?.id;
+      
       return await httpClient.post(API_ENDPOINTS.CREATE_LEASE, {
         landlordId: payload.property?.landlordID,
         propertyId: payload.property?.id,
-        tenantId,
+        tenantId: payload.tenantResult?.userId,
         description: payload.title,
         startDate: payload.startDate,
         endDate: payload.endDate,
       });
 
     } catch (error) {
-      console.log("[LEASE SERVICE ERROR] Create lease: ", error?.message || error);
+      console.error("[LEASE SERVICE] Failed to create lease: ", error?.message || error);
       throw error;
     }
   },
@@ -95,20 +92,21 @@ const leaseService = {
     try {
       return await httpClient.get(`${API_ENDPOINTS.LANDLORD_LEASE}/${propertyId}`);
     } catch (error) {
-      console.log("[LEASE SERVICE ERROR] Get landlord lease: " + error?.message || error);
+      console.error("[LEASE SERVICE] Failed to get landlord lease: " + error?.message || error);
+      throw error;
     }
 
   },
 
 
-  getTenantLeases: async (user) => {
-    const tenant = await profileService.searchUserByEmail(user.email);
-    const tenantId = tenant.userId;
+  getTenantLeases: async () => {
+    const tenantId = getUserID();
     try {
       const response = await httpClient.get(`${API_ENDPOINTS.TENANT_LEASE}/${tenantId}`);
       return await leaseService.formatLease(response, { source: "tenant" });
     } catch (error) {
-      console.log("[LEASE SERVICE ERROR] Get tenant lease: " + error?.message || error);
+      console.error("[LEASE SERVICE] Failed to get tenant lease: " + error?.message || error);
+      throw error;
     }
 
   },
@@ -117,7 +115,7 @@ const leaseService = {
     const property = await propertyService.getPropertyById(propertyId);
     const landlordId = property?.landlordID;
     if (!landlordId) {
-      console.log('[LEASE SERVICE] Missing landlordId for property', propertyId);
+      console.error('[LEASE SERVICE] Missing landlordId for property', propertyId);
       return [];
     }
     try {
@@ -131,7 +129,8 @@ const leaseService = {
 
 
     } catch (error) {
-      console.log("[LEASE SERVICE ERROR] Get property lease: " + error?.message || error);
+      console.error("[LEASE SERVICE] Failed to get property lease: " + error?.message || error);
+      throw error;
     }
   },
 

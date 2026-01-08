@@ -14,7 +14,10 @@ target/
 .sts4-cache
 
 .env
+<<<<<<< HEAD
+=======
 
+>>>>>>> upstream/main
 ### IntelliJ IDEA ###
 .idea
 *.iws

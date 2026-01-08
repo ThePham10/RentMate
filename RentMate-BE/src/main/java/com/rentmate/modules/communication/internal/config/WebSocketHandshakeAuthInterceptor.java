@@ -26,6 +26,10 @@ public class WebSocketHandshakeAuthInterceptor implements HandshakeInterceptor {
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
                                    WebSocketHandler wsHandler, Map<String, Object> attributes) throws Exception {
+        String path = request.getURI().getPath();
+         if (path.equals("/ws/info") || path.endsWith("/ws/info")) {
+        return true;
+    }
         String query = request.getURI().getQuery();
         String token = null;
         
